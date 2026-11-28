@@ -6,6 +6,23 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+P3.1 failure acceptance: validate first/subsequent manual additions and offline
+reload; reject malformed identities, non-four-digit PINs, samples, inexact/negative
+amounts, existing/conflicting identities, tombstones and quarantine without writes.
+Preserve leading-zero PINs; recorded zero is active and has no verification history
+or zero proof. Repeated submits own one transaction, concurrent same-identity adds
+save once, abort retains the draft and permits retry, and late completion after
+context/generation change cannot affect a new form, feedback or focus. Durable
+success returns to Cards and restores Add card focus without disturbing selection,
+sorting, filters, Manual/Batch drafts or recovery. Check populated, empty and fully
+filtered entry, mobile 412 × 923, keyboard trapping/Escape and accessible labels.
+Existing protected sync confirms offline additions on reconnect and conservatively
+reconciles concurrent remote additions; no protocol extension or merchant calls.
+Focused acquisition tests reuse synthetic IndexedDB, coordinator and browser
+fixtures. Inspect affected timing assumptions; required integrated CI retains CSV,
+Checkout, verification, recovery and offline shell continuity. Technical release,
+Master architectural acceptance and native user acceptance remain separate.
+
 P1.2 lifecycle acceptance (scope established by the Master assignment):
 
 - Selected Checkout identity resolves exactly once against saved context/generation

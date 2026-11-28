@@ -4,6 +4,7 @@ import { Button } from '../../components/primitives/Button';
 import { Chip } from '../../components/primitives/Chip';
 import { ListItem } from '../../components/primitives/ListItem';
 import { Surface } from '../../components/primitives/Surface';
+import { CardAcquisition } from './CardAcquisition';
 
 // Read-only inventory view. Shared selection/preferences and protected commands
 // retain their app-lifetime owners when this conditional panel unmounts.
@@ -11,10 +12,13 @@ export function CardsPanel({ cards, visibleIndexes, selectedCardIndex, loaded,
   googleConnected, maskCardNumber, commands }) {
   return (
     <main className="p-4 sm:p-6 md:p-8 flex flex-col gap-6 animate-panel-enter">
-      <Button id="review-balances" onClick={commands.reviewBalances} disabled={!loaded} className="self-start">
+      <div className="flex flex-wrap items-center gap-3">
+      <CardAcquisition loaded={loaded} addCard={commands.addCard} />
+      <Button id="review-balances" onClick={commands.reviewBalances} disabled={!loaded}>
         <ClipboardCheck size={20} aria-hidden="true" />
         Review balances
       </Button>
+      </div>
 
       {/* Cards Inventory Ledger */}
       <section className="flex flex-col gap-3">

@@ -72,6 +72,11 @@ receipt flags. Each action is required, optional or deferred and states existing
 or new session, model, thinking, permissions and allowance. These are operating
 conventions, not a product command parser or a new registry.
 
+Session handoffs use explicit terms: **NEW SESSION** creates a fresh recipient;
+**RESUME EXISTING SESSION** continues the named session and checkpoint;
+**RETAIN CURRENT GPT SESSION** keeps the current architecture conversation.
+These terms do not grant another milestone or transfer writer authority implicitly.
+
 These conventions consolidate the explicit P0.1 and P2.0 assignments. The separately named
 Revision 2 handoff source is unavailable and has not been read; no source-complete
 migration claim is made. Repository safeguards and explicit user scope prevail.
@@ -701,7 +706,30 @@ review, Google connection, CSV import, filter reset, Settings and card selection
 App adapts these to the existing handlers; the panel has no store or network client.
 DOM structure, labels, focus behavior and styling are preserved.
 
-There is no Cards-exclusive mutable state to extract. Shared selection and its
+P3.1 adds `CardAcquisition` for a single manual-entry draft and submission UI.
+It is keyed by saved inventory context/generation under Cards; context change or
+leaving Cards discards that transient draft. Same-context transaction failures
+retain valid retry input. Submission ownership blocks repeated submits and fences
+late completion, errors and focus. App reads/asserts saved context before issuing
+the command and rechecks it before success. No credential-bearing draft is stored
+outside component memory.
+
+The `add-card` local command reads current inventory inside one IndexedDB
+readwrite transaction, validates a 16-digit `63` Walmart Canada identity, four-digit
+string PIN and exact nonnegative safe-cent amount, and rejects bundled samples,
+existing identities (including conflicting PIN), tombstones, credential/identity
+quarantine and retained quarantined records. It does not require the whole profile
+revision to be unchanged; unrelated concurrent commands can succeed. It records
+one existing Worker-compatible `csv-recovery` operation with `before: null` through
+the shared operation recorder. No synchronization protocol/schema change occurs.
+Starting/current balance match the input; merchant is `walmart-ca`, dates follow
+UTC date-only conventions, used defaults false even at zero. No verification
+history or zero proof is manufactured. Durable success closes the form in Cards,
+restores Add card focus and gives local-save feedback; sync confirms cloud durability
+separately. Filters, sorting, selection and unrelated Manual/Batch state keep their
+owners. Existing conservative remote addition reconciliation applies unchanged.
+
+Shared selection and its
 identity ref stay in App, including context-change reconciliation, Checkout
 navigation and advance-on-used behavior. Filtering/sorting preferences remain in
 `useSettings`; App uses existing `lib/cards.js` selectors for both Cards and

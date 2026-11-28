@@ -8,6 +8,7 @@ import { storageKeys } from './storage.js';
 import { isolateBatch, pruneObservationReceipts, credentialAmbiguous, verificationCards, planInventoryRecovery } from './inventoryRecovery.js';
 import { repairRecovery, retireVerificationEvidence, flaggedConflict } from './reconciliationPolicy.js';
 import { recordZeroObservation, applicableZeroProof, pendingMonetaryTime } from './zeroObservation.js';
+import { acquisitionCard, quarantinedAcquisitionIdentity } from './acquisition.js';
 
 export const inventoryDatabase = 'walmartGc.inventory';
 const stale = 'Saved cards changed. Reload the wallet or reopen this editor before saving.';
@@ -386,6 +387,18 @@ export function reduceInventory(input, command, commandHash) {
         { ...before, used: true, dateUsed: command.date });
     }
     profile.ledger = relevantLedger(profile.ledger, profile.cards,profile.recoveryEvidence);
+  } else if (command.kind === 'add-card') {
+    editable(profile);
+    const [card] = validateInventory([acquisitionCard(command.draft)]);
+    const number = card.cardNumber;
+    if (credentialAmbiguous(profile.recoveryEvidence, number)
+        || quarantinedAcquisitionIdentity(state.quarantine, number))
+      throw new Error('This card has recovery evidence. Review recovery before adding it.');
+    const existing = profile.cards.find(saved => saved.cardNumber === number);
+    if (existing) throw new Error(existing.pin === card.pin
+      ? 'This card is already saved.' : 'This card number has different saved credentials. Review recovery.');
+    // Existing wire operation; add-only semantics are enforced in this transaction.
+    record(profile, { id: command.id, kind: 'csv-recovery' }, null, card);
   } else if (command.kind === 'csv-recovery') {
     editable(profile);
     if (command.revision !== profile.revision) throw new Error(stale);

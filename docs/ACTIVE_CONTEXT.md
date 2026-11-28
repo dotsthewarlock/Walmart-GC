@@ -4,7 +4,38 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## P1.2 — Contextual Single-Card Verification
+## P3.1 — Simple Card Acquisition
+
+Master Architecture → D-UX; NEW SESSION; imp/go; AUTHORIZED, received 2026-11-28.
+Expected/actual clean main: `859b932474a45278252e21115b2723ea62dc1767`.
+Session `94309517-34d8-47ed-9df6-ab3b98b40d48` is the sole writer on
+`feat/p31-simple-card-acquisition`; session inventory confirms no competing writer.
+P1.2 is technically closed and Master-accepted; PR #262 records prior writer
+handback. Reuse that accepted evidence.
+
+| Assignment | Route / scope | Session / writer | State / next action |
+| --- | --- | --- | --- |
+| P3.1 | Master Architecture → D-UX → Master; direct single-card acquisition | Session above owns writes; independent technical review read-only | AUTHORIZED; implement, verify exact candidate, required CI, protected merge, Wallet release, hosted synthetic verification, cleanup and explicit writer handback |
+
+Configuration: model/thinking unknown; existing Codespace, workspace-write,
+Auto-Review. Full implementation, routine corrections, independent review,
+commit/push/one PR, normal protected merge, production Wallet release and safe
+cleanup are explicitly authorized. No Worker redeployment, schema/protocol or
+infrastructure change, runtime dependencies, live private/merchant tests, Stable
+promotion or subsequent milestone. Required acceptance includes transaction
+abort/retry, repeated/concurrent additions, pre-paint context fencing and stale
+completion isolation, offline reload/online confirmation and recovery protection.
+Source access: supplied assignment and canonical authorities actually read.
+Technical delivery, Master architectural acceptance and native acceptance remain
+separate. Sequence: P3.1 → integrated functional acceptance → cohesive UX refactoring;
+later milestones remain unauthorized.
+
+## P1.2 — technically closed and Master-accepted
+
+Released main `859b932474a45278252e21115b2723ea62dc1767`,
+[PR #262](https://github.com/dotsthewarlock/Walmart-GC/pull/262).
+Prior writer explicitly handed back authority; Master acceptance received through
+the P3.1 assignment. The historical authorization below is superseded by P3.1.
 
 Received from Master Architecture → D-UX on 2026-11-28; action imp/go,
 AUTHORIZED. Expected/actual clean main:

@@ -260,7 +260,7 @@ function App() {
         catch { return state; }
       }
       if (feedbackIsCurrent()) setTransferMutationError("");
-      if (['patch','manual-verification','mark-zero-used','csv-recovery','apply-batch','resolve-conflict','select-compartment'].includes(command.kind)) {
+      if (['patch','manual-verification','mark-zero-used','csv-recovery','add-card','apply-batch','resolve-conflict','select-compartment'].includes(command.kind)) {
         if(command.kind==='select-compartment'||profileOf(state).pending.length||profileOf(state).inFlight){
           setSyncUi({phase:'local',message:'Changes saved on this device.'});
           if(command.kind==='select-compartment')syncEngine.current?.foreground();
@@ -284,6 +284,15 @@ function App() {
     const state = walletSnapshot;
     if (!state || !card) throw new Error("Local inventory is still opening.");
     return { ...inventoryContext(state), cardNumber: card.cardNumber, version: profileOf(state).versions[card.cardNumber] };
+  }
+
+  async function addCard(draft, isCurrent) {
+    const context = inventoryContext(walletSnapshot);
+    const saved = await readWallet();
+    assertInventoryContext(saved, context);
+    if (!isCurrent()) return false;
+    await commitWallet({ kind: 'add-card', ...context, draft }, () => false);
+    return isCurrent() && await responseIsCurrent(context);
   }
 
   async function beginSheetMutation() {
@@ -988,13 +997,14 @@ function App() {
           {((activePanel !== 'review' && transferMutationError) || inventoryNotice) && <p role="alert" className="px-4 pt-4 text-sm text-m3-error">{(activePanel !== 'review' && transferMutationError) || inventoryNotice}</p>}
           {activePanel === 'list' ? (
             <CardsPanel
+              key={JSON.stringify(inventoryContext(walletSnapshot))}
               cards={cards}
               visibleIndexes={visibleIndexes}
               selectedCardIndex={selectedCardIndex}
               loaded={cardsLoaded.current}
               googleConnected={oauthState.status === googleOAuthStatuses.connected}
               maskCardNumber={maskCardNumber}
-              commands={{ reviewBalances: () => openBalanceReview(), connectGoogle: handleConnectGoogle,
+              commands={{ addCard, reviewBalances: () => openBalanceReview(), connectGoogle: handleConnectGoogle,
                 importCsv: () => document.getElementById('csv-file-input').click(),
                 resetFilters: settingsController.resetFilters, openSettings,
                 selectCard: index => { setSelectedCardIndex(index); navigate('detail'); } }}
