@@ -22,8 +22,14 @@ export function CardAcquisition({ loaded, addCard }) {
   const trigger = useRef(null);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; owner.current = null; }; }, []);
   useLayoutEffect(() => {
-    if (open) panel.current?.querySelector('input')?.focus();
-  }, [open]);
+    // Disabling a submitting form can move browser focus to body. Re-enter the
+    // dialog on failure so Escape and keyboard containment remain available.
+    if (open) {
+      if (busy) panel.current?.focus();
+      else (panel.current?.querySelector('[role="alert"]')
+        ?? panel.current?.querySelector('input'))?.focus();
+    }
+  }, [open, busy]);
 
   function close() {
     if (owner.current) return;
@@ -64,7 +70,7 @@ export function CardAcquisition({ loaded, addCard }) {
       <Plus size={20} aria-hidden="true" />Add card
     </Button>
     {success && <p role="status" className="text-sm text-m3-on-surface">{success}</p>}
-    {open && <Dialog titleId="add-card-title" ref={panel} onKeyDown={trapFocus}
+    {open && <Dialog titleId="add-card-title" ref={panel} tabIndex={-1} onKeyDown={trapFocus}
       className="max-w-md max-h-[90dvh] overflow-y-auto rounded-[28px] p-6">
       <h3 id="add-card-title" className="text-xl font-semibold">Add Walmart card</h3>
       <form onSubmit={submit} className="flex flex-col gap-4" aria-busy={busy}>
@@ -83,7 +89,7 @@ export function CardAcquisition({ loaded, addCard }) {
           </label>
         </fieldset>
         <p className="text-xs text-m3-on-surface-variant">Record the amount you have. Adding a card does not check its balance.</p>
-        {error && <p role="alert" className="text-sm text-m3-error">{error}</p>}
+        {error && <p role="alert" tabIndex={-1} className="text-sm text-m3-error">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="text" onClick={close} disabled={busy}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save card'}</Button>

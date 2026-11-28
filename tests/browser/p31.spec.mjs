@@ -28,6 +28,7 @@ test('P3.1 first and subsequent offline acquisition, exact validation, zero evid
   await expect(page.getByLabel('Card number', { exact: true })).toBeFocused();
   await page.evaluate(() => sessionStorage.setItem('qa-fail', 'yes')); await save(page);
   await expect(page.getByRole('alert')).toHaveText('QA transaction failure');
+  await expect(page.getByRole('alert')).toBeFocused();
   await expect(page.getByLabel('PIN', { exact: true })).toHaveValue('0007');
   expect(active(await snapshot(page)).cards).toHaveLength(0);
   await save(page); await expect(page.locator('#add-card')).toBeFocused();
@@ -85,6 +86,7 @@ test('P3.1 repeated submissions wait for completion and old context completion c
   await entry(page);
   await page.evaluate(() => sessionStorage.setItem('qa-hold-selection', 'yes'));
   await save(page); await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await page.keyboard.press('Tab'); await expect(page.getByRole('dialog')).toBeFocused();
   await expect.poll(() => page.evaluate(() => typeof window.qaCompleteSelection)).toBe('function');
   await page.evaluate(() => sessionStorage.removeItem('qa-hold-selection'));
   await page.getByRole('dialog').locator('form').dispatchEvent('submit');
