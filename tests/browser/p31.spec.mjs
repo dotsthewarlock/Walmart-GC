@@ -21,6 +21,9 @@ test('P3.1 first and subsequent offline acquisition, exact validation, zero evid
   await expect(page.getByRole('alert')).toContainText('two decimal');
   await page.getByLabel('Recorded balance (CAD)').fill('0.00');
   await page.getByLabel('Notes (optional)').fill('Synthetic recorded zero');
+  const bounds = await page.getByRole('dialog').boundingBox();
+  expect(bounds.y).toBeGreaterThanOrEqual(0); expect(bounds.y + bounds.height).toBeLessThanOrEqual(923);
+  await expect(page.getByRole('heading', { name: 'Add Walmart card' })).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath('acquisition-mobile.png'), fullPage: true });
   await page.getByRole('button', { name: 'Cancel', exact: true }).focus();
   await page.keyboard.press('Shift+Tab'); await expect(page.getByLabel('Notes (optional)')).toBeFocused();
@@ -115,6 +118,8 @@ test('P3.1 filtered Cards offers acquisition without resetting hidden-zero/used 
   await settings(page); await page.getByText('Hide $0 Cards', { exact: true }).click(); await cards(page);
   await expect(page.getByText('All registered cards are filtered out', { exact: true })).toBeVisible();
   await entry(page, '0'); await page.screenshot({ path: test.info().outputPath('acquisition-desktop.png'), fullPage: true });
+  await expect(page.getByRole('heading', { name: 'Add Walmart card' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Save card', exact: true })).toBeInViewport();
   await save(page); await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('All registered cards are filtered out', { exact: true })).toBeVisible();
   expect(active(await snapshot(page)).cards).toHaveLength(2);

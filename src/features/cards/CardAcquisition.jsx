@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '../../components/primitives/Button';
 import { Dialog } from '../../components/primitives/Dialog';
@@ -70,7 +71,7 @@ export function CardAcquisition({ loaded, addCard }) {
       <Plus size={20} aria-hidden="true" />Add card
     </Button>
     {success && <p role="status" className="text-sm text-m3-on-surface">{success}</p>}
-    {open && <Dialog titleId="add-card-title" ref={panel} tabIndex={-1} onKeyDown={trapFocus}
+    {open && createPortal(<Dialog titleId="add-card-title" ref={panel} tabIndex={-1} onKeyDown={trapFocus}
       className="max-w-md max-h-[90dvh] overflow-y-auto rounded-[28px] p-6">
       <h3 id="add-card-title" className="text-xl font-semibold">Add Walmart card</h3>
       <form onSubmit={submit} className="flex flex-col gap-4" aria-busy={busy}>
@@ -95,6 +96,6 @@ export function CardAcquisition({ loaded, addCard }) {
           <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save card'}</Button>
         </div>
       </form>
-    </Dialog>}
+    </Dialog>, document.body)}
   </>;
 }
