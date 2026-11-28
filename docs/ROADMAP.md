@@ -4,10 +4,33 @@
 
 P0.2 → P1.2 → P3.1 → integrated functional acceptance → cohesive UX refactoring.
 P0.2 is technically closed and Master-accepted at `1720a5f` (PR #261).
-Only P1.2 is currently authorized; sequencing does not authorize later work.
+P1.2 is technically closed and Master-accepted at `859b932` (PR #262), with
+explicit writer handback. Only P3.1 is currently authorized; sequencing does not
+authorize integrated functional acceptance or cohesive UX refactoring.
 Prioritize maximum verified delivery with minimum organizational friction.
 
-## P1.2 — Contextual Single-Card Verification
+## P3.1 — Simple Card Acquisition
+
+From accepted main `859b932474a45278252e21115b2723ea62dc1767`, add direct single-card
+manual entry from populated, empty and filtered Cards through existing M3 fields.
+Validate existing Walmart Canada identity, four-digit PIN and exact nonnegative
+CAD amount; preserve leading zeros, reject samples and protect existing/recovery
+identities. Persist through a narrow transactional add-only command and existing
+`csv-recovery` operation (`before: null`), with no protocol/schema extension.
+Recorded zero stays active without verification/zero proof. Context/generation
+fences own drafts and completion; abort retains retry input. Durable success
+returns to Cards preserving filters, sorting, selection and unrelated verification.
+
+Implementation, corrections, exact-candidate independent review, required CI,
+commit/push/one PR, normal protected merge, production Wallet release, hosted
+synthetic checks, safe cleanup and explicit handback are authorized. Preserve
+production configuration and the unaffected Worker. No bulk paste, scanning/OCR,
+additional merchant, deletion/CSV redesign, Checkout Undo, broad refactor, global
+store, runtime dependency, schema/protocol/infrastructure change, Worker redeploy,
+live private/merchant tests or Stable promotion. Master and native acceptance
+remain separate from technical delivery; no subsequent milestone is authorized.
+
+## P1.2 — technically closed and Master-accepted
 
 From accepted main `1720a5fda576a4a6d61ad61c5a27b0b6f1f64477`, add a distinct
 Checkout Verify Balance action using a temporary Manual task in the existing

@@ -143,6 +143,14 @@ Browser inventory is stored in ordinary, unencrypted IndexedDB. Legacy localStor
 
 ## P1.1 unified navigation
 
+P3.1 exposes Add card alongside Review balances in populated, empty and fully
+filtered Cards. Its M3 dialog uses labelled card number, PIN, recorded CAD balance
+and optional notes fields, explicit Save card/Cancel, keyboard focus containment,
+initial card-number focus and return to Add card. Keep the 412 × 923 layout usable
+without horizontal overflow. Explain briefly that recording a card does not check
+its balance. Show success only after durable local save; do not reset filters or
+select a different existing card. No automatic merchant interaction or camera use.
+
 P1.2 adds a separate Checkout Verify Balance action beside the established balance
 update and used/active actions. It opens one Manual card with Save & return,
 Confirm unchanged and Cancel verification; the shared shell announces Balance
