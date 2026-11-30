@@ -1,3 +1,15 @@
+# 1.0.9 Dev
+
+- Correct exact rejection wording including “Please try again.” without relaxing
+  submitted-response attribution or uncertainty fencing.
+- Retain queue/results on cancellation, distinguish pause/end batch, confirm queue
+  clear/reset/security disposal and preserve navigation credential disposal.
+- Fence Dev launcher timeout/cancel/late initialization; reopen owned helpers and
+  preserve foreign helpers. Stable is truthfully unavailable. Reinstall the launcher.
+- Open extension review passively with saved mode/position, same-page reopen,
+  canonical local icons and accessible GC Wallet titlebar. Reload the extension.
+- Native merchant DOM/device acceptance remains separate; no Stable promotion.
+
 # 1.0.8 Dev
 
 - Recognize explicit visible form-local card/PIN rejection in the shared adapter;

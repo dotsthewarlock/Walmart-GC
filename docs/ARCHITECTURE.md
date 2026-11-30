@@ -622,6 +622,32 @@ Manual inspection/refill remains deliberate and subject to the same safeguards.
 No rejection writes/exports a monetary observation, proves zero/exhaustion or
 deletes a row. Positive/zero matching and persistence acknowledgement stay intact.
 
+C3 retains these response fences, including exact mismatch wording with the
+optional “Please try again.” suffix. Cancel releases the active row but retains
+the memory queue and observations; Pause stops capture/progression on the selected
+row; End batch also disables batch mode. Clear queue and Reset session require
+confirmation and dispose queued credentials separately from saved results. Reset
+can reopen a security-stopped session but cannot remove the assist lifecycle's
+document uncertainty or storage-error fence. Explicit security stop cancels capture
+and conceals credentials immediately, then confirms their disposal. Navigation/
+pagehide disposes credentials immediately; there is no persisted credential resume.
+An observed result already committing completes through the existing persistence
+acknowledgement boundary; concealment cancels progression and stale callbacks.
+A single-card observation never automatically fills the next card.
+
+Presentation owns only noncredential mode/position preferences. Passive extension
+opening defaults expanded without focus or merchant actions; minimized/closed
+preferences suppress opening, and explicit toolbar reopen retains the same frame
+and queue on the same safe document. Page navigation remains a disposal boundary.
+Launcher ownership never evicts another helper: an initialized shared helper can
+reopen, otherwise explicit close/reload recovery is required. Dev initialization
+must match the live loading token before mounting and acknowledge readiness with
+that token. Timeout/cancel invalidates the token before retry; late scripts cannot
+mount. Stable is unavailable until separately published/promoted. Bookmarklet
+closed shadow roots remain presentation boundaries, not origin isolation.
+Canonical icon source participates in release source hashing and clean-input
+provenance; local packaged raster icons are rendered from that source.
+
 Ledger requests are retained per inventory across selections, with per-card relevance
 snapshots and salted PIN digests (no cleartext PIN). A selection identifies which
 references to export; results resolve against the inventory ledger. Unrelated notes/other cards and compatible sync acknowledgments

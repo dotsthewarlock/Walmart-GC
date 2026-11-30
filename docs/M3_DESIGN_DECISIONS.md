@@ -129,6 +129,17 @@ shadcn has been removed as a project component-system dependency and should not 
 
 ## Preserved interaction decisions
 
+C3 uses the canonical `assets/icon-source.svg` identity for extension icons,
+minimized launcher and GC Wallet titlebar. The extension opens passively expanded
+by default; noncredential expanded/minimized/closed and position preferences are
+remembered. Move/corner/reset, minimize and close controls have accessible names,
+keyboard access and 48px targets on tonal light/dark surfaces; diagnostics retain
+the synchronized version. Close/conceal retains the same safe page queue and
+pauses capture; reopening never fills, receives, checks or resumes a batch.
+Navigation disposes credentials. Ordinary cancellation is recoverable; destructive
+queue clear/reset and security disposal are confirmed. Security stop pauses capture
+and conceals immediately; navigation disposes credentials.
+
 C1 keeps the Companion toolbar popup compact at a preferred 344px, fitting its
 containing viewport without a viewport-unit sizing feedback loop. Retain the
 existing context-sensitive primary action (resume overlay on the exact checker,

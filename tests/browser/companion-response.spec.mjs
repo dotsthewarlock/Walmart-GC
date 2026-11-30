@@ -3,7 +3,7 @@ import {readFile,cp,mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 const checker='https://www.walmart.ca/en/account/giftcards/balance';
-const rejection='The gift card number and PIN entered do not match.';
+const rejection='The gift card number and PIN entered do not match. Please try again.';
 // Invented identities only. All merchant requests are intercepted before loading.
 const fixture=`<!doctype html><form id="check-gift-card-balance-form"><input name="gc-number"><input name="securitycode"><button type="submit">Check Balance</button></form><script>
 window.submissions=0;window.kind='positive';window.respond=()=>{if(kind==='timeout')return;if(kind==='rejected'){const a=document.createElement('p');a.role='alert';a.textContent=${JSON.stringify(rejection)};document.querySelector('form').append(a);return;}const d=document.createElement('div');d.role='dialog';d.innerHTML=kind==='blocked'?'<h2>Verify you are human</h2>':'<h2>Gift card balance</h2><p class="cardnumber">Ending in '+document.querySelector('[name="gc-number"]').value.replace(/\\D/g,'').slice(-4)+'</p><p class="balance">Balance: $'+(kind==='zero'?'0.00':'12.34')+'</p><button>Check another card balance</button>';if(d.querySelector('button'))d.querySelector('button').onclick=()=>d.remove();document.body.append(d);};document.querySelector('form').onsubmit=e=>{e.preventDefault();submissions++;respond();};</script>`;
@@ -30,7 +30,7 @@ for(const distribution of ['extension','bookmarklet'])for(const scenario of ['re
  try{
   const unexpected=[];await context.route('**/*',r=>{if(r.request().url()===checker)return r.fulfill({contentType:'text/html',body:fixture});if(r.request().url().startsWith('chrome-extension://'))return r.continue();unexpected.push(r.request().url());return r.abort();});
   page=await context.newPage();await page.goto(checker);
-  if(distribution==='extension'){await page.locator('#gc-wallet-companion-launcher').click();ui=page.frameLocator('iframe[title="Private GC Wallet manual review"]');}
+  if(distribution==='extension'){ui=page.frameLocator('iframe[title="Private GC Wallet manual review"]');}
   else{await page.evaluate(()=>{const original=Element.prototype.attachShadow;Element.prototype.attachShadow=function(o){return original.call(this,{...o,mode:'open'})};});await page.addScriptTag({content:await readFile('companion/release-assets/companion/bookmarklet.js','utf8')});ui=page.locator('#wmgc-helper-v01');}
   await ui.locator('#queueTab').click();await ui.locator('#input').fill(packet);await ui.locator('#import').click();await expect(ui.locator('#status')).toContainText('3 added');
   if(scenario==='persistence failure'){
@@ -39,12 +39,12 @@ for(const distribution of ['extension','bookmarklet'])for(const scenario of ['re
   }
   // Select row two deliberately: skip must never silently target pending row one.
   await ui.locator('#queueTab').click();await ui.getByRole('button',{name:'Select card ending 2222',exact:true}).click();await expect(ui.locator('#status')).toContainText('Card filled');await ui.locator('#checkCard').click();await expect(ui.locator('#progress')).toContainText('1/3 completed');
-  // Manual success auto-fills the next pending row without submitting it.
-  await expect(ui.locator('#status')).toContainText('Card filled');await ui.locator('#pause').click();await ui.locator('#queueTab').click();await ui.getByRole('button',{name:'Select card ending 3333',exact:true}).click();await expect(ui.locator('#status')).toContainText('Card filled');await page.evaluate(()=>kind='rejected');await ui.locator('#checkCard').click();await expect(ui.locator('#status')).toContainText('do not match');
+  // A single-card observation never fills the next card automatically.
+  await expect(ui.locator('#status')).toContainText('Explicitly select');await expect(page.locator('[name=securitycode]')).toHaveValue('0002');await ui.locator('#queueTab').click();await ui.getByRole('button',{name:'Select card ending 3333',exact:true}).click();await expect(ui.locator('#status')).toContainText('Card filled');await page.evaluate(()=>kind='rejected');await ui.locator('#checkCard').click();await expect(ui.locator('#status')).toContainText('do not match');
   expect(await page.evaluate(()=>submissions)).toBe(2);await expect(ui.locator('#selectedSummary')).toContainText('3333');await expect(ui.locator('#history')).toContainText('12.34');await ui.locator('#queueTab').click();await ui.locator('#skip').click();await expect(ui.locator('#rows')).toContainText('skipped');
   // Stale rejection remains untouched and prevents a new automatic submission.
   await ui.locator('#autoProceed').focus();await ui.locator('#autoProceed').press('ArrowDown');await ui.locator('#autoProceed').press('Enter');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('Inspect Walmart');expect(await page.evaluate(()=>submissions)).toBe(2);
-  await ui.locator('#pause').click();await page.locator('form [role=alert]').evaluate(e=>e.remove());await page.evaluate(()=>kind='rejected');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('do not match');expect(await page.evaluate(()=>submissions)).toBe(3);await expect(ui.locator('#selectedSummary')).toContainText('1111');
+  await ui.locator('#abort').click();await page.locator('form [role=alert]').evaluate(e=>e.remove());await page.evaluate(()=>kind='rejected');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('do not match');expect(await page.evaluate(()=>submissions)).toBe(3);await expect(ui.locator('#selectedSummary')).toContainText('1111');
   await ui.locator('#resultsTab').click();await ui.locator('#wallet').click();expect((await ui.locator('#output').inputValue()).split('\n')).toHaveLength(3);await ui.locator('#queueTab').click();await ui.locator('#skip').click();expect(await page.evaluate(()=>submissions)).toBe(3);await expect(ui.locator('#progress')).toContainText('2 skipped');expect(unexpected).toEqual([]);
  }finally{await context.close();}
 });

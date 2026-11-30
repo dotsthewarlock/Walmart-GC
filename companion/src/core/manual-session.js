@@ -37,6 +37,8 @@ export class ManualSession{
   }this.rows=rows;this.nextId=next;return {added,linked,duplicates,historical,rejected};}finally{this.busy=false;}}
  begin(id=null){this.assertReady();const r=this.rows.find(r=>r.state==='pending'&&(id===null||r.id===id));if(!r)throw Error('No pending card selected');this.active=r.id;return r;}
  pause(){if(this.busy)throw Error('Wait for save or import to finish');this.active=null;}
+ cancel(){this.pause();} // Cancellation retains every pending row and saved result.
+ reset(){if(this.busy||this.issue)throw Error('Wait for pending work or resolve storage first');this.active=null;this.rows=[];this.stopped=false;}
  stop(){this.stopped=true;this.active=null;this.rows=[];}
  skip(id=this.active){if(this.issue||this.busy||this.stopped)throw Error('Session is busy, stopped or storage unavailable');const r=this.rows.find(r=>r.state==='pending'&&(id===null||r.id===id));if(!r)throw Error('No pending card selected');if(this.active!==null&&this.active!==r.id)throw Error('Different card selected');r.state='skipped';this.active=null;}
  clear(){this.assertReady();this.rows=[];}

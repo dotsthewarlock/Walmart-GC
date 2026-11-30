@@ -4,30 +4,30 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## C2 — Merchant Response Integrity
+## C3 — Companion Lifecycle and Identity
 
-**NEW SESSION · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
-from Master Architecture. Expected/actual clean main:
-`78bb9e4a7d962bcaf3badc9ca98f51900cde381b`.
-Session `27f50a6d-5890-4e60-8b93-f1d97c7fb618` is sole writer on
-`fix/c2-merchant-response-integrity`; session inventory shows prior C1 writer idle.
-PR #264 explicit writer handback was read; C1 is technically closed and
-Master-accepted through this assignment. Native acceptance remains separate.
+**EXISTING SESSION · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
+from Master Architecture. Expected/actual clean main baseline:
+`41171da2938191b599ee6ee48e62b6cf78b3da18`. PR #265's explicit C2 writer
+handback was read. Session `e37eb548-5f5f-40e7-a16e-ac13e3b3dc4f` is the sole
+writer; session inventory shows no competing writer.
 
 | Assignment | Route / scope | Writer / state / next action |
 | --- | --- | --- |
-| Revised C2 | Master Architecture → D-Companion → Master; shared merchant rejection, attempt correlation, retained exact-row recovery | Session above; AUTHORIZED; synthetic reproduction, lean implementation, read-only independent review, required CI, expected-head protected merge, synchronized Dev publication/verification, cleanup and explicit writer handback |
+| C3 | Master Architecture → D-Companion → Master; exact rejection wording, recoverable lifecycle, launcher ownership, passive presentation and canonical identity | Session above; AUTHORIZED; implement, synthetic verification, read-only exact-candidate review, required CI, protected expected-head merge, synchronized Dev publication/verification, cleanup and explicit writer handback |
 
-Configuration: actual model/thinking unknown; existing Codespace, workspace-write,
-Auto-Review. Commit/push/one PR and the release actions above are authorized.
-Required failure acceptance is in QA. Native DOM is unavailable; use invented
-credentials and inert synthetic fixtures, narrow selectors and conservative
-classification. No live merchant/Google calls, dependencies, Wallet/Worker/schema/
-infrastructure changes or Stable promotion. Relevant canonical contracts and C1
-return actually read; no additional migration coverage claimed.
-Previous C2 bookmarklet assignment was not dispatched and is superseded.
-C3 lifecycle/identity, C4 Wallet integration, C5 integrated native acceptance and
-subsequent cohesive Wallet UX remain unauthorized. Stop at verified C2 closure.
+Configuration: model GPT-6; actual model variant/thinking unknown; existing
+Codespace, workspace-write, Auto-Review. One branch/PR, commits/pushes and the full
+release cycle above are explicitly authorized. No dependencies, live merchant or
+Google calls, Stable promotion, C4/C5 execution, Worker/schema/protocol/infrastructure
+changes or Wallet redesign. Only invented credentials and inert fixtures. Native
+DOM/device acceptance remains separate. Stop at C3.
+
+## C2 — technically closed and Master-accepted
+
+PR #265 released main `41171da2938191b599ee6ee48e62b6cf78b3da18`, Dev 1.0.8.
+The explicit writer return and exact review/CI/publication evidence were read;
+the C3 assignment accepts that baseline. Native acceptance remains separate.
 
 ## C1 — technically closed and Master-accepted
 

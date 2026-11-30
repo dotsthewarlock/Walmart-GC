@@ -22,6 +22,9 @@ with ZipFile(package) as z:
  for name in expected:assert z.read(name)==(ext/name).read_bytes()
  manifest=json.loads(z.read('manifest.json'))
  assert manifest['version']==meta['extensionVersion']==meta['engineVersion']
+ for icons in (manifest['icons'],manifest['action']['default_icon']):
+  for name in icons.values():assert z.read(name).startswith(b'\x89PNG\r\n\x1a\n')
+ assert z.read('icon-source.svg')==(root.parent/'assets/icon-source.svg').read_bytes()
 previous=package.read_bytes()
 subprocess.run([sys.executable,str(root/'build.py')],check=True)
 assert package.read_bytes()==previous

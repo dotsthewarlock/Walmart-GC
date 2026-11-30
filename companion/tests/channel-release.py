@@ -8,10 +8,11 @@ def run(cwd,*args,ok=True):
  assert (p.returncode==0)==ok,p.stdout
  return p.stdout.strip()
 with TemporaryDirectory() as d:
- repo=Path(d)/'repo';repo.mkdir()
+ repo=Path(d)/'repo'/'companion';repo.mkdir(parents=True)
+ (repo.parent/'assets').mkdir();shutil.copyfile(root.parent/'assets/icon-source.svg',repo.parent/'assets/icon-source.svg')
  for n in ('src','tests'):shutil.copytree(root/n,repo/n,ignore=shutil.ignore_patterns('*-results.json','*-results.txt','__pycache__'))
  for n in ('build.py','version.json','BASELINE-bookmarklet.js','stage_release.py','promote_release.py','launcher.txt','.gitignore'):shutil.copyfile(root/n,repo/n)
- run(repo,'git','init','-q');run(repo,'git','add','.');run(repo,'git','-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','Synthetic provenance fixture')
+ run(repo.parent,'git','init','-q');run(repo.parent,'git','add','.');run(repo,'git','-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','Synthetic provenance fixture')
  rev=run(repo,'git','rev-parse','HEAD')
  run(repo,sys.executable,'stage_release.py','--source-revision',rev)
  dev=repo/'staging/companion/dev';stable=dev.parent/'stable';meta=json.loads((dev/'release.json').read_text());v=meta['engineVersion']

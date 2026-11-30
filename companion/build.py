@@ -12,6 +12,8 @@ for d in (ext,site):
  d.mkdir()
 for group in ('core','ui','extension'):
  for p in (src/group).iterdir():shutil.copy2(p,ext/p.name)
+icon=root.parent/'assets'/'icon-source.svg'
+shutil.copy2(icon,ext/'icon-source.svg')
 # Stamp all distribution labels from one version, never independent constants.
 manifest_path=ext/'manifest.json'
 manifest=json.loads(manifest_path.read_text());manifest['version']=version
@@ -40,6 +42,7 @@ for p in sorted(src.rglob('*')):
  if p.is_file():h.update(str(p.relative_to(src)).encode()+b'\0'+p.read_bytes()+b'\0')
 for p in (root/'BASELINE-bookmarklet.js',root/'build.py',root/'version.json',root/'launcher.txt',root/'stage_release.py',root/'promote_release.py'):
  h.update(p.name.encode()+b'\0'+p.read_bytes()+b'\0')
+h.update(b'assets/icon-source.svg\0'+icon.read_bytes()+b'\0')
 release={'engineVersion':manifest['version'],'extensionVersion':manifest['version'],'protocolVersion':1,'sourceSha256':h.hexdigest(),'channel':'synthetic-development','extensionDownload':'/companion/extension.zip','merchantEnabled':False}
 (site/'release.json').write_text(json.dumps(release,indent=2)+'\n')
 print('Built shared source',release['sourceSha256'])
@@ -90,20 +93,26 @@ assist=(src/'extension'/'merchant-assist-entry.js').read_text().replace("&&!docu
 assert "===companionHost" in assist
 prelude="""(()=>{
 if(location.origin!=='https://www.walmart.ca'||location.pathname!=='/en/account/giftcards/balance'||window!==window.top)return;
-if(document.getElementById('wmgc-helper-v01')||document.getElementById('gc-wallet-companion-launcher')){alert('Close the existing helper first.');return;}
+const launchToken=document.currentScript?.dataset.gcLaunchToken,launchOwner=document.getElementById('gc-wallet-channel-launcher');
+if(launchToken&&(!launchOwner||launchOwner.dataset.gcLaunchToken!==launchToken||launchOwner.dataset.gcLaunchState!=='loading'))return;
+const priorHelper=document.getElementById('wmgc-helper-v01');
+if(priorHelper){if(priorHelper.dataset.gcCompanionOwner==='shared-v1')priorHelper.dispatchEvent(new Event('gc-companion-reopen'));else alert('Close the existing helper explicitly first.');return;}
+if(document.getElementById('gc-wallet-companion-launcher')){alert('The extension owns this page. Reopen it from the toolbar.');return;}
 const companionHost=document.createElement('div');companionHost.id='wmgc-helper-v01';companionHost.style.cssText='all:initial;position:fixed;right:12px;bottom:12px;z-index:2147483647;display:block;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto';
+companionHost.dataset.gcCompanionOwner='shared-v1';
 const companionChannel=document.currentScript?.dataset.gcChannel==='stable'?'Stable':'Dev';
 const companionShadow=companionHost.attachShadow({mode:'closed'}),companionStyle=document.createElement('style'),companionTemplate=document.createElement('template');
 companionStyle.textContent=CSS_TEXT;companionTemplate.innerHTML=UI_MARKUP;companionShadow.append(companionStyle,companionTemplate.content);companionShadow.querySelector('.eyebrow').textContent=VERSION_LABEL+companionChannel;document.body.append(companionHost);
-const companionMove=document.createElement('button');companionMove.type='button';companionMove.textContent='Move';companionMove.setAttribute('aria-label','Move companion; click to change corner');companionMove.style.cssText='float:right;min-height:36px;padding:4px 12px;touch-action:none;cursor:grab';companionShadow.querySelector('.eyebrow').after(companionMove);
+const companionBrand=document.createElement('span');companionBrand.innerHTML=BRAND_MARKUP;companionBrand.firstElementChild.setAttribute('aria-hidden','true');companionBrand.style.cssText='display:inline-block;width:32px;height:32px;vertical-align:middle;margin-right:8px';companionBrand.firstElementChild.style.cssText='width:100%;height:100%';companionShadow.querySelector('.eyebrow').prepend(companionBrand);
+const companionMove=document.createElement('button');companionMove.type='button';companionMove.textContent='Move';companionMove.setAttribute('aria-label','Move companion; click to change corner');companionMove.style.cssText='float:right;min-height:48px;min-width:48px;padding:4px 12px;touch-action:none;cursor:grab';companionShadow.querySelector('.eyebrow').after(companionMove);
 let companionDrag=null,companionMoved=false;function companionPlace(x,y){const r=companionHost.getBoundingClientRect();companionHost.style.right='auto';companionHost.style.bottom='auto';companionHost.style.left=Math.max(0,Math.min(x,innerWidth-r.width))+'px';companionHost.style.top=Math.max(0,Math.min(y,innerHeight-r.height))+'px';}
 companionMove.addEventListener('pointerdown',e=>{if(!e.isTrusted||e.button!==0)return;const r=companionHost.getBoundingClientRect();companionDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};companionMoved=false;companionMove.setPointerCapture(e.pointerId);});
 companionMove.addEventListener('pointermove',e=>{if(!companionDrag||e.pointerId!==companionDrag.id)return;const dx=e.clientX-companionDrag.x,dy=e.clientY-companionDrag.y;if(Math.hypot(dx,dy)>5)companionMoved=true;if(companionMoved)companionPlace(companionDrag.left+dx,companionDrag.top+dy);});
 companionMove.addEventListener('pointerup',e=>{if(companionDrag?.id===e.pointerId)companionDrag=null;});companionMove.addEventListener('pointercancel',()=>{companionDrag=null;});companionMove.addEventListener('click',e=>{if(!e.isTrusted||companionMoved)return;const r=companionHost.getBoundingClientRect();companionPlace(r.left<innerWidth/2?innerWidth-r.width-12:12,r.top);});
 let companionHandler;const companionBridge={runtime:{id:'bookmarklet',onMessage:{addListener(fn){companionHandler=fn;}},sendMessage(message){if(message.type==='clipboard-copy')return navigator.clipboard?.writeText(message.text).then(()=>({ok:true}),()=>({ok:false}))??Promise.resolve({ok:false});return new Promise(resolve=>{if(!companionHandler){resolve({ok:false});return;}try{companionHandler(message,{id:'bookmarklet'},resolve);}catch{resolve({ok:false});}});}}};const chrome=companionBridge;
-""".replace('CSS_TEXT',json.dumps(css)).replace('UI_MARKUP',json.dumps(markup)).replace('VERSION_LABEL',json.dumps('GC Wallet · '+version+' · ',ensure_ascii=False))
+""".replace('CSS_TEXT',json.dumps(css)).replace('UI_MARKUP',json.dumps(markup)).replace('BRAND_MARKUP',json.dumps(icon.read_text())).replace('VERSION_LABEL',json.dumps('GC Wallet · '+version+' · ',ensure_ascii=False))
 shared=[src/'core'/n for n in ('wire.js','protocol.js','session.js','manual-session.js','manual-acceptance.js','batch-policy.js','merchant-fields.js')]
-bookmarklet=prelude+'\n'+'\n'.join(flatten(p) for p in shared)+'\n'+assist+'\n'+manual+'\n})();\n'
+bookmarklet=prelude+'\n'+'\n'.join(flatten(p) for p in shared)+'\n'+assist+'\n'+manual+"\ncompanionHost.dataset.gcReady='true';if(launchToken)companionHost.dataset.gcReadyToken=launchToken;\n})();\n"
 (assets/'bookmarklet.js').write_text(bookmarklet)
 (assets/'bookmarklet-launcher.txt').write_text("javascript:(()=>{if(location.origin!=='https://www.walmart.ca'||location.pathname.replace(/\\/$/,'')!=='/en/account/giftcards/balance')return alert('Open the Walmart Canada balance page first.');const s=document.createElement('script');s.src='https://walmart-gc.dotsthewarlock.com/companion/bookmarklet.js?v='+Date.now();s.onerror=()=>alert('Hosted helper unavailable. Use the existing standalone bookmarklet.');document.head.append(s)})()\n")
 metadata.update({'channel':'assisted-candidate','merchantEnabled':True,'merchantSubmission':'explicit-foreground-batch-or-individual','bookmarkletVersion':version,'bookmarkletSha256':hashlib.sha256((assets/'bookmarklet.js').read_bytes()).hexdigest(),'hostedLoaderVerified':False,'sharedEngineParity':False})
