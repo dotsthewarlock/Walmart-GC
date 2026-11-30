@@ -6,7 +6,8 @@ import {setup,start,snapshot,settings} from './walletFixture.mjs';
 import {validSupportReport} from '../../companion/src/core/support-diagnostics.js';
 const canary='PRIVATE_SUPPORT_CANARY_account_sheet_token_cookie_ref';
 async function reportFrom(download){return JSON.parse(await readFile(await download.path(),'utf8'));}
-function safe(report,privateValues=[]){expect(report.release).toBe('1.0.12');expect(validSupportReport({...report,release:'source'})).toBe(true);for(const value of [canary,...privateValues])expect(JSON.stringify(report)).not.toContain(value);expect(report.events.length).toBeLessThanOrEqual(256);expect(Buffer.byteLength(JSON.stringify(report,null,2),'utf8')).toBeLessThanOrEqual(65536);}
+const {version:releaseVersion}=JSON.parse(await readFile(new URL('../../companion/version.json',import.meta.url),'utf8'));
+function safe(report,privateValues=[]){expect(report.release).toBe(releaseVersion);expect(validSupportReport({...report,release:'source'})).toBe(true);for(const value of [canary,...privateValues])expect(JSON.stringify(report)).not.toContain(value);expect(report.events.length).toBeLessThanOrEqual(256);expect(Buffer.byteLength(JSON.stringify(report,null,2),'utf8')).toBeLessThanOrEqual(65536);}
 
 test('H1 Wallet exports offline without Companion, no mutation or requests; clipboard denial downloads',async({browser})=>{
  const context=await browser.newContext();const qa=await setup(context,await syntheticRemote([cardA]),[cardA]);
