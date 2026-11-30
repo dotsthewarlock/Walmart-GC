@@ -11,6 +11,28 @@ and meaningful tests. Use existing feature boundaries and complete vertical slic
 
 ## Master and subordinate architecture streams
 
+H1 support diagnostics reuse existing UI/action owners, with independent local
+exports in Wallet Settings, Companion Queue and the extension popup. Each runtime
+retains at most 40 memory-only events: fixed action/outcome enums and relative
+elapsed milliseconds capped at one hour. Reports include schema/build/release
+labels, allowlisted Boolean availability/state flags and only a three-state
+summary of an already-run isolated self-test. `completed` means a handler returned,
+not successful merchant verification; explicit failures/classifications are separate.
+No export runs tests, merchant checks, sync, OAuth, pings or network requests.
+Other runtimes are explicitly unavailable in each independent partial report;
+restart loses evidence. No aggregation transport or additional permissions exist.
+Release labels come from `companion/version.json` in both build paths.
+
+Collection never accepts raw objects/errors/replies or action arguments. Nested
+export shape, enums, primitive types and bounds are revalidated; unknown/nested
+state fields are rejected. No DOM, URLs, identifiers, credentials, last4, balances,
+inventory counts, storage, tokens, fingerprints, stacks or free-form messages are
+recorded. No console interception, persistent events, upload or background work.
+Wallet inventory/generation/credential transitions clear the ring and fence late
+completion evidence. Clipboard denial offers the same local sanitized download;
+diagnostic failures leave ordinary actions and recovery unchanged. Reports are
+user-forwarded only. Existing private history/recovery exports remain distinct.
+
 GitHub and the canonical authorities linked from [Active Context](ACTIVE_CONTEXT.md)
 are the sole durable project authority. Master Architecture (GPT) owns architecture,
 roadmap, cross-stream decisions and independent assessment. A subordinate stream

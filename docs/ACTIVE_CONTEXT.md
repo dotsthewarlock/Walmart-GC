@@ -4,7 +4,37 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## C4 — Wallet–Companion Integration
+## H1 — Lean sanitized support diagnostics
+
+**NEW SESSION · D-Deploy · imp/go · AUTHORIZED**, received 2026-11-30 15:21 UTC
+from Master Architecture via returned C4. Expected/actual clean main baseline:
+`a21088745e3c99baf3f4d7bcae34be1485b3efe7`. PR #267 final C4 handback and release
+evidence actually read. Sole writer: fresh chat `6b26cb30-05bb-47e0-aafb-e3650ea75fa2`
+within host session `eaa8de6a-5130-4b99-b65f-ba0204f8dcce`; parent C4 is read-only.
+Inventory rechecked: no other writer. [Receipt acknowledgement](https://github.com/dotsthewarlock/Walmart-GC/pull/267#issuecomment-7283174382)
+posted to the parent handback PR after the chat tool did not return within a bounded
+wait. Actual parent/Master acknowledgement remains separate.
+
+| Assignment | Route / scope | Writer / state / next action |
+| --- | --- | --- |
+| H1 | Master → D-Deploy → Master; bounded memory-only sanitized support exports in Wallet and Companion | Fresh chat above; AUTHORIZED; implement, focused privacy/failure tests, independent exact-candidate read-only review, required CI, expected-head protected merge, existing Wallet/Dev publication, hosted verification, clean main and explicit writer handback |
+
+Configuration: existing Codespace, workspace-write/Auto-Review; model variant and
+thinking unknown. Full H1 cycle explicitly authorized, no new dependencies.
+Required failure acceptance: strict allowlists at collection/export; private canaries
+absent; bounded evidence; offline/absent Companion useful; clipboard denial offers
+download; export causes no network, tests or inventory mutation; diagnostics failure
+preserves normal operation. Independent local exports are sufficient if aggregation
+would expand transport. F1–F3, integration expansion, merchant/workflow corrections,
+Worker/schema/infrastructure, Stable and live private testing remain deferred.
+Stop at H1 closure. Compact execution timestamps use `YYYY-MM-DD HH:mm UTC`.
+
+## C4 — technically closed; writer returned
+
+PR #267 released main `a21088745e3c99baf3f4d7bcae34be1485b3efe7`, Dev 1.0.10.
+Exact review, required PR/main CI, Pages and hosted hashes passed; explicit writer
+handback actually read. Native acceptance reported issues and remains separate.
+The following reservation is historical and superseded by H1 above.
 
 **NEW SESSION · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
 from Master Architecture. Expected/actual clean main baseline:

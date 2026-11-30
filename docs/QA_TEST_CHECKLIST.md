@@ -6,6 +6,22 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+H1 failure acceptance: seed synthetic private canaries in action inputs/errors,
+storage and flags, then verify their absence from collected and exported reports.
+Reject unknown fields, nested objects, invalid enums/types and oversized nested
+event payloads; ring snapshots cannot mutate retained evidence. Clear/fence late
+events on Wallet identity transition. Check offline/absent Companion export,
+native clipboard denial and download fallback, failed inert merchant-form fill,
+strict release labels, explicit unavailable other runtimes, unchanged saved
+inventory/history and no additional requests, checks or storage writes during
+export. Existing tests only: reports distinguish runtime evidence from already-run
+synthetic summaries, never start a test. Exercise extension Queue reachability and
+bookmarklet local export. Retain C3/C4 lifecycle and exact-ref/atomic integration
+regressions; required CI owns unaffected suites. Independent exact-candidate review,
+Wallet/Dev 1.0.11 publication, source revision/artifact hashes, shell digests and
+explicit clean-main handback remain release gates. Native clipboard/device and
+merchant DOM acceptance is separate; no live private inputs or Stable promotion.
+
 C4 failure acceptance: reproduce prepared Send becoming disabled after unavailable
 initiation before implementation; explain its unconfirmed reservation and explicit
 End/TSV recovery while preserving refs. Run the actual Wallet controller/view and

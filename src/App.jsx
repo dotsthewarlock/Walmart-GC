@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { calculateVisibleCards, calculateCardSummary } from './lib/cards';
 import { useSettings } from './features/settings/useSettings';
 import { SettingsPanel } from './features/settings/SettingsPanel';
+import {walletDiagnostics,copySupportReport} from './lib/supportDiagnostics';
 import { CardsPanel } from './features/cards/CardsPanel';
 import { CheckoutPanel } from './features/checkout/CheckoutPanel';
 import { credentialAmbiguous } from './lib/inventoryRecovery';
@@ -654,6 +655,16 @@ function App() {
     URL.revokeObjectURL(url);
   }
 
+  async function exportSupportDiagnostics(copy=false) {
+    try {
+      const report=walletDiagnostics.report({online:navigator.onLine!==false,
+        available:true,busy:verificationSession.busy,transfer:!!verificationSession.transfer});
+      const download=text=>downloadFile(text,'gc-wallet-support.json','application/json');
+      if(copy)return await copySupportReport(report,writeClipboardText,download);
+      download(JSON.stringify(report,null,2));return 'downloaded';
+    } catch { return 'unavailable'; }
+  }
+
   const handleExportRecovery = async () => {
     if (!window.confirm(recoveryWarning)) return;
     try {
@@ -674,9 +685,11 @@ function App() {
     const source = walletSnapshot;
     csvTarget.current = { ...inventoryContext(source), revision: profileOf(source).revision };
     const reader = new FileReader();
+    const record=walletDiagnostics.capture();record('import','started');
     const context = inventoryContext(source);
     reader.onload = async () => {
       if (!await responseIsCurrent(context)) return;
+      record('import','ok');
       setRawDataText(String(reader.result ?? ""));
       setIsRawDataLocked(true);
       setValidationSummary("CSV imported into raw editor. Press Done to validate and save.");
@@ -685,6 +698,7 @@ function App() {
     };
     reader.onerror = async () => {
       if (!await responseIsCurrent(context)) return;
+      record('import','failed');
       setValidationSummary("CSV import failed.");
       setValidationWarnings(["Unable to read the selected CSV file."]);
     };
@@ -1024,7 +1038,7 @@ function App() {
                   syncBlocked: profileOf(walletSnapshot).syncBlocked, recoveryCards: profileOf(walletSnapshot).recoveryEvidence?.cards,
                   recoverySummary: recoverySummary(profileOf(walletSnapshot)),
                   controlFlight: walletSnapshot.controlFlights?.[oauthState.principal]?.request, zeroBalanceCount }}
-                commands={{ markZeroBalanceUsed: handleMarkZeroBalanceUsed, connectGoogle: handleConnectGoogle,
+                commands={{ exportSupportDiagnostics, markZeroBalanceUsed: handleMarkZeroBalanceUsed, connectGoogle: handleConnectGoogle,
                   disconnectGoogle: handleDisconnectGoogle, syncNow, ensureSheet: handleEnsureSheet,
                   importSheet: handleLoadCardsFromSheet, saveSheet: handleSaveCardsToSheet, maintenance,
                   recoverExpired: async () => {

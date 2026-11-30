@@ -104,6 +104,14 @@ shadcn has been removed as a project component-system dependency and should not 
 * **Uncertainty**: Checkout displays a concise provisional-balance warning and routes to existing balance review. Monetary uncertainty alone does not block checkout; used-card and credential protections remain. Do not show infrastructure jargon in the normal wallet flow.
 
 ### 8. Diagnostics & Privacy Protection
+* **H1 support export**: Wallet Settings → Troubleshooting → Support diagnostics
+  offers Copy sanitized JSON and Download JSON offline, with download on clipboard
+  failure. Companion Queue → Support diagnostics and popup Diagnostics provide
+  independent reports. Explain local-session scope, separate Companion export,
+  memory loss on reload and deliberate forwarding. Export starts no checks or
+  network activity. Only fixed codes/timing/build labels/Boolean flags and an
+  already-run synthetic test summary appear; private recovery/CSV/history data
+  must never be incorporated. Technical details remain progressively disclosed.
 * **Diagnostics Pane**: Technical logs, sheet connection bindings, and diagnostic indicators are collapsed by default under the Troubleshooting section.
 * **Zero Visual Noise**: Do not expose internal development git tracking (e.g., branch names, commit hashes), device fingerprints, or runtime file mismatches in normal Settings viewports.
 * **Google Privacy Guardrail**: Google email addresses, names, and profile avatars must not leak into primary Cards or Checkout screens.

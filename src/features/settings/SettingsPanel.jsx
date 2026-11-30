@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import { Button } from '../../components/primitives/Button';
 import { Card } from '../../components/primitives/Card';
 import { SelectField } from '../../components/primitives/SelectField';
@@ -25,6 +25,12 @@ function maskEmail(email) {
 // Read-only view data and named commands cross this boundary; no store or engine.
 // The controller stays mounted in App so preferences and drafts survive navigation.
 export function SettingsPanel({ preferences, connection, synchronization, inventory, commands, onBack, showRawCsvEditor = false }) {
+  const [supportStatus,setSupportStatus]=useState('');
+  async function exportSupport(copy){
+    const result=await commands.exportSupportDiagnostics(copy);
+    setSupportStatus(result==='copied'?'Sanitized report copied.':result==='downloaded'?
+      (copy?'Clipboard unavailable. Sanitized report downloaded.':'Sanitized report downloaded.'):'Export unavailable. Try Download JSON.');
+  }
   const { settings, exactSheetId, setExactSheetId, deletedIds, setDeletedIds,
     isGoogleSyncOpen, setIsGoogleSyncOpen } = preferences;
   const { summary: syncSummary, chipStatus: syncChipStatus } = synchronization;
@@ -328,6 +334,15 @@ export function SettingsPanel({ preferences, connection, synchronization, invent
             <span className="text-m3-on-surface-variant group-open:rotate-180 transition-transform">▼</span>
           </summary>
           <div className="flex flex-col gap-2.5 mt-2.5 pt-2.5 border-t border-m3-outline-variant/20 px-2 pb-1">
+            <section aria-label="Support diagnostics" className="flex flex-col gap-2">
+              <h4 className="text-sm font-medium">Support diagnostics</h4>
+              <p className="text-xs text-m3-on-surface-variant">Recent action codes from this Wallet session only. No card or account data. Works offline; no checks run or reports sent. Companion reports are exported separately from its Diagnostics panel. Reload clears this evidence.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outlined" onClick={()=>exportSupport(true)}>Copy sanitized JSON</Button>
+                <Button variant="outlined" onClick={()=>exportSupport(false)}>Download JSON</Button>
+              </div>
+              <p role="status" className="text-xs">{supportStatus}</p>
+            </section>
             <Card variant="container" className="p-2.5 flex flex-col gap-2">
               <h4 className="text-xs font-medium text-m3-on-surface uppercase mb-0.5">System Status</h4>
               <ul className="text-xs text-m3-on-surface-variant font-medium list-none flex flex-col gap-1.5">

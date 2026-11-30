@@ -114,6 +114,13 @@
 <button id="restoreLegacy" class="secondary" hidden>Restore previous bookmarklet history</button>
 <button id="exportHistory" class="secondary">Export local history backup</button>
 </details>
+<details id="supportTools" class="card tools">
+<summary>Support diagnostics</summary>
+<p class="muted">Support report: recent action codes from this runtime only, no card or account data. Works offline. Export does not run tests or merchant checks, and sends nothing. Reload clears evidence. Other runtimes require separate exports.</p>
+<button id="copySupport" class="secondary">Copy sanitized JSON</button>
+<button id="downloadSupport" class="secondary">Download support JSON</button>
+<p id="supportStatus" role="status"></p>
+</details>
 <details class="card tools">
 <summary>Acceptance test</summary>
 <p class="muted">Isolated invented data, no merchant navigation. This report contains only pass/fail checks.</p>
