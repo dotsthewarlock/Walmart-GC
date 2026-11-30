@@ -4,6 +4,17 @@ The bookmarklet and extension share the manual session, review UI, Batch v1 wire
 
 Importing a request never submits a check. Auto proceed defaults to Off; choosing 10, 25 or 50 and explicitly starting permits a foreground batch. Checks continue to the selected target or until the queue is empty, with 1.4 seconds between submissions. Stop on a challenge, mismatch, timeout or unexpected dialog. No background checks, automatic retries or direct wallet writes are performed.
 
+An explicit visible form-local card-number/PIN rejection stops capture and the
+batch promptly, retaining the selected pending card, remaining queue and saved
+results. Inspect the card or choose **Skip selected card**, then explicitly Start
+the remaining batch. Rejection never saves a balance or proves a card invalid or
+exhausted. Preexisting or ambiguous messages cannot authorize a result. After a
+submitted check is interrupted, ambiguous or times out, reload the checker before
+another assisted capture; its late response remains untrusted. No merchant error
+is cleared by Companion. Native inline markup has not been captured; detection
+uses conservative form-local alert/live-region fixtures and requires native
+acceptance separately.
+
 Paste requests explicitly into Queue. In Results, optional automatic copy exports verified linked results after a completed batch. If clipboard writing fails, the packet is selected for manual copy. Queue and results have separate clear actions. The bookmarklet offers explicit restoration of original bookmarklet history into an unused companion history; the original storage is retained. Extension users can restore an exported original history backup in an unused companion history.
 
 For direct extension transfer, select and **Send to Companion** in Wallet. Open

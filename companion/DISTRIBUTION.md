@@ -24,4 +24,9 @@ semantics. The popup retains its 344px preferred width with a containing-block
 percentage cap; a viewport-unit cap creates a circular dependency during Chrome's
 initial popup measurement. Validate the actual action popup from the packaged ZIP
 as well as ordinary constrained layouts. The shared version/build contract also
-stamps the bookmarklet; C2 bookmarklet behavior changes remain deferred.
+stamps the bookmarklet. This historical popup release did not change bookmarklet behavior.
+
+Dev 1.0.8 applies C2 merchant response integrity through the existing shared
+adapter, assist lifecycle, ManualSession and UI. It preserves the launcher and
+transport contract. Native DOM acceptance remains separate; C3 lifecycle/identity,
+C4 integration and C5 native acceptance are not authorized by C2.

@@ -38,7 +38,7 @@ export class ManualSession{
  begin(id=null){this.assertReady();const r=this.rows.find(r=>r.state==='pending'&&(id===null||r.id===id));if(!r)throw Error('No pending card selected');this.active=r.id;return r;}
  pause(){if(this.busy)throw Error('Wait for save or import to finish');this.active=null;}
  stop(){this.stopped=true;this.active=null;this.rows=[];}
- skip(){this.assertReady();const r=this.rows.find(r=>r.state==='pending');if(r)r.state='skipped';}
+ skip(id=this.active){if(this.issue||this.busy||this.stopped)throw Error('Session is busy, stopped or storage unavailable');const r=this.rows.find(r=>r.state==='pending'&&(id===null||r.id===id));if(!r)throw Error('No pending card selected');if(this.active!==null&&this.active!==r.id)throw Error('Different card selected');r.state='skipped';this.active=null;}
  clear(){this.assertReady();this.rows=[];}
  async clearResults(){this.assertReady();this.busy=true;try{await this.write([]);this.rows=this.rows.filter(r=>r.state!=='verified');}catch{this.issue=true;throw Error('Results were not cleared; reopen after checking existing history');}finally{this.busy=false;}}
  async discardObservation(id){this.assertReady();const row=this.rows.find(r=>r.id===id&&r.state==='verified');if(!row||!this.history.some(r=>r.id===id))throw Error('Observation unavailable');this.busy=true;try{await this.write(this.history.filter(r=>r.id!==id));delete row.balance;delete row.checkedAt;row.state='pending';}catch{this.issue=true;throw Error('Observation was not discarded; reopen after checking existing history');}finally{this.busy=false;}}
