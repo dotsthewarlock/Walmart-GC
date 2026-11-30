@@ -42,3 +42,6 @@ body.embedded-review[data-drawer=right] .dock #panel{grid-area:1/2/3/3;border-to
 body.embedded-review[data-drawer=stack] .dock{grid-template-rows:44px 198px minmax(0,1fr)}
 body.embedded-review:not([data-drawer]) .dock:has(#panel:not([hidden])){grid-template-rows:44px 198px minmax(0,1fr)}
 body.embedded-review #current{margin:8px 0;padding:8px}body.embedded-review #denied{font-size:12px}
+.manual-review #minimize,.manual-review #close{min-width:48px;min-height:48px}
+body.embedded-review .dockControls{flex-wrap:wrap;flex-shrink:0}
+body.embedded-review .dockControls #endBatch{flex-basis:100%}

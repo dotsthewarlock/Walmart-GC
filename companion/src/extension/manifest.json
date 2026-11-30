@@ -3,8 +3,10 @@
   "name": "GC Wallet Companion",
   "version": "0.0.0",
   "description": "Walmart balance review with user-triggered form fill and result capture.",
+  "icons": {"128": "icon-128.png"},
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwkC2+5c08TQx7ULFVrwXs+VhtIEO7CcWZHkPI1uwsdr0mrxtypv/78MiIr9rBPMAF00y4vTvdcTfkEHGYMuLaUi7FBKWJCZdZqb+N1Q9CMWCiPRtcgv+nkaWcGsUlXmEm0mnV3M/RSUfRrItX90nA98qq33E8M2XJRI0GV5g7rotm4AU46rbmzEnHG5djULGIPPBOLbWl7iaUz/TPw5bgG695yxCAvrb3GF8QI5cIvo7gQ7/QqZ7w4r1iwWcsp9crBp5bHmnNDYXyStfZ+0WBxDtPRiA9c1+jvz+sU20s8sRaKdWLIPtimVxkNRt6PYILtFO24J6euJ6765s4E/EsQIDAQAB",
   "action": {
+    "default_icon": {"128": "icon-128.png"},
     "default_popup": "popup.html",
     "default_title": "GC Wallet Companion"
   },
@@ -56,7 +58,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "overlay.html"
+        "overlay.html",
+        "icon-source.svg"
       ],
       "matches": [
         "https://www.walmart.ca/*"

@@ -12,7 +12,7 @@ if revision:
     # Reject claims of provenance for local, modified or untracked input.
     try:
         actual=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
-        dirty=subprocess.check_output(['git','status','--porcelain','--untracked-files=all','--','src','tests','build.py','version.json','launcher.txt','stage_release.py','promote_release.py','BASELINE-bookmarklet.js'],cwd=root,text=True).strip()
+        dirty=subprocess.check_output(['git','status','--porcelain','--untracked-files=all','--','src','tests','build.py','version.json','launcher.txt','stage_release.py','promote_release.py','BASELINE-bookmarklet.js','../assets/icon-source.svg'],cwd=root,text=True).strip()
     except subprocess.CalledProcessError:parser.error('Source revision requires a Git checkout')
     if revision!=actual or dirty:parser.error('Source revision must match clean checked-in inputs')
 subprocess.run([sys.executable,str(root/'build.py')],check=True)

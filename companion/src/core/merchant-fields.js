@@ -15,7 +15,7 @@ export function createMerchantFields(doc, win) {
   function messageText(e){return normalized([...e.childNodes].map(n=>n.nodeType===3?n.textContent:n.nodeType===1&&messageVisible(n)?messageText(n):'').join(' '));}
   // Hidden prior content is evidence of possible reuse, never a rejection itself.
   const responseSnapshot=(visibleOnly=false)=>[...doc.querySelectorAll('[role="dialog"]'),...messages()].filter(e=>!visibleOnly||messageVisible(e)).map(e=>normalized(e.textContent)).filter(Boolean);
-  const rejected=e=>/^(?:the )?gift card number and pin (?:you )?entered (?:do not|don't) match[.!]?$/i.test(messageText(e));
+  const rejected=e=>/^(?:the )?gift card number and pin (?:you )?entered (?:do not|don't) match[.!]?(?: Please try again\.)?$/i.test(messageText(e));
   const responsePresent=()=>dialogs().length>0||messages().some(e=>messageVisible(e)&&messageText(e));
   const native=(e,v)=>{Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new win.Event('input',{bubbles:true}));};
   function fill(number,pin){

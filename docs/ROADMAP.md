@@ -6,10 +6,27 @@ P0.2 → P1.2 → P3.1 → C1 (closed) → C2 → C3 → C4 → C5 → cohesive 
 P0.2 (#261), P1.2 (#262), P3.1 (#263) and C1 (#264) are technically closed
 and Master-accepted. C1 released at `78bb9e4a7d962bcaf3badc9ca98f51900cde381b`
 with explicit writer handback. Native acceptance remains separate.
-Only revised C2 is authorized. The earlier undispatched C2 bookmarklet assignment
-is superseded; historical release evidence remains in its original PRs.
+Revised C2 is technically closed and Master-accepted through C3's baseline
+assignment (PR #265, main `41171da2938191b599ee6ee48e62b6cf78b3da18`, Dev 1.0.8).
+C3 is authorized; historical release evidence remains in its original PRs.
 
-## C2 — Merchant Response Integrity (AUTHORIZED)
+## C3 — Companion Lifecycle and Identity (AUTHORIZED)
+
+Correct exact native rejection wording including “Please try again.” Preserve
+correlation and submitted uncertainty. Separate retained cancel/pause/end-batch
+from confirmed queue clear/session reset/security disposal. Repair
+Dev launch with owned initialization, cancellation/timeout/late-load fencing,
+explicit recovery and truthful unavailable Stable. Open the extension overlay
+passively, expanded by default, remembering mode and position; toolbar explicitly
+reopens the same safe page session. Reuse canonical icon identity and accessible
+M3 controls without automatic fill/receive/check/resume. One branch/PR, focused
+synthetic tests, independent exact-candidate review, required CI, protected
+expected-head merge, synchronized Dev publication/hosted verification and cleanup
+are authorized. Exact native DOM/device acceptance remains separate. No C4/C5,
+Wallet redesign, dependencies, Worker/schema/protocol/infrastructure changes,
+Stable promotion or live merchant calls. Stop at C3.
+
+## C2 — Merchant Response Integrity (closed)
 
 Reproduce inline card/PIN rejection with invented credentials and inert fixtures.
 Correct shared adapter interpretation, submitted-attempt correlation/cancellation,
@@ -25,8 +42,6 @@ Stable promotion or subsequent milestone. Stop at verified C2 closure.
 
 ## Subsequent milestones (not authorized)
 
-- C3 — Companion lifecycle and identity: launcher/distribution behavior, persisted
-  expanded/minimized/closed mode, shared canonical branding, accessible M3 titlebar.
 - C4 — Wallet–Companion integration.
 - C5 — Integrated native acceptance.
 - Then cohesive Wallet UX.
@@ -253,9 +268,10 @@ event history, persisted/synced undo stack or cross-account inheritance. Dismiss
 and the next successful action govern the snackbar; totals and selection remain
 consistent. These are deferred requirements, not R2 implementation scope.
 
-The old Companion 1.0.4 duplicate-helper / “Loading Dev” report needs reproduction
-on the current release before corrective work. The cosmetic Queue-to-Cards rename
-is deferred. Neither authorizes an additional investigation now. Schema vNext and
+The old Companion duplicate-helper / “Loading Dev” failure class is covered by
+C3's synthetic launch/ownership/late-initialization regressions; exact native
+loading behavior remains separate. The cosmetic Queue-to-Cards rename is deferred.
+Schema vNext and
 optional native wrappers remain possibilities without implementation authorization.
 Existing merchant-aware card/CSV contracts remain authoritative.
 

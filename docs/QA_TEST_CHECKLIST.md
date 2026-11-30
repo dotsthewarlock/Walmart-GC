@@ -6,6 +6,25 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+C3 failure acceptance: reuse C1/C2 fixtures and exact safeguards, including native
+rejection text ending “Please try again.” Both generated distributions must retain
+pending rows/results on Cancel; Pause retains selection without capture; End batch
+turns progression off. Clear queue and Reset session require confirmation and do
+not clear saved results. Security stop immediately pauses/conceals, then confirms
+credential disposal; cancelling that prompt retains the queue. Reset
+does not clear document-level uncertainty. Late submitted responses never save or
+restart work. No automatic next fill after a single-card observation.
+Exercise launcher success/error/timeout/cancel/retry and delayed initialization,
+matching readiness tokens, owned reopen and foreign/legacy helper preservation;
+Stable remains unavailable. Verify passive expanded default without focus theft,
+remembered minimized/closed/position across reload, explicit toolbar reopen with
+same-frame queue continuity, navigation credential disposal, no merchant action,
+canonical packaged icons/titlebar, light/dark responsive controls. Required CI
+retains transport/isolation, persistence and C1/C2 coverage. Hosted Dev version,
+revision and artifact hashes must match staging. Reinstall the launcher bookmark
+for its new lifecycle; reload the unpacked extension. Exact native DOM and device
+acceptance remain separate. C4/C5 remain unauthorized.
+
 C2 failure acceptance: inert synthetic fixtures reproduce form-local explicit
 card/PIN rejection promptly before timeout, in shared generated extension and
 bookmarklet flows. Assert no next submission or rejected monetary observation,
@@ -17,7 +36,7 @@ conflicting dialogs, cancellation/late response, positive/zero balances, timeout
 challenge/denial and failed persistence. A cancelled/uncertain submitted attempt
 must refuse new capture until document reload. Preserve C1 popup and transport
 regressions; no unintended external network. Native merchant DOM/device acceptance
-remains separate. C3–C5 remain unauthorized.
+remains separate. C3 authorization is defined above; C4/C5 remain unauthorized.
 
 C1 popup failure acceptance (before implementation): exercise the packaged
 extension through Chrome's action popup, rather than only opening its HTML in a
