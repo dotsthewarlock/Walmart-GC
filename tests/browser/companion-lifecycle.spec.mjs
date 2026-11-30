@@ -79,7 +79,7 @@ for(const outcome of ['success','timeout','cancel','error'])test(`Dev launcher: 
  const launcher=(await readFile('companion/launcher.txt','utf8')).slice('javascript:'.length);await page.addScriptTag({content:launcher});const shell=page.locator('#gc-wallet-channel-launcher');await expect(shell.getByRole('button',{name:'Stable unavailable'})).toBeDisabled();
  if(outcome==='timeout')await page.clock.install();
  await shell.getByRole('button',{name:'Launch Dev',exact:true}).click();await expect.poll(()=>requested).toBe(1);
- const oldToken=await shell.getAttribute('data-gc-launch-token');
+ const oldToken=['timeout','cancel'].includes(outcome)?await shell.getAttribute('data-gc-launch-token'):null;
  if(outcome==='timeout')await page.clock.fastForward(10001);
  if(outcome==='cancel')await shell.getByRole('button',{name:'Cancel',exact:true}).click();
  if(['timeout','cancel'].includes(outcome)){
