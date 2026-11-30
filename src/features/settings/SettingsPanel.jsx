@@ -330,13 +330,13 @@ export function SettingsPanel({ preferences, connection, synchronization, invent
       <Card as="section" className="p-3 flex flex-col gap-2">
         <details className="group">
           <summary className="list-none flex justify-between items-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary rounded-xl px-2 py-1">
-            <span className="text-xs font-bold text-m3-on-surface-variant uppercase tracking-wider">Troubleshooting</span>
+            <span className="text-xs font-bold text-m3-on-surface-variant uppercase tracking-wider">Troubleshooting · Support diagnostics</span>
             <span className="text-m3-on-surface-variant group-open:rotate-180 transition-transform">▼</span>
           </summary>
           <div className="flex flex-col gap-2.5 mt-2.5 pt-2.5 border-t border-m3-outline-variant/20 px-2 pb-1">
             <section aria-label="Support diagnostics" className="flex flex-col gap-2">
               <h4 className="text-sm font-medium">Support diagnostics</h4>
-              <p className="text-xs text-m3-on-surface-variant">Recent action codes from this Wallet session only. No card or account data. Works offline; no checks run or reports sent. Companion reports are exported separately from its Diagnostics panel. Reload clears this evidence.</p>
+              <p className="text-xs text-m3-on-surface-variant">Bounded action and failure codes from this Wallet session only. No card or account data. Works offline; no checks run or reports sent. Companion reports are exported separately from Queue → Support diagnostics. Reload clears this evidence.</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outlined" onClick={()=>exportSupport(true)}>Copy sanitized JSON</Button>
                 <Button variant="outlined" onClick={()=>exportSupport(false)}>Download JSON</Button>

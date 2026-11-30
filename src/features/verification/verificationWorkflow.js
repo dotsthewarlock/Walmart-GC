@@ -51,30 +51,30 @@ export function createVerificationWorkflow(preferences){
    if(transfer)void (options.sendCompanion??sendCompanion)({type:'wallet-transfer-cancel',version:1,sessionId:transfer.sessionId}).catch(()=>{});
   }
   wallet=nextWallet;
-  if(scope!==nextScope||changedCredentials){scope=nextScope;walletDiagnostics.clear();reset();}
+  if(scope!==nextScope||changedCredentials){scope=nextScope;walletDiagnostics.clear();walletDiagnostics.record('lifecycle','ready','context-changed');reset();}
   restore();
  }
- function token(){return {epoch,selection:state.selection?.id,context:wallet&&inventoryContext(wallet),options:{...options},snapshot:state};}
+ function token(){return {record:walletDiagnostics.capture(),epoch,selection:state.selection?.id,context:wallet&&inventoryContext(wallet),options:{...options},snapshot:state};}
  function current(target){return target.epoch===epoch&&target.selection===state.selection?.id;}
- function assertCurrent(target){if(!current(target))throw new SupersededVerification('Verification workflow changed.');}
+ function assertCurrent(target){if(!current(target)){target.record('guard','blocked','context-changed');throw new SupersededVerification('Verification workflow changed.');}}
  async function assertSaved(target){
   assertCurrent(target);
-  const saved=await target.options.readWallet();
+  let saved;try{saved=await target.options.readWallet();}catch(error){target.record('persistence','failed','storage-read');throw error;}
   assertCurrent(target);
-  try{assertInventoryContext(saved,target.context);}catch{throw new SupersededVerification('Inventory context changed.');}
+  try{assertInventoryContext(saved,target.context);}catch{target.record('guard','blocked','context-changed');throw new SupersededVerification('Inventory context changed.');}
   // A notification can lag an IndexedDB credential edit; do not export stale PINs.
   const eligible=new Map(verificationCards(profileOf(saved)).map(card=>[card.cardNumber,card]));
-  if(target.snapshot.selection?.queue.some(({snapshot:card})=>eligible.get(card.cardNumber)?.pin!==card.pin))throw new SupersededVerification('Selected credentials changed. Select cards again.');
+  if(target.snapshot.selection?.queue.some(({snapshot:card})=>eligible.get(card.cardNumber)?.pin!==card.pin)){target.record('guard','blocked','credential-mismatch');throw new SupersededVerification('Selected credentials changed. Select cards again.');}
   return saved;
  }
  async function run(channel,action){
-  if(operation||!wallet)return;
+  if(operation||!wallet){walletDiagnostics.record('guard','blocked',operation?'busy':'context-denied');return;}
   const target=token();operation=target;publish({busy:true});
   feedback(channel==='batch'?{batchError:'',batchMessage:''}:channel==='selection'?{selectionError:''}:{saveError:''});
   const isCurrent=()=>operation===target&&current(target);
   const check=()=>{if(!isCurrent())throw new SupersededVerification('Verification workflow changed.');};
   const guard=async()=>{check();const saved=await assertSaved(target);check();return saved;};
-  const command=async value=>{await guard();return target.options.commitWallet(value,isCurrent);};
+  const command=async value=>{await guard();target.record('persistence','started');try{const result=await target.options.commitWallet(value,isCurrent);target.record('persistence','ok');return result;}catch(error){target.record('persistence','failed','unknown');throw error;}};
   try{await guard();await action({target,guard,check,command,isCurrent});}
   catch(error){
    // Read the saved context too: an away/back switch can precede notification.
@@ -153,8 +153,8 @@ export function createVerificationWorkflow(preferences){
   });},
   skip(){if(!state.busy&&!state.contextual)advance();},
   saveObservation(value,fromInput=false){
-   if(state.busy||!state.selection?.queue[state.manual.position])return;
-   let verifiedBalance;try{verifiedBalance=parseVerifiedBalance(value);}catch(error){walletDiagnostics.record('save','rejected');feedback({[fromInput?'inputError':'saveError']:error.message});return;}
+   if(state.busy||!state.selection?.queue[state.manual.position]){walletDiagnostics.record('guard','blocked',state.busy?'busy':'selection-unavailable');return;}
+   let verifiedBalance;try{verifiedBalance=parseVerifiedBalance(value);}catch(error){walletDiagnostics.record('save','rejected','invalid-input');feedback({[fromInput?'inputError':'saveError']:error.message});return;}
    const selection=state.selection,card=selection.queue[state.manual.position].snapshot;
    const observationKey=JSON.stringify([selection.id,selection.context,card.cardNumber,selection.versions[card.cardNumber],value]);
    if(pendingObservation?.key!==observationKey)pendingObservation={key:observationKey,checkedAt:new Date().toISOString()};
@@ -176,6 +176,7 @@ export function createVerificationWorkflow(preferences){
    let copied=false;try{if(!await validate())return;copied=await target.options.copyText(value,isCurrent,validate);}catch{/* report only to the originating task */}
    try{await assertSaved(target);}catch(error){if(current(target)&&copyAction===action&&!(error instanceof SupersededVerification))feedback({copyMessage:`${label} copy failed. Try again.`});return;}
    if(copyAction!==action||state.manual.position!==position)return;
+   target.record('copy',copied?'ok':'failed',copied?'none':'clipboard-unavailable');
    feedback({copyMessage:copied?`${label} copied.`:`${label} copy failed. Try again.`});
   },
   copyRequest(){return run('batch',async task=>{
@@ -190,32 +191,33 @@ export function createVerificationWorkflow(preferences){
   });},
   sendRequest(){return run('batch',async task=>{
    const session=await opened(task),ui=task.target.snapshot;
-   if(ui.transfer)throw Error('End the existing transfer before sending again. Saved requests remain available.');
-   if(!session.ledger||!ui.selection?.refs)throw Error('Prepare selected cards before sending a request.');
+   if(ui.transfer){task.target.record('guard','blocked','transfer-active');throw Error('End the existing transfer before sending again. Saved requests remain available.');}
+   if(!session.ledger||!ui.selection?.refs){task.target.record('guard','blocked','request-unavailable');throw Error('Prepare selected cards before sending a request.');}
    const rows=transferRequestRows(session.ledger,session.previewCards,ui.selection.refs),sessionId=crypto.randomUUID();
-   if(!rows.length)throw Error('No outstanding selected requests. Select and prepare cards before sending.');
+   if(!rows.length){task.target.record('guard','blocked','request-unavailable');throw Error('No outstanding selected requests. Select and prepare cards before sending.');}
    const packet=formatTransferRequest(rows);
    await assertBatch(task,session);
+   task.target.record('transfer','waiting','transfer-unconfirmed');
    publish({transfer:{sessionId,context:inventoryContext(session.state),refs:rows.map(row=>row.ref),status:'unconfirmed'}});
    await (task.target.options.sendCompanion??sendCompanion)({type:'wallet-transfer-request',version:1,sessionId,packet});
    await task.guard();await assertBatch(task,session);
-   publish({transfer:{...state.transfer,status:'sent'}});
+   publish({transfer:{...state.transfer,status:'sent'}});task.target.record('transfer','ok');
    feedback({batchMessage:'Request sent. Open the Walmart checker, receive Wallet cards in the extension, then explicitly start checking.'});
   });},
   receiveResults(){return run('batch',async task=>{
    const transfer=task.target.snapshot.transfer;if(!transfer)return;
    const reply=await (task.target.options.sendCompanion??sendCompanion)({type:'wallet-transfer-results',version:1,sessionId:transfer.sessionId});
    await task.guard();
-   if(!reply.packet){feedback({batchMessage:'No results returned yet. Existing requests remain saved.'});return;}
+   if(!reply.packet){task.target.record('transfer','waiting','no-results');feedback({batchMessage:'No results returned yet. Existing requests remain saved.'});return;}
    const results=parseTransferResults(reply.packet),session=await opened(task);
    assertInventoryContext(session.state,transfer.context);
-   if(results.some(result=>!transfer.refs.includes(result.ref)))throw Error('Results do not belong to this transfer. Use the matching saved request.');
+   if(results.some(result=>!transfer.refs.includes(result.ref))){task.target.record('transfer','rejected','reference-conflict');throw Error('Results do not belong to this transfer. Use the matching saved request.');}
    publish({preview:buildPreview(session,results)});feedback({batchMessage:'Companion observations received. Review before applying.'});
   });},
   cancelTransfer(){return run('batch',async task=>{
    const transfer=task.target.snapshot.transfer;if(!transfer)return;
    try{await (task.target.options.sendCompanion??sendCompanion)({type:'wallet-transfer-cancel',version:1,sessionId:transfer.sessionId});}
-   finally{await task.guard();publish({transfer:null});feedback({batchMessage:'Transfer ended. Saved requests and observations remain available for fallback.'});}
+   finally{await task.guard();task.target.record('recovery','ready','ended');publish({transfer:null});feedback({batchMessage:'Transfer ended. Saved requests and observations remain available for fallback.'});}
   });},
   discardBatch(){return run('batch',async task=>{
    const displayed=task.target.options.walletSnapshot;
@@ -225,14 +227,14 @@ export function createVerificationWorkflow(preferences){
   });},
   importResults(){return run('batch',async task=>{
    const results=parseTransferResults(task.target.snapshot.packet),session=await opened(task);
-   publish({preview:buildPreview(session,results),packet:''});
+   publish({preview:buildPreview(session,results),packet:''});task.target.record('preview','ready');
   });},
   applyResults(){return run('batch',async task=>{
    const prior=task.target.snapshot.preview;if(!prior?.counts.accepted)return;
    const session=await opened(task),fresh=buildPreview(session,prior.results);
    assertInventoryContext(session.state,prior.context);
    if(prior.ledgerRaw!==fresh.ledgerRaw||prior.inventoryRaw!==fresh.inventoryRaw||JSON.stringify(prior.items)!==JSON.stringify(fresh.items)){
-    publish({preview:fresh});feedback({batchMessage:'The preview changed. Review the updated results before applying.'});return;
+    task.target.record('preview','waiting','preview-changed');publish({preview:fresh});feedback({batchMessage:'The preview changed. Review the updated results before applying.'});return;
    }
    const accepted=fresh.items.filter(item=>item.outcome==='accepted');
    const prepared=await prepareTransferApplication(session.ledger,fresh.candidate,accepted);
@@ -248,5 +250,5 @@ export function createVerificationWorkflow(preferences){
    feedback({copyMessage:'',batchMessage:`Applied ${accepted.length} locally (${fresh.counts.changed} balances changed, ${fresh.counts.unchanged} unchanged). Verification dates were recorded. ${fresh.outstanding-accepted.length} requests remain outstanding. Sheet synchronization is pending confirmation.`});
   });},
  };
- return observeSupportActions(api,walletDiagnostics,{select:'select',skip:'skip',saveObservation:'save',copy:'copy',copyRequest:'copy',sendRequest:'transfer',receiveResults:'transfer',cancelTransfer:'cancel',importResults:'preview',applyResults:'apply'});
+ return observeSupportActions(api,walletDiagnostics,{enter:'resume',startContextual:'select',finishContextual:'resume',setMode:'select',startFlaggedReview:'select',select:'select',discardBatch:'recovery',skip:'skip',saveObservation:'save',copy:'copy',copyRequest:'copy',sendRequest:'transfer',receiveResults:'transfer',cancelTransfer:'cancel',importResults:'preview',applyResults:'apply'});
 }

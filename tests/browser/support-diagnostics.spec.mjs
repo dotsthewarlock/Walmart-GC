@@ -6,7 +6,7 @@ import {setup,start,snapshot,settings} from './walletFixture.mjs';
 import {validSupportReport} from '../../companion/src/core/support-diagnostics.js';
 const canary='PRIVATE_SUPPORT_CANARY_account_sheet_token_cookie_ref';
 async function reportFrom(download){return JSON.parse(await readFile(await download.path(),'utf8'));}
-function safe(report,privateValues=[]){expect(report.release).toBe('1.0.11');expect(validSupportReport({...report,release:'source'})).toBe(true);for(const value of [canary,...privateValues])expect(JSON.stringify(report)).not.toContain(value);expect(report.events.length).toBeLessThanOrEqual(40);}
+function safe(report,privateValues=[]){expect(report.release).toBe('1.0.12');expect(validSupportReport({...report,release:'source'})).toBe(true);for(const value of [canary,...privateValues])expect(JSON.stringify(report)).not.toContain(value);expect(report.events.length).toBeLessThanOrEqual(256);expect(Buffer.byteLength(JSON.stringify(report,null,2),'utf8')).toBeLessThanOrEqual(65536);}
 
 test('H1 Wallet exports offline without Companion, no mutation or requests; clipboard denial downloads',async({browser})=>{
  const context=await browser.newContext();const qa=await setup(context,await syntheticRemote([cardA]),[cardA]);
@@ -43,7 +43,7 @@ for(const distribution of ['extension','bookmarklet'])test(`H1 ${distribution} i
   const frame=distribution==='extension'?page.frames().find(f=>f.url().startsWith(extBase+'overlay.html')):page.mainFrame();
   await frame.evaluate(value=>{localStorage.setItem('private-support-canary',value);Object.defineProperty(navigator,'onLine',{value:false});Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(Error(value))}});},canary);
   const storage=await frame.evaluate(()=>JSON.stringify(localStorage));const pending=page.waitForEvent('download');await ui.locator('#copySupport').click();const report=await reportFrom(await pending);
-  safe(report,['0000000000007890','9087','7890']);expect(report.runtime).toBe(distribution);expect(report.synthetic).toBe('not-run');expect(report.state.online).toBe(false);expect(report.events).toEqual(expect.arrayContaining([expect.objectContaining({code:'fill',outcome:'unavailable'})]));
+  safe(report,['0000000000007890','9087','7890']);expect(report.runtime).toBe(distribution);expect(report.synthetic).toBe('not-run');expect(report.state.online).toBe(false);expect(report.events).toEqual(expect.arrayContaining([expect.objectContaining({code:'fill',outcome:'unavailable',reason:'missing-form'})]));
   expect(await frame.evaluate(()=>JSON.stringify(localStorage))).toBe(storage);expect(unexpected).toEqual([]);await expect(ui.locator('#rows .queue-row')).toHaveCount(1);
  }finally{await context.close();}
 });
@@ -59,4 +59,27 @@ test('H1 synthetic summary reflects first setup failure and failure after an ear
   const pending=page.waitForEvent('download');await page.locator('#downloadSupport').click();const report=await reportFrom(await pending);
   safe(report);expect(report.synthetic).toBe(failure?'failed':'passed');
  }
+});
+
+test('H1.1 generated merchant attempt preserves exact established reasons without submissions',async({page})=>{
+ await page.route('**/*',r=>r.abort());await page.setContent('<!doctype html><h1>Inert private fixture</h1>');
+ const checker='https://www.walmart.ca/en/account/giftcards/balance';
+ await page.addScriptTag({content:"window.chrome={runtime:{id:'fixture',onMessage:{addListener:f=>window.assist=f}}};window.send=m=>new Promise(resolve=>assist(m,{id:'fixture'},resolve));"});
+ await page.addScriptTag({content:'(function(location){'+await readFile('companion/gc-wallet-companion/merchant-assist.js','utf8')+'})({href:'+JSON.stringify(checker)+'})'});
+ const token='11111111-1111-4111-8111-111111111111';
+ const fill=()=>page.evaluate(m=>send(m),{type:'assist-fill',number:'0000000000007890',pin:'9087',token});
+ expect((await fill()).reason).toBe('missing-form');
+ await page.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<form id="check-gift-card-balance-form"><input name="gc-number"></form>'));
+ expect((await fill()).reason).toBe('missing-field');
+ await page.evaluate(()=>document.querySelector('form').insertAdjacentHTML('beforeend','<input name="securitycode" disabled><button type="submit">Check Balance</button>'));
+ expect((await fill()).reason).toBe('field-unavailable');
+ await page.evaluate(()=>{document.querySelector('[name=securitycode]').disabled=false;document.body.insertAdjacentHTML('beforeend','<div role="dialog">PRIVATE_SUPPORT_CANARY</div>');});
+ expect((await fill()).reason).toBe('existing-dialog');
+ await page.locator('[role=dialog]').evaluate(e=>e.remove());expect((await fill()).ok).toBe(true);
+ await page.evaluate(()=>document.querySelector('[name=securitycode]').value='0000');
+ const submit=()=>page.evaluate(m=>send(m),{type:'assist-submit',token});
+ expect((await submit()).reason).toBe('credential-mismatch');
+ await page.evaluate(()=>{document.querySelector('[name=securitycode]').value='9087';document.querySelector('form').onsubmit=e=>e.preventDefault();});
+ expect((await submit()).ok).toBe(true);expect((await submit()).reason).toBe('already-submitted');
+ await page.evaluate(m=>send(m),{type:'assist-reset',token});expect((await fill()).reason).toBe('unresolved-submission');
 });

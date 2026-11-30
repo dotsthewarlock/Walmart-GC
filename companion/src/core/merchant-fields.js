@@ -18,26 +18,31 @@ export function createMerchantFields(doc, win) {
   const rejected=e=>/^(?:the )?gift card number and pin (?:you )?entered (?:do not|don't) match[.!]?(?: Please try again\.)?$/i.test(messageText(e));
   const responsePresent=()=>dialogs().length>0||messages().some(e=>messageVisible(e)&&messageText(e));
   const native=(e,v)=>{Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new win.Event('input',{bubbles:true}));};
+  let fillReason='none';
   function fill(number,pin){
-    if(!/^[0-9]{16}$/.test(number)||!/^\d{4}$/.test(pin)||dialogs().length||doc.hidden)return false;
-    const [n,p]=fields();if(!visible(n)||!visible(p)||n.disabled||p.disabled||n.readOnly||p.readOnly)return false;
-    native(n,number.replace(/(.{4})(?=.)/g,'$1 '));native(p,pin);return matches(number,pin);
+    fillReason='none';
+    if(!/^[0-9]{16}$/.test(number)||!/^\d{4}$/.test(pin)){fillReason='invalid-input';return false;}
+    if(dialogs().length){fillReason='existing-dialog';return false;}
+    if(doc.hidden){fillReason='hidden';return false;}
+    const [n,p]=fields();if(!n||!p){fillReason=form()?'missing-field':'missing-form';return false;}
+    if(!visible(n)||!visible(p)||n.disabled||p.disabled||n.readOnly||p.readOnly){fillReason='field-unavailable';return false;}
+    native(n,number.replace(/(.{4})(?=.)/g,'$1 '));native(p,pin);const matched=matches(number,pin);if(!matched)fillReason='credential-mismatch';return matched;
   }
   function read(number,pin){
-    if(!matches(number,pin))return {state:'mismatch'};
+    if(!matches(number,pin))return {state:'mismatch',reason:'credential-mismatch'};
     const ds=dialogs(),d=resultDialog(),ms=messages().filter(e=>messageVisible(e)&&messageText(e));
     if(ms.length){
-      if(ds.length)return {state:'ambiguous'};
-      if(ms.every(rejected))return {state:'rejected'};
-      if(ms.some(e=>/access denied|verify you are human|captcha|unusual activity/i.test(messageText(e))))return {state:'blocked'};
-      return {state:'ambiguous'};
+      if(ds.length)return {state:'ambiguous',reason:'dialog-conflict'};
+      if(ms.every(rejected))return {state:'rejected',reason:'merchant-rejection'};
+      if(ms.some(e=>/access denied|verify you are human|captcha|unusual activity/i.test(messageText(e))))return {state:'blocked',reason:'merchant-denial'};
+      return {state:'ambiguous',reason:'response-ambiguous'};
     }
     if(!ds.length)return {state:'waiting'};
-    if(!d||ds.length!==1)return {state:'blocked'};
+    if(!d||ds.length!==1)return {state:'blocked',reason:'dialog-conflict'};
     const tail=d.querySelector('.cardnumber').textContent.trim().match(/^Ending in\s+(\d{4})$/i);
     const amount=d.querySelector('.balance').textContent.trim().match(/^Balance:\s*\$\s*((?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?)$/i);
-    if(!tail||tail[1]!==number.slice(-4)||!amount||!matches(number,pin))return {state:'mismatch'};
-    const value=Number(amount[1].replace(/,/g,''));if(!Number.isFinite(value)||value<0||!Number.isSafeInteger(Math.round(value*100)))return {state:'mismatch'};
+    if(!tail||tail[1]!==number.slice(-4)||!amount||!matches(number,pin))return {state:'mismatch',reason:'response-mismatch'};
+    const value=Number(amount[1].replace(/,/g,''));if(!Number.isFinite(value)||value<0||!Number.isSafeInteger(Math.round(value*100)))return {state:'mismatch',reason:'response-mismatch'};
     return {state:'observed',balance:value.toFixed(2)};
   }
   function dismissSaved(number,pin,balance,expected){
@@ -50,5 +55,5 @@ export function createMerchantFields(doc, win) {
     if(buttons.length!==1||doc.hidden)return false;
     buttons[0].click();return true;
   }
-  return {form,fields,visible,dialogs,resultDialog,matches,fill,read,dismissSaved,responsePresent,responseSnapshot};
+  return {form,fields,visible,dialogs,resultDialog,matches,fill,fillReason:()=>fillReason,read,dismissSaved,responsePresent,responseSnapshot};
 }

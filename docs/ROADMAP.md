@@ -12,7 +12,24 @@ C3 is technically closed and functionally Master-accepted through C4's assignmen
 (PR #266, main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9).
 Historical release evidence remains in its original PRs.
 
-## H1 — Lean sanitized support diagnostics (AUTHORIZED)
+## H1.1 — One-shot diagnostic completeness (AUTHORIZED)
+
+Master's 2026-11-30 16:17 UTC assignment authorizes a focused independent hotfix
+from H1's released main `e63bf1c0623b4534e68c48eb45b39fad5e8abb0c` (PR #268).
+F1 has not started and remains held. Extend existing H1 owners with meaningful
+action/guard/transition/completion/failure/recovery evidence and exact established
+fixed reasons. Keep 256 memory-only events and a strict 64 KiB UTF-8 report ceiling,
+bounded failure/repetition summaries, chronological first-failure retention and
+overflow indication. Preserve allowlists, offline local controls, failure isolation
+and C1–C4 safeguards. Minimal discoverability only; no functional corrections,
+dependencies, permissions, transport expansion, Worker/schema/infrastructure,
+Stable promotion or live private/merchant/Google testing. One branch/PR, focused
+synthetic tests, independent exact-candidate read-only review, required CI,
+protected expected-head merge, existing Wallet/Dev publication, hosted verification,
+clean main and explicit writer handback are authorized. Stop at H1.1 closure;
+Master assessment and native acceptance remain separate.
+
+## H1 — Lean sanitized support diagnostics (technically closed)
 
 Fresh D-Deploy sole-writer assignment starts at C4's released main
 `a21088745e3c99baf3f4d7bcae34be1485b3efe7` (PR #267, Dev 1.0.10).

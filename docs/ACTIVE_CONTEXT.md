@@ -4,30 +4,35 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## H1 — Lean sanitized support diagnostics
+## H1.1 — One-shot diagnostic completeness hotfix
 
-**NEW SESSION · D-Deploy · imp/go · AUTHORIZED**, received 2026-11-30 15:21 UTC
-from Master Architecture via returned C4. Expected/actual clean main baseline:
-`a21088745e3c99baf3f4d7bcae34be1485b3efe7`. PR #267 final C4 handback and release
-evidence actually read. Sole writer: fresh chat `6b26cb30-05bb-47e0-aafb-e3650ea75fa2`
-within host session `eaa8de6a-5130-4b99-b65f-ba0204f8dcce`; parent C4 is read-only.
-Inventory rechecked: no other writer. [Receipt acknowledgement](https://github.com/dotsthewarlock/Walmart-GC/pull/267#issuecomment-7283174382)
-posted to the parent handback PR after the chat tool did not return within a bounded
-wait. Actual parent/Master acknowledgement remains separate.
+**NEW SESSION · D-Deploy · imp/go · AUTHORIZED**, received 2026-11-30 16:17 UTC
+from Master Architecture. Expected/actual clean main baseline:
+`e63bf1c0623b4534e68c48eb45b39fad5e8abb0c`. PR #268's final technical closure,
+release evidence and explicit writer return actually read. Sole writer: session
+`e6a84272-e860-40b6-b388-111a9a403752` in the existing Codespace. Session inventory
+and remote main checked: F1 has not started; F1 remains held. No competing writer.
 
 | Assignment | Route / scope | Writer / state / next action |
 | --- | --- | --- |
-| H1 | Master → D-Deploy → Master; bounded memory-only sanitized support exports in Wallet and Companion | Fresh chat above; AUTHORIZED; implement, focused privacy/failure tests, independent exact-candidate read-only review, required CI, expected-head protected merge, existing Wallet/Dev publication, hosted verification, clean main and explicit writer handback |
+| H1.1 | Master → D-Deploy → Master; complete meaningful bounded diagnostic evidence and exact fixed failure reasons | Session above; AUTHORIZED; focused implementation/tests, independent exact-candidate read-only review, required CI, protected expected-head merge, existing Wallet/Dev publication, hosted verification, cleanup and explicit writer handback |
 
-Configuration: existing Codespace, workspace-write/Auto-Review; model variant and
-thinking unknown. Full H1 cycle explicitly authorized, no new dependencies.
-Required failure acceptance: strict allowlists at collection/export; private canaries
-absent; bounded evidence; offline/absent Companion useful; clipboard denial offers
-download; export causes no network, tests or inventory mutation; diagnostics failure
-preserves normal operation. Independent local exports are sufficient if aggregation
-would expand transport. F1–F3, integration expansion, merchant/workflow corrections,
-Worker/schema/infrastructure, Stable and live private testing remain deferred.
-Stop at H1 closure. Compact execution timestamps use `YYYY-MM-DD HH:mm UTC`.
+Configuration: model GPT-6; actual variant/thinking unknown; workspace-write,
+Auto-Review. Git metadata/network require authorized sandbox escalation. Full H1.1
+cycle and read-only independent review explicitly authorized; no dependencies.
+Required failure acceptance: primitive/nested allowlists and private canaries;
+exact source reasons without inferred causes; meaningful action/guard/transition/
+completion/failure/recovery evidence; at most 256 events and 64 KiB serialized UTF-8;
+bounded repetition/failure summaries and overflow; offline export, clipboard
+fallback and absent runtimes; diagnostics failure preserves product behavior.
+Export runs no checks, tests, sync or requests. Preserve H1 and C1–C4 safeguards.
+F1–F3, functional corrections, integration expansion, Worker/schema/infrastructure,
+Stable, new permissions and live merchant/private/Google testing remain deferred.
+Stop at independent H1.1 closure. Technical closure, Master assessment and native
+acceptance remain separate. Receipt of this assignment is confirmed here; actual
+Master receipt of the eventual return is separate. H1 is technically closed with
+writer returned in PR #268 (main baseline above, Dev 1.0.11).
+Compact execution timestamps use `YYYY-MM-DD HH:mm UTC`.
 
 ## C4 — technically closed; writer returned
 

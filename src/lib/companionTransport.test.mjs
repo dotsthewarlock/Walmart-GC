@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {WalletTransport,walletSender} from '../../companion/src/core/wallet-transport.js';
 import {HEAD,REQUEST_HEAD} from '../../companion/src/core/wire.js';
 import {sendCompanion,companionExtensionId} from './companionTransport.js';
+import {walletDiagnostics} from './supportDiagnostics.js';
 const now=Date.now();
 const observedAt=new Date(now+1000).toISOString();
 const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'];
@@ -76,4 +77,18 @@ test('C4 receiver disposal releases only its exact reservation; stale and foreig
  assert.equal(b.internal(cancel,receiver,true).ok,false);
  assert.equal(b.external(cancel,wallet).ok,false);
  assert.equal(b.transfer.sessionId,ids[0]);
+});
+
+test('H1.1 exact broker rejection reasons reach Wallet diagnostics; unknown private reasons are dropped',async()=>{
+ const b=setup();
+ assert.equal(b.external(request,{...wallet,origin:'https://denied.invalid'}).reason,'routing-denied');
+ const busy=b.external(request,wallet);assert.equal(busy.reason,'transfer-active');
+ assert.equal(b.internal({type:'wallet-transfer-take',version:1},receiver,false).reason,'routing-denied');
+ assert.equal(new WalletTransport().internal({type:'wallet-transfer-take',version:1},receiver,true).reason,'request-unavailable');
+ for(const reply of [busy,{ok:false,reason:'PRIVATE_CANARY_TOKEN_PACKET'}]){
+  walletDiagnostics.clear();await assert.rejects(sendCompanion(request,{sendMessage:(_,__,cb)=>cb(reply)}));
+  assert.equal(walletDiagnostics.report().events.at(-1).reason,reply===busy?'transfer-active':'unknown');
+  assert.equal(JSON.stringify(walletDiagnostics.report()).includes('PRIVATE_CANARY_TOKEN_PACKET'),false);
+ }
+ walletDiagnostics.clear();await assert.rejects(sendCompanion(request,{}));assert.equal(walletDiagnostics.report().events.at(-1).reason,'messaging-unavailable');
 });

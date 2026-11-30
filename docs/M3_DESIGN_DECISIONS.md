@@ -110,7 +110,10 @@ shadcn has been removed as a project component-system dependency and should not 
   independent reports. Explain local-session scope, separate Companion export,
   memory loss on reload and deliberate forwarding. Export starts no checks or
   network activity. Only fixed codes/timing/build labels/Boolean flags and an
-  already-run synthetic test summary appear; private recovery/CSV/history data
+  bounded repetitions/failure summaries, overflow flags and an already-run synthetic
+  test summary appear. H1.1 keeps up to 256 events in a 64 KiB UTF-8 report and
+  preserves established fixed failure reasons. Troubleshooting names Support
+  diagnostics; Companion retains the Queue export. Private recovery/CSV/history data
   must never be incorporated. Technical details remain progressively disclosed.
 * **Diagnostics Pane**: Technical logs, sheet connection bindings, and diagnostic indicators are collapsed by default under the Troubleshooting section.
 * **Zero Visual Noise**: Do not expose internal development git tracking (e.g., branch names, commit hashes), device fingerprints, or runtime file mismatches in normal Settings viewports.
