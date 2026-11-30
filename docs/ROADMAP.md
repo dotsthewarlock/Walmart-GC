@@ -2,32 +2,41 @@
 
 ## Authorized sequence
 
-P0.2 → P1.2 → P3.1 → C1 → C2 → C3 → C4.
-P0.2 is technically closed and Master-accepted at `1720a5f` (PR #261).
-P1.2 is technically closed and Master-accepted at `859b932` (PR #262), with
-explicit writer handback. P3.1 is technically closed and Master-accepted at
-`f04387ec2a0d9632a226a519fa466dc519d9c54f` (PR #263); prior writer returned.
-Only C1 is currently authorized. C2 bookmarklet correction, C3 transfer correction
-and C4 remain subsequent assignments; C4 scope is not yet specified. Integrated
-functional acceptance and cohesive UX refactoring remain deferred.
-Prioritize maximum verified delivery with minimum organizational friction.
+P0.2 → P1.2 → P3.1 → C1 (closed) → C2 → C3 → C4 → C5 → cohesive Wallet UX.
+P0.2 (#261), P1.2 (#262), P3.1 (#263) and C1 (#264) are technically closed
+and Master-accepted. C1 released at `78bb9e4a7d962bcaf3badc9ca98f51900cde381b`
+with explicit writer handback. Native acceptance remains separate.
+Only revised C2 is authorized. The earlier undispatched C2 bookmarklet assignment
+is superseded; historical release evidence remains in its original PRs.
 
-## C1 — Extension Usability
+## C2 — Merchant Response Integrity (AUTHORIZED)
 
-From accepted main `f04387e`, reproduce packaged Chrome extension popup clipping,
-correct sizing/overflow with localized changes and preserve existing primary
-launch controls, diagnostics, fallback review, queue/results continuity and
-extension-origin isolation. Verify readable light/dark and constrained layouts,
-context-sensitive review/checker/Wallet navigation and no unintended merchant
-interaction. Use existing shared-source Dev distribution contracts and verify
-hosted ZIP/version/source revision/hashes. Native ChromeOS acceptance remains
-user-performed if unavailable.
+Reproduce inline card/PIN rejection with invented credentials and inert fixtures.
+Correct shared adapter interpretation, submitted-attempt correlation/cancellation,
+exact selected-row retention/skip and explicit foreground restart. Preserve
+positive/zero observation matching, persistence acknowledgement, batch limits,
+pacing and transport. No rejection is a monetary observation or proof of an
+invalid/exhausted card. No automatic retry, skip, deletion or balance change.
+Implement lean modular changes through existing ownership. Independent read-only
+exact-candidate review, required integrated CI, normal expected-head protected
+merge, synchronized Dev publication/verification and cleanup are authorized.
+No live merchant testing, dependencies, Wallet/Worker/schema/infrastructure changes,
+Stable promotion or subsequent milestone. Stop at verified C2 closure.
 
-Implementation, routine corrections, independent read-only exact-candidate review,
-required integrated CI, one branch/PR, normal expected-head protected merge, Dev
-publication/verification, cleanup and explicit writer handback are authorized.
-No new dependencies, Wallet/shared-engine redesign, Worker/infrastructure change,
-Stable promotion, live merchant testing or later milestone work is authorized.
+## Subsequent milestones (not authorized)
+
+- C3 — Companion lifecycle and identity: launcher/distribution behavior, persisted
+  expanded/minimized/closed mode, shared canonical branding, accessible M3 titlebar.
+- C4 — Wallet–Companion integration.
+- C5 — Integrated native acceptance.
+- Then cohesive Wallet UX.
+
+## C1 — Extension Usability (closed)
+
+PR #264 records the packaged Chrome action-popup reproduction, localized width
+correction, independent review, required CI, Dev 1.0.7 publication and hosted
+verification. Preserve its popup, launch, isolation and continuity regressions.
+Native ChromeOS acceptance remains user-performed; reuse accepted technical evidence.
 
 ## P3.1 — technically closed and Master-accepted
 

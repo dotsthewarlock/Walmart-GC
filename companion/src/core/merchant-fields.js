@@ -7,6 +7,16 @@ export function createMerchantFields(doc, win) {
   const dialogs=()=>[...doc.querySelectorAll('[role="dialog"]')].filter(visible);
   const resultDialog=()=>dialogs().find(d=>d.querySelector('.cardnumber')&&d.querySelector('.balance')&&[...d.querySelectorAll('h2')].some(h=>h.textContent.trim()==='Gift card balance'));
   const matches=(number,pin)=>{const [n,p]=fields();return !!n&&!!p&&n.value.replace(/\D/g,'')===number&&p.value===pin;};
+  // Native inline markup has not been captured. Limit inspection to explicit
+  // live-message semantics inside the established balance form; never scan body.
+  const messages=()=>[...(form()?.querySelectorAll('[role="alert"], [aria-live="assertive"], [aria-live="polite"]')??[])];
+  const normalized=text=>text.replace(/\s+/g,' ').trim();
+  function messageVisible(e){if(!visible(e))return false;for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(s.opacity==='0'||s.visibility==='collapse'||n.getAttribute('aria-hidden')==='true')return false;}return true;}
+  function messageText(e){return normalized([...e.childNodes].map(n=>n.nodeType===3?n.textContent:n.nodeType===1&&messageVisible(n)?messageText(n):'').join(' '));}
+  // Hidden prior content is evidence of possible reuse, never a rejection itself.
+  const responseSnapshot=(visibleOnly=false)=>[...doc.querySelectorAll('[role="dialog"]'),...messages()].filter(e=>!visibleOnly||messageVisible(e)).map(e=>normalized(e.textContent)).filter(Boolean);
+  const rejected=e=>/^(?:the )?gift card number and pin (?:you )?entered (?:do not|don't) match[.!]?$/i.test(messageText(e));
+  const responsePresent=()=>dialogs().length>0||messages().some(e=>messageVisible(e)&&messageText(e));
   const native=(e,v)=>{Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new win.Event('input',{bubbles:true}));};
   function fill(number,pin){
     if(!/^[0-9]{16}$/.test(number)||!/^\d{4}$/.test(pin)||dialogs().length||doc.hidden)return false;
@@ -14,7 +24,15 @@ export function createMerchantFields(doc, win) {
     native(n,number.replace(/(.{4})(?=.)/g,'$1 '));native(p,pin);return matches(number,pin);
   }
   function read(number,pin){
-    const ds=dialogs(),d=resultDialog();if(!ds.length)return {state:'waiting'};
+    if(!matches(number,pin))return {state:'mismatch'};
+    const ds=dialogs(),d=resultDialog(),ms=messages().filter(e=>messageVisible(e)&&messageText(e));
+    if(ms.length){
+      if(ds.length)return {state:'ambiguous'};
+      if(ms.every(rejected))return {state:'rejected'};
+      if(ms.some(e=>/access denied|verify you are human|captcha|unusual activity/i.test(messageText(e))))return {state:'blocked'};
+      return {state:'ambiguous'};
+    }
+    if(!ds.length)return {state:'waiting'};
     if(!d||ds.length!==1)return {state:'blocked'};
     const tail=d.querySelector('.cardnumber').textContent.trim().match(/^Ending in\s+(\d{4})$/i);
     const amount=d.querySelector('.balance').textContent.trim().match(/^Balance:\s*\$\s*((?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?)$/i);
@@ -32,5 +50,5 @@ export function createMerchantFields(doc, win) {
     if(buttons.length!==1||doc.hidden)return false;
     buttons[0].click();return true;
   }
-  return {form,fields,visible,dialogs,resultDialog,matches,fill,read,dismissSaved};
+  return {form,fields,visible,dialogs,resultDialog,matches,fill,read,dismissSaved,responsePresent,responseSnapshot};
 }

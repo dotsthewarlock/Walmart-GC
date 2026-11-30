@@ -6,6 +6,19 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+C2 failure acceptance: inert synthetic fixtures reproduce form-local explicit
+card/PIN rejection promptly before timeout, in shared generated extension and
+bookmarklet flows. Assert no next submission or rejected monetary observation,
+retained exact selected row, prior results and remaining queue, explicit exact-row
+Skip and explicit remaining Start. Exercise non-first selection, authorized batch,
+preexisting signals (including hidden messages/results revealed after submit),
+unowned native submissions, opacity-hidden/unrelated/ambiguous errors, changed credentials,
+conflicting dialogs, cancellation/late response, positive/zero balances, timeout,
+challenge/denial and failed persistence. A cancelled/uncertain submitted attempt
+must refuse new capture until document reload. Preserve C1 popup and transport
+regressions; no unintended external network. Native merchant DOM/device acceptance
+remains separate. C3–C5 remain unauthorized.
+
 C1 popup failure acceptance (before implementation): exercise the packaged
 extension through Chrome's action popup, rather than only opening its HTML in a
 normal tab. Verify initial width, no horizontal overflow, readable text and

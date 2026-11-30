@@ -1,3 +1,12 @@
+# 1.0.8 Dev
+
+- Recognize explicit visible form-local card/PIN rejection in the shared adapter;
+  stop foreground progression without saving a balance or discarding the queue.
+- Keep the exact selected row for inspection/skip and require explicit restart.
+  Fence stale, ambiguous and cancelled submitted responses; uncertain attempts
+  require a fresh checker document before another assisted capture.
+- Native inline DOM acceptance remains separate; fixtures use invented identities.
+
 # 1.0.7 Dev
 
 - Fix action-popup intrinsic sizing: replace the viewport-unit width cap with a

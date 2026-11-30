@@ -77,6 +77,12 @@ Session handoffs use explicit terms: **NEW SESSION** creates a fresh recipient;
 **RETAIN CURRENT GPT SESSION** keeps the current architecture conversation.
 These terms do not grant another milestone or transfer writer authority implicitly.
 
+Put that session directive prominently above summarized configuration/scope and
+a copyable routed payload. Include a user dispatch checkbox (`[ ] Dispatched`)
+and a technical-return entry with evidence, remaining acceptance and explicit
+writer handback. Copy, user-confirmed dispatch and actual receipt remain separate;
+payload edits reset transfer flags. No extra artifact or parallel registry is needed.
+
 These conventions consolidate the explicit P0.1 and P2.0 assignments. The separately named
 Revision 2 handoff source is unavailable and has not been read; no source-complete
 migration claim is made. Repository safeguards and explicit user scope prevail.
@@ -592,6 +598,29 @@ challenge, 30-second timeout and manual fallback safeguards remain in force.
 Stop on error/mismatch or merchant rejection; no unlimited/full-queue target,
 quantity/pacing expansion, automatic retry, inactive-tab checking or challenge
 bypass. These are product settings, not evidence of merchant permission.
+
+C2 merchant response integrity keeps ownership in the existing shared modules:
+merchant-fields interprets visible form-local live messages and exact result
+dialogs; the assist lifecycle binds classification to a submitted single-use
+token, selected credentials and the current document; ManualSession owns row
+identity/transitions; UI invokes commands; ForegroundBatch controls progression.
+Only an explicit card-number/PIN mismatch message yields credential rejection.
+Unknown live messages or conflicting dialogs are ambiguous; challenges/denials
+stop capture. Hidden or unrelated messages cannot reject a card. Native inline
+markup is unavailable: conservative synthetic form-local role/aria-live fixtures
+establish technical behavior only; no broad document-text scan is allowed.
+
+Preexisting visible response signals prevent submission/capture; hidden prior
+content that reappears is ambiguous, including reused balance dialogs. Unowned
+native submissions fence subsequent assisted attempts in that document. Changed credentials
+invalidate attribution. A cancelled, ambiguous or timed-out submitted attempt
+remains fenced for that document; reload before a new assisted attempt, since a
+late response cannot be reliably assigned. Rejection stops scheduled progression
+and invalidates callbacks, retaining the selected pending row and prior results.
+Skip uses the selected row identity; remaining checks require explicit Start.
+Manual inspection/refill remains deliberate and subject to the same safeguards.
+No rejection writes/exports a monetary observation, proves zero/exhaustion or
+deletes a row. Positive/zero matching and persistence acknowledgement stay intact.
 
 Ledger requests are retained per inventory across selections, with per-card relevance
 snapshots and salted PIN digests (no cleartext PIN). A selection identifies which
