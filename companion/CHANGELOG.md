@@ -1,3 +1,11 @@
+# 1.0.7 Dev
+
+- Fix action-popup intrinsic sizing: replace the viewport-unit width cap with a
+  containing-block percentage cap. Preserve the 344px preferred width and fit
+  constrained viewports without clipping primary controls.
+- Preserve existing context-sensitive launches, diagnostics, separate review,
+  transport and isolated merchant overlay. Native ChromeOS acceptance is separate.
+
 # 1.0.5 Dev
 
 - Use a fixed 1.4-second delay and continue to the selected target or end of the queue without a ten-card cooldown.

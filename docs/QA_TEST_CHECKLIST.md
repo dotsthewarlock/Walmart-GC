@@ -6,6 +6,20 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+C1 popup failure acceptance (before implementation): exercise the packaged
+extension through Chrome's action popup, rather than only opening its HTML in a
+normal tab. Verify initial width, no horizontal overflow, readable text and
+reachable primary controls, collapsed/expanded diagnostics, constrained viewport
+and light/dark appearance. Check context-sensitive overlay resume, checker and
+Wallet launch, separate-review fallback and explicit navigation failure feedback.
+Reuse existing synthetic transport coverage for queue/results continuity and
+extension-origin isolation. Route merchant/Wallet origins to inert fixtures and
+assert no unintended form submission or live request. Required integrated CI
+retains the unchanged engine/protocol coverage. Before closure, verify the hosted
+Dev ZIP and bookmarklet hashes, version and source revision against the reviewed
+build. Native ChromeOS acceptance remains user-performed if unavailable; C2/C3/C4
+are outside C1 authorization.
+
 P3.1 failure acceptance: validate first/subsequent manual additions and offline
 reload; reject malformed identities, non-four-digit PINs, samples, inexact/negative
 amounts, existing/conflicting identities, tombstones and quarantine without writes.

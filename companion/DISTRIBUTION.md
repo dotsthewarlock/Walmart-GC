@@ -18,3 +18,10 @@ references and Companion result history retain TSV fallback. The bookmarklet
 shares the existing session/UI/merchant engine and keeps explicit TSV transfer.
 The native synthetic transport test instruments only a copied launcher shadow
 root for inspection; release sources and both packaged artifacts keep isolation.
+
+Dev 1.0.7 corrects Chrome action-popup sizing without changing launch or transport
+semantics. The popup retains its 344px preferred width with a containing-block
+percentage cap; a viewport-unit cap creates a circular dependency during Chrome's
+initial popup measurement. Validate the actual action popup from the packaged ZIP
+as well as ordinary constrained layouts. The shared version/build contract also
+stamps the bookmarklet; C2 bookmarklet behavior changes remain deferred.

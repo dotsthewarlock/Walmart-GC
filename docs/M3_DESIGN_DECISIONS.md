@@ -129,6 +129,13 @@ shadcn has been removed as a project component-system dependency and should not 
 
 ## Preserved interaction decisions
 
+C1 keeps the Companion toolbar popup compact at a preferred 344px, fitting its
+containing viewport without a viewport-unit sizing feedback loop. Retain the
+existing context-sensitive primary action (resume overlay on the exact checker,
+otherwise open checker), Open GC Wallet and disclosed diagnostics/separate-review
+fallback. Content remains vertically scrollable and usable in light/dark modes;
+opening or resuming review never starts a merchant check or clears the queue.
+
 GC Wallet is the product name; Walmart-GC remains the repository/deployment identifier. Checkout Previous/Next and swipes stop at the visible collection boundaries without cycling. The balance dialog focuses Amount Used, supports bidirectional remaining-balance arithmetic, and saves or cancels explicitly (including Escape). The passive inline checkout replaces all historical focus/fullscreen scanner overlays.
 
 Manual and Companion / Batch share a working selection. Explicit reselection applies filter changes; changing mode or returning from the calling screen retains relevant drafts and progress. Account/context changes fence stale work. Direct transfer has explicit receive/start/return/preview/apply actions; it does not add automatic merchant execution or application.

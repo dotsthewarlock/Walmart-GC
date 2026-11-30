@@ -4,7 +4,38 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## P3.1 — Simple Card Acquisition
+## C1 — Extension Usability
+
+Master Architecture → D-Companion → Master; NEW SESSION; imp/go; AUTHORIZED,
+received 2026-11-30. Expected/actual clean main:
+`f04387ec2a0d9632a226a519fa466dc519d9c54f` (P3.1, PR #263).
+Session `2b30be6f-3424-4012-bde7-43ab7501eda7` is the sole writer on
+`fix/c1-extension-usability`; session inventory confirms no competing writer.
+Prior writer returned; Master acceptance of P3.1 received with this assignment.
+
+| Assignment | Route / scope | Session / writer | State / next action |
+| --- | --- | --- | --- |
+| C1 | Master Architecture → D-Companion → Master; extension popup sizing and existing launch controls | Session above owns writes; independent review read-only | AUTHORIZED; reproduce packaged popup, localized correction, review, required CI, expected-head protected merge, Dev publication/verification, cleanup and explicit writer handback |
+
+Configuration: actual model/thinking unknown; existing Codespace, workspace-write,
+Auto-Review. Implementation, routine corrections, independent read-only review,
+commit/push/one PR, protected merge, Dev publication and cleanup are authorized.
+No dependencies, Worker/infrastructure changes, Stable promotion, live merchant
+testing, C2 bookmarklet correction, C3 transfer correction or Wallet redesign.
+Required acceptance: no horizontal clipping, reachable controls, constrained
+viewport and light/dark usability, preserved launch/diagnostic/fallback behavior,
+queue/results continuity and extension isolation; matching hosted Dev ZIP,
+version, source revision and hashes. Native ChromeOS acceptance remains separate.
+Source access: supplied assignment and relevant canonical authorities actually read.
+C1 → C2 → C3 → C4 is the remaining sequence; only C1 is authorized. Later scope
+requires a separate assignment; no detailed C4 scope is inferred.
+
+## P3.1 — technically closed and Master-accepted
+
+Released main `f04387ec2a0d9632a226a519fa466dc519d9c54f`,
+[PR #263](https://github.com/dotsthewarlock/Walmart-GC/pull/263).
+Prior writer returned; Master acceptance received through the C1 assignment.
+The historical reservation below is superseded by C1; reuse accepted evidence.
 
 Master Architecture → D-UX; NEW SESSION; imp/go; AUTHORIZED, received 2026-11-28.
 Expected/actual clean main: `859b932474a45278252e21115b2723ea62dc1767`.
