@@ -557,6 +557,34 @@ Wallet creates the existing validated preview; only explicit Apply changes cards
 No Worker/API, database schema, OAuth, infrastructure or Stable-channel change
 is part of this frontend/Companion boundary.
 
+C4 keeps correlation in these same owners. Wallet captures the exact issued refs
+with the transfer context/session and rejects direct results outside that set,
+even when an unrelated ref exists in the saved ledger. TSV preview retains the
+ledger's historical recovery rules. Send requires outstanding prepared refs and
+no existing transfer; an unconfirmed attempt retains its reservation because a
+timed-out external send may have succeeded. End transfer clears local correlation
+explicitly, with best-effort exact-session cancellation and saved requests intact.
+Unavailable, busy and expired feedback points to deliberate End/re-send or TSV;
+there is no automatic availability probing, retry or background transport.
+
+Companion binds refs to the parsed received packet, never all queued rows. The
+existing ManualSession importer atomically admits compatible queued/linked and
+historical requests; a conflict leaves the queue/history unchanged. Correlation
+is published only after successful import. Receive/return have bounded waits and
+one local action owner; reset/security/navigation dispose that owner, so late
+completions cannot import or publish into newer work. Failed import releases its
+received reservation through the existing cancel message, accepted internally
+only for the authorized exact receiver document/session. Confirmed clear/reset
+and security/navigation disposal also release that reservation; pause, cancel
+check, end batch and same-document close/reopen retain it. Stale cancellation
+cannot release another session. Restart, expiry or an uncertain/lost take uses
+explicit Wallet End plus saved request re-send or TSV. No credentials or transport
+correlation are persisted and document uncertainty fences remain unchanged.
+Companion's explicit End Wallet transfer releases correlation without clearing
+queued credentials or saved observations, permitting deliberate replacement
+receive after interruption. A pending receive is invalidated; its late response
+can cancel only the received old session.
+
 Manual verification always updates lastBalanceChecked, even unchanged; dateUpdated
 changes only with the verified balance. Verification never reactivates used cards.
 Batch TSV remains `WMGC-REQUEST<TAB>1` / `WMGC-RESULT<TAB>1` with exact UUID refs,

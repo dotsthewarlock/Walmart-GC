@@ -1,5 +1,11 @@
 # Companion distribution contract
 
+Dev 1.0.10 (C4) ships Wallet–Companion integration corrections with unchanged Batch
+v1 and extension identity. Replace/reload the unpacked Dev extension. Existing
+bookmarks retain their installed source; the hosted Dev launcher loads the current
+Dev bundle. Use explicit End and saved TSV recovery for interrupted old sessions;
+no automatic resume or Stable promotion is included. Native acceptance is separate.
+
 `version.json` defines the version for both distributions and their diagnostic labels. Both packages are built from the same checked-in session, UI, wire rules, batch policy and merchant adapter; delivery and message bridges are platform-specific. `BASELINE-bookmarklet.js` remains a separate recovery benchmark.
 
 1. Commit the reviewed source and run the synthetic companion and integrated repository validation. Build both packages with `python3 stage_release.py --source-revision "$(git rev-parse HEAD)"` from `companion/`. This verifies clean checked-in build inputs and writes `staging/companion/dev/{bookmarklet.js,extension.zip,release.json}` and `staging/companion/launcher.txt`. The descriptor binds both hashes to the same version and source revision.

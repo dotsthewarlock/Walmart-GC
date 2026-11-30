@@ -37,6 +37,32 @@ function packet(f,balance='12.34'){
  return `WMGC-RESULT\t1\nref\tbalanceCAD\tcheckedAt\n${request.ref}\t${balance}\t${new Date().toISOString()}`;
 }
 
+test('C4 unavailable Send retains an unconfirmed reservation and saved refs until explicit End',async()=>{
+ const f=fixture(),w=f.workflow;await prepare(f);
+ const refs=profileOf(f.wallet).batchSelection;
+ f.sendWith(()=>{throw Error('Extension unavailable');});await w.sendRequest();
+ assert.equal(w.getSnapshot().transfer.status,'unconfirmed');
+ const old=w.getSnapshot().transfer.sessionId;await w.sendRequest();
+ assert.equal(w.getSnapshot().transfer.sessionId,old);
+ assert.equal(f.sent.filter(m=>m.type==='wallet-transfer-request').length,1);
+ await w.cancelTransfer();assert.equal(w.getSnapshot().transfer,null);
+ assert.deepEqual(profileOf(f.wallet).batchSelection,refs);
+ await w.copyRequest();assert.equal(f.copied.length,1);
+ f.sendWith(null);await w.sendRequest();assert.equal(w.getSnapshot().transfer.status,'sent');
+ assert.notEqual(w.getSnapshot().transfer.sessionId,old);
+});
+
+test('C4 direct results reject unrelated saved references; explicit TSV preview remains available',async()=>{
+ const f=fixture(),w=f.workflow;await prepare(f);
+ const historical=profileOf(f.wallet).ledger.requests[0].ref;
+ // Reselect issues fresh refs while retaining historical pending requests.
+ await w.select();await w.sendRequest();
+ const foreign=`WMGC-RESULT\t1\nref\tbalanceCAD\tcheckedAt\n${historical}\t12.34\t${new Date().toISOString()}`;
+ f.sendWith(()=>({packet:foreign}));await w.receiveResults();
+ assert.equal(w.getSnapshot().preview,null);assert.match(w.getSnapshot().feedback.batchError,/do not belong/);
+ w.setPacket(foreign);await w.importResults();assert.ok(w.getSnapshot().preview);
+});
+
 function contextualTarget(f,number=cardB.cardNumber){return {...inventoryContext(f.wallet),cardNumber:number,version:profileOf(f.wallet).versions[number]};}
 
 test('P1.2 single-card changed/unchanged/zero saves preserve the general session and saved Batch',async()=>{

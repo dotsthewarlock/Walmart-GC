@@ -8,9 +8,29 @@ and Master-accepted. C1 released at `78bb9e4a7d962bcaf3badc9ca98f51900cde381b`
 with explicit writer handback. Native acceptance remains separate.
 Revised C2 is technically closed and Master-accepted through C3's baseline
 assignment (PR #265, main `41171da2938191b599ee6ee48e62b6cf78b3da18`, Dev 1.0.8).
-C3 is authorized; historical release evidence remains in its original PRs.
+C3 is technically closed and functionally Master-accepted through C4's assignment
+(PR #266, main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9).
+Historical release evidence remains in its original PRs.
 
-## C3 — Companion Lifecycle and Identity (AUTHORIZED)
+## C4 — Wallet–Companion Integration (AUTHORIZED)
+
+From that exact clean baseline, reproduce disabled Send before changing behavior.
+Correct demonstrated availability, exact request/result ownership, mixed queue and
+history import, lifecycle reservation disposal, stale completion and explicit
+restart/expiry/TSV recovery gaps through the existing verification controller,
+BalanceTransfer, transport client/broker and ManualSession. Preserve Batch v1,
+account/document/reference fences, bounded worker memory, credential disposal,
+partial/replayed observations, preview and explicit atomic Apply. Ordinary
+pause/cancel/end-batch/close retain recoverable work; clear/reset/security disposal
+release only their own reservation. No automatic transfer or merchant retry.
+One branch/PR, focused synthetic validation, independent exact-candidate read-only
+review, required integrated CI, normal protected expected-head merge, existing
+Wallet/Dev Pages publication, hosted revision/hash verification and cleanup/writer
+handback are authorized. No C5 execution, Stable promotion, dependencies,
+Worker/schema/protocol/infrastructure changes, live merchant/Google calls or Wallet
+redesign. Native acceptance remains separate. Stop at verified C4 closure.
+
+## C3 — Companion Lifecycle and Identity (closed)
 
 Correct exact native rejection wording including “Please try again.” Preserve
 correlation and submitted uncertainty. Separate retained cancel/pause/end-batch
@@ -42,7 +62,6 @@ Stable promotion or subsequent milestone. Stop at verified C2 closure.
 
 ## Subsequent milestones (not authorized)
 
-- C4 — Wallet–Companion integration.
 - C5 — Integrated native acceptance.
 - Then cohesive Wallet UX.
 
