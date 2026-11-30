@@ -47,3 +47,16 @@ for(const distribution of ['extension','bookmarklet'])test(`H1 ${distribution} i
   expect(await frame.evaluate(()=>JSON.stringify(localStorage))).toBe(storage);expect(unexpected).toEqual([]);await expect(ui.locator('#rows .queue-row')).toHaveCount(1);
  }finally{await context.close();}
 });
+
+test('H1 synthetic summary reflects first setup failure and failure after an earlier pass',async({page})=>{
+ await page.route('**/manual-acceptance.js',route=>route.fulfill({contentType:'text/javascript',body:`export async function runManualAcceptance(){if(window.qaSyntheticFailure)throw Error('PRIVATE_SUPPORT_CANARY');return {complete:true,checks:[]};}`}));
+ await page.goto('/companion/site/manual.html');
+ await page.getByText('Acceptance test',{exact:true}).click();
+ await page.getByText('Support diagnostics',{exact:true}).click();
+ for(const failure of [true,false,true]){
+  await page.evaluate(value=>window.qaSyntheticFailure=value,failure);await page.locator('#self').click();
+  await expect(page.locator('#testStatus')).toContainText(failure?'FAIL':'PASS');
+  const pending=page.waitForEvent('download');await page.locator('#downloadSupport').click();const report=await reportFrom(await pending);
+  safe(report);expect(report.synthetic).toBe(failure?'failed':'passed');
+ }
+});

@@ -9,7 +9,7 @@ wrappers, a global store or wholesale rewrites. A module's public contract names
 inputs, outputs/commands, captured context, invariants, effects, failure behavior
 and meaningful tests. Use existing feature boundaries and complete vertical slices.
 
-## Master and subordinate architecture streams
+## Sanitized support diagnostics (H1)
 
 H1 support diagnostics reuse existing UI/action owners, with independent local
 exports in Wallet Settings, Companion Queue and the extension popup. Each runtime
@@ -32,6 +32,8 @@ Wallet inventory/generation/credential transitions clear the ring and fence late
 completion evidence. Clipboard denial offers the same local sanitized download;
 diagnostic failures leave ordinary actions and recovery unchanged. Reports are
 user-forwarded only. Existing private history/recovery exports remain distinct.
+
+## Master and subordinate architecture streams
 
 GitHub and the canonical authorities linked from [Active Context](ACTIVE_CONTEXT.md)
 are the sole durable project authority. Master Architecture (GPT) owns architecture,
