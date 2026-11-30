@@ -1,3 +1,16 @@
+# 1.0.12 Dev — H1.1 diagnostic completeness
+
+Support reports cover existing checking, queue/batch, lifecycle, launcher and
+Wallet verification/transport decisions with fixed source reasons. Missing forms
+and fields, unavailable fields, existing dialogs, unresolved submissions, mismatch,
+denial, messaging and persistence failures remain distinguishable when established.
+Unknown causes remain unknown. Up to 256 memory-only chronological events and
+16 bounded failure summaries retain the first significant failure, aggregate
+consecutive repetitions and indicate overflow/counter saturation. Pretty JSON
+is strictly limited to 64 KiB UTF-8 with nested primitive allowlists.
+Existing local copy/download controls work offline and start no tests or requests.
+No functional checking/recovery changes, dependencies, permissions or Stable release.
+
 # 1.0.11 Dev — H1 sanitized support evidence
 
 Queue → Support diagnostics and popup Diagnostics copy/download bounded local

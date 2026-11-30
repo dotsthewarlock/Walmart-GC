@@ -6,6 +6,18 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+H1.1 adds exact fixed source reasons (missing form/field, field unavailable,
+existing dialog, unresolved submission, credential mismatch, denial, messaging,
+persistence and workflow decisions), existing meaningful-event boundaries, repeated
+poll-state aggregation, saturation beyond 256 events, first-failure chronology,
+16-group failure-summary overflow, 65,535 counter saturation and the 65,536-byte
+pretty-printed UTF-8 ceiling. Unknown causes remain unknown. Test collection/export
+canaries and nested allowlists, diagnostic failures preserving sync/async actions,
+offline and unavailable runtimes, clipboard fallback and zero export side effects.
+Reuse synthetic response/lifecycle/transport regressions; no live inputs. Exact
+candidate independent read-only review, required CI, Wallet/Dev 1.0.12 publication,
+hosted bytes/digests and clean-main writer handback are release prerequisites.
+
 H1 failure acceptance: seed synthetic private canaries in action inputs/errors,
 storage and flags, then verify their absence from collected and exported reports.
 Reject unknown fields, nested objects, invalid enums/types and oversized nested
@@ -18,7 +30,7 @@ export. Existing tests only: reports distinguish runtime evidence from already-r
 synthetic summaries, never start a test. Exercise extension Queue reachability and
 bookmarklet local export. Retain C3/C4 lifecycle and exact-ref/atomic integration
 regressions; required CI owns unaffected suites. Independent exact-candidate review,
-Wallet/Dev 1.0.11 publication, source revision/artifact hashes, shell digests and
+Wallet/matching Dev publication, source revision/artifact hashes, shell digests and
 explicit clean-main handback remain release gates. Native clipboard/device and
 merchant DOM acceptance is separate; no live private inputs or Stable promotion.
 

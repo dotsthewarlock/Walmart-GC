@@ -9,11 +9,11 @@ wrappers, a global store or wholesale rewrites. A module's public contract names
 inputs, outputs/commands, captured context, invariants, effects, failure behavior
 and meaningful tests. Use existing feature boundaries and complete vertical slices.
 
-## Sanitized support diagnostics (H1)
+## Sanitized support diagnostics (H1 / H1.1)
 
 H1 support diagnostics reuse existing UI/action owners, with independent local
 exports in Wallet Settings, Companion Queue and the extension popup. Each runtime
-retains at most 40 memory-only events: fixed action/outcome enums and relative
+retains at most 256 memory-only events: fixed action/outcome/reason enums and relative
 elapsed milliseconds capped at one hour. Reports include schema/build/release
 labels, allowlisted Boolean availability/state flags and only a three-state
 summary of an already-run isolated self-test. `completed` means a handler returned,
@@ -22,6 +22,23 @@ No export runs tests, merchant checks, sync, OAuth, pings or network requests.
 Other runtimes are explicitly unavailable in each independent partial report;
 restart loses evidence. No aggregation transport or additional permissions exist.
 Release labels come from `companion/version.json` in both build paths.
+
+H1.1 observes existing action, guard, state-transition, completion, failure and
+recovery decisions in verification/transport, checking/queue/batch, lifecycle and
+launcher owners. Existing assist replies carry only additional fixed reason codes;
+product decisions, pacing, attempts and recovery behavior are unchanged. Specific
+causes are recorded only where established (form/field absence, unavailable field,
+dialog/response conflict, unresolved submission, credential mismatch, context or
+routing denial, messaging and persistence decisions). Other failures stay unknown.
+No polling, interception or aggregation transport is added.
+
+Schema 2 / build H1.1 groups consecutive equal events with first/last relative
+timings and repetitions capped at 65,535. At most 16 fixed-code failure groups
+retain first occurrence and bounded totals, with explicit summary/counter overflow.
+The first significant failure stays in chronological position beside recent ring
+evidence; event eviction is explicit. Pretty-printed serialized UTF-8 reports are
+at most 65,536 bytes, enforced by collection/export validation and bounded trimming
+that preserves the first failure. No unbounded counter or parallel raw log exists.
 
 Collection never accepts raw objects/errors/replies or action arguments. Nested
 export shape, enums, primitive types and bounds are revalidated; unknown/nested
@@ -100,6 +117,13 @@ Session handoffs use explicit terms: **NEW SESSION** creates a fresh recipient;
 **RESUME EXISTING SESSION** continues the named session and checkpoint;
 **RETAIN CURRENT GPT SESSION** keeps the current architecture conversation.
 These terms do not grant another milestone or transfer writer authority implicitly.
+
+The recipient acknowledges sender, assignment/action, expected/actual baseline,
+workspace/sole writer, authorized scope and remaining disposition before work.
+Technical returns state the named recipient, exact candidate/released evidence,
+release/install and native collection instructions, limitations and explicit writer
+handback. A recorded local receipt, dispatched payload, recipient acknowledgement
+and Master/native acceptance remain separate facts; never infer a handshake step.
 
 Put that session directive prominently above summarized configuration/scope and
 a copyable routed payload. Include a user dispatch checkbox (`[ ] Dispatched`)
