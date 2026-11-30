@@ -6,6 +6,26 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+C4 failure acceptance: reproduce prepared Send becoming disabled after unavailable
+initiation before implementation; explain its unconfirmed reservation and explicit
+End/TSV recovery while preserving refs. Run the actual Wallet controller/view and
+packaged extension on intercepted inert origins through prepare/send/receive,
+explicit start, exact return, preview and atomic Apply. Mix existing linked queue
+and history; unrelated refs must never join the received request. Failed staged
+import must retain the original queue/history and release only its reservation.
+Fence delayed receive/return after reset/context changes and stale cancellation
+against a newer session. Reuse broker restart/expiry/document/replay regressions,
+controller account/generation/transaction-abort coverage and C3 cancellation,
+pause/end-batch/reset/close/reopen safeguards. Saved requests and noncredential
+history support explicit TSV fallback; no automatic retry or merchant action.
+Required CI owns unaffected integrated PWA/Worker checks. Independent review must
+name the exact candidate. Verify hosted Wallet shell and synchronized Dev version,
+revision and both artifact hashes. C5/native acceptance and Stable are excluded.
+Explicit Companion End must retain its queue/history and permit replacement
+receive with the same saved refs; closing/reopening must retain the same frame
+and transfer. A different-document stale cancellation/read must not retire a
+newer reservation, and malformed replacement input must not clear existing work.
+
 C3 failure acceptance: reuse C1/C2 fixtures and exact safeguards, including native
 rejection text ending “Please try again.” Both generated distributions must retain
 pending rows/results on Cancel; Pause retains selection without capture; End batch
@@ -23,7 +43,7 @@ canonical packaged icons/titlebar, light/dark responsive controls. Required CI
 retains transport/isolation, persistence and C1/C2 coverage. Hosted Dev version,
 revision and artifact hashes must match staging. Reinstall the launcher bookmark
 for its new lifecycle; reload the unpacked extension. Exact native DOM and device
-acceptance remain separate. C4/C5 remain unauthorized.
+acceptance remain separate. This historical C3 assignment did not authorize C4/C5.
 
 C2 failure acceptance: inert synthetic fixtures reproduce form-local explicit
 card/PIN rejection promptly before timeout, in shared generated extension and

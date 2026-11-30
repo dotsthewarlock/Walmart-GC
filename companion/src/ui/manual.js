@@ -1,37 +1,56 @@
 import {ForegroundBatch,batchDelay} from './batch-policy.js';
 import {runManualAcceptance} from './manual-acceptance.js';
 import {ManualSession,MANUAL_KEY,reviewProgress} from './manual-session.js';
-import {formatWireResults} from './wire.js';
+import {formatWireResults,parseWireRequest,validRef} from './wire.js';
 const uiRoot=document,companionRuntime=globalThis.chrome?.runtime,bookmarkletMode=false;
 const $=id=>uiRoot.getElementById(id);let panel='',minimized=false;
 const store={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),lock:fn=>{if(!navigator.locks)throw Error('Storage lock unavailable');return navigator.locks.request(MANUAL_KEY,fn);}};
 const q=new ManualSession(store);
-let walletTransfer=null;
+let walletTransfer=null,walletAction=null;
 const directWallet=location.protocol==='chrome-extension:'&&window.parent!==window&&!!companionRuntime?.id;
-$('receiveWallet').hidden=!directWallet;$('returnWallet').hidden=!directWallet;
+async function walletMessage(message){
+ let timer;
+ try{return await Promise.race([companionRuntime.sendMessage(message),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Transfer interrupted. End it in Wallet and use saved requests or TSV fallback.')),5000);})]);}
+ finally{clearTimeout(timer);}
+}
+function releaseWallet(transfer=walletTransfer){
+ if(transfer===walletTransfer){walletTransfer=null;walletAction=null;}
+ if(transfer)void walletMessage({type:'wallet-transfer-cancel',version:1,sessionId:transfer.sessionId}).catch(()=>{});
+}
+$('receiveWallet').hidden=!directWallet;$('returnWallet').hidden=!directWallet;$('endWallet').hidden=!directWallet;
+$('endWallet').onclick=e=>{
+ if(!e.isTrusted||!directWallet||q.busy||(!walletTransfer&&!walletAction))return;
+ releaseWallet();say('Wallet transfer ended. Queue and saved observations retained. End the old transfer in Wallet, then explicitly send saved requests again or use TSV fallback.');render();
+};
 $('receiveWallet').onclick=async e=>{
- if(!e.isTrusted||document.hidden||!directWallet||q.busy||q.active!==null)return;
- if(q.rows.length){say('Clear queue before receiving another Wallet selection. Saved observations remain.');return;}
+ if(!e.isTrusted||document.hidden||!directWallet||walletAction||walletTransfer||q.busy||q.issue||q.stopped||q.active!==null||batch.running)return;
+ const action={};walletAction=action;render();let received=null;
  try{
-  const r=await companionRuntime.sendMessage({type:'wallet-transfer-take',version:1});
-  if(!r?.ok||r.version!==1)throw Error('No Wallet transfer available. Use paste fallback.');
-  walletTransfer={sessionId:r.sessionId,refs:new Set()};
-  const imported=await q.import(r.packet);
-  for(const row of q.rows)if(row.walletRef)walletTransfer.refs.add(row.walletRef);
-  if(imported.historical||!imported.added)throw Error('No new requests imported. Use saved Wallet references or paste fallback.');
-  say('Wallet cards received. Choose a target and explicitly start checking.');show('',true);
- }catch(e){say(e.message);}finally{render();}
+  const r=await walletMessage({type:'wallet-transfer-take',version:1});
+  if(!r?.ok||r.version!==1||!validRef(r.sessionId))throw Error('No Wallet transfer available. End the old transfer in Wallet, then explicitly send saved requests again, or use paste fallback.');
+  received={sessionId:r.sessionId,refs:new Set()};
+  received.refs=new Set(parseWireRequest(r.packet).map(row=>row.ref));
+  if(walletAction!==action||document.hidden){releaseWallet(received);return;}
+  await q.import(r.packet);
+  if(walletAction!==action||q.stopped){releaseWallet(received);return;}
+  walletTransfer=received;
+  say('Wallet cards received. Existing queue and saved observations retained. Choose a target and explicitly start checking.');show('',true);
+ }catch(e){if(received)releaseWallet(received);if(walletAction===action)say(e.message+' Saved requests and observations remain available for TSV recovery.');}
+ finally{if(walletAction===action)walletAction=null;render();}
 };
 $('returnWallet').onclick=async e=>{
- if(!e.isTrusted||!directWallet||q.busy||!walletTransfer)return;
+ if(!e.isTrusted||document.hidden||!directWallet||walletAction||q.busy||!walletTransfer||q.stopped)return;
+ const transfer=walletTransfer,action={};walletAction=action;render();
  try{
-  const results=q.history.filter(r=>walletTransfer.refs.has(r.walletRef)).map(r=>({ref:r.walletRef,balanceCAD:r.balance,checkedAt:r.checkedAt}));
+  const results=q.history.filter(r=>transfer.refs.has(r.walletRef)).map(r=>({ref:r.walletRef,balanceCAD:r.balance,checkedAt:r.checkedAt}));
   if(!results.length)throw Error('No verified Wallet observations to return.');
   const packet=formatWireResults(results);
-  const r=await companionRuntime.sendMessage({type:'wallet-transfer-return',version:1,sessionId:walletTransfer.sessionId,packet});
-  if(!r?.ok||r.version!==1||r.sessionId!==walletTransfer.sessionId)throw Error('Transfer interrupted or expired. Copy Wallet results for fallback.');
+  const r=await walletMessage({type:'wallet-transfer-return',version:1,sessionId:transfer.sessionId,packet});
+  if(walletAction!==action||walletTransfer!==transfer)return;
+  if(!r?.ok||r.version!==1||r.sessionId!==transfer.sessionId)throw Error('Transfer interrupted or expired. End transfer in Wallet and copy Wallet results for TSV fallback.');
   say('Results returned. In Wallet choose Receive Companion results, review, then Apply.');
- }catch(e){say(e.message);}
+ }catch(e){if(walletAction===action&&walletTransfer===transfer)say(e.message);}
+ finally{if(walletAction===action)walletAction=null;render();}
 };
 const assisted=bookmarkletMode||(location.protocol==='chrome-extension:'&&window.parent!==window&&!!companionRuntime?.id);let assistToken=null,assistTimer=null,assistBusy=false,checkReady=false,inFlight=false;
 const batch=new ForegroundBatch();let autoTimer=null;
@@ -83,14 +102,18 @@ function render(){const active=q.rows.find(r=>r.id===q.active);$('current').hidd
  if(assisted&&batch.enabled&&active&&!batch.running)$('start').disabled=q.busy||assistBusy||q.issue||q.stopped;
  $('endBatch').hidden=!batch.enabled;$('endBatch').disabled=q.busy||q.stopped;
  $('resetSession').disabled=q.busy||q.issue;
+ $('receiveWallet').disabled=!!walletAction||!!walletTransfer||q.busy||q.issue||q.stopped||q.active!==null||batch.running;
+ $('endWallet').disabled=q.busy||(!walletTransfer&&!walletAction);
+ $('returnWallet').disabled=!!walletAction||q.busy||q.stopped||!walletTransfer||!q.history.some(row=>walletTransfer.refs.has(row.walletRef));
+ if(walletAction)for(const id of ['start','import','clear','skip','restore','restoreLegacy','fillCard','checkCard','save','clearResults','discardLast','autoProceed'])$(id).disabled=true;
  const item=(r,t)=>{const e=document.createElement('div');e.className='queue-row';const a=document.createElement('span'),b=document.createElement('strong');a.textContent='•••• '+r.last4;b.textContent=t;e.append(a,b);return e;};$('rows').replaceChildren(...q.rows.map(r=>{const row=item(r,r.state);if(r.state==='pending'){const select=document.createElement('button');select.type='button';select.className='secondary';select.textContent='Select';select.setAttribute('aria-label','Select card ending '+r.last4);select.disabled=q.busy||q.issue||q.stopped||q.active!==null||assistBusy||batch.running||batch.enabled;select.onclick=e=>{if(e.isTrusted)beginSelection(r.id);};row.append(select);}return row;}));$('history').replaceChildren(...q.history.map(r=>item(r,'$'+r.balance)));}
 function show(name,force=false){panel=force?name:panel===name?'':name;$('panel').hidden=!panel||minimized;for(const k of ['queue','results']){$(k+'Panel').hidden=panel!==k;$(k+'Tab').setAttribute('aria-expanded',String(panel===k&&!minimized));}notifyPanel();if(panel!=='results'){$('output').value='';$('output').hidden=true;}}
 $('drawerClose').onclick=()=>show('',true);$('queueTab').onclick=()=>show('queue');$('resultsTab').onclick=()=>show('results');$('minimize').onclick=()=>{minimized=!minimized;conceal();if(minimized)document.dispatchEvent(new Event('gc-review-concealed'));$('minimize').textContent=minimized?'+':'−';$('minimize').setAttribute('aria-expanded',String(!minimized));$('dockBody').hidden=minimized;$('panel').hidden=minimized||!panel;$('close').hidden=!minimized;for(const k of ['queue','results'])$(k+'Tab').disabled=minimized;notifyPanel();};
-function stop(){q.stop();wipe();$('input').value='';say('Security stop. Pending credentials discarded. Saved observations retained. Use Reset session after resolving the challenge; no bypass or automatic retry.');render();}
+function stop(){releaseWallet();q.stop();wipe();$('input').value='';say('Security stop. Pending credentials discarded. Saved observations retained. Use Reset session after resolving the challenge; no bypass or automatic retry.');render();}
 $('close').onclick=()=>{conceal();document.dispatchEvent(new Event('gc-review-concealed'));if(bookmarkletMode){uiRoot.host.hidden=true;uiRoot.host.style.setProperty('display','none');}else uiRoot.querySelector('.dock').hidden=true;};
 if(bookmarkletMode)uiRoot.host.addEventListener('gc-companion-reopen',()=>{uiRoot.host.hidden=false;uiRoot.host.style.setProperty('display','block');if(minimized)$('minimize').onclick();});
 $('import').onclick=async()=>{const input=$('input'),raw=input.value;input.value='';try{const p=q.import(raw);render();const r=await p;say(`${r.added} added · ${r.linked} linked · ${r.duplicates} duplicate · ${r.historical} history · ${r.rejected} rejected`);if(r.added||r.linked)show('',true);}catch(e){say(e.message);}finally{render();}};
-function beginSelection(id=null){if(document.hidden||q.busy||q.issue||q.stopped)return;try{wipe();const r=id===null&&q.active!==null?q.rows.find(r=>r.id===q.active&&r.state==='pending'):q.begin(id);if(!r)throw Error('No pending card selected');if(assisted&&batch.enabled&&!batch.start(!document.hidden)){q.pause();render();return;}$('number').value=r.cardNumber;$('pin').value=r.pin;show('',true);if(assisted)fillMerchant();else say('Copy fields one at a time; check on Walmart.');}catch(e){say(e.message);}render();}
+function beginSelection(id=null){if(document.hidden||walletAction||q.busy||q.issue||q.stopped)return;try{wipe();const r=id===null&&q.active!==null?q.rows.find(r=>r.id===q.active&&r.state==='pending'):q.begin(id);if(!r)throw Error('No pending card selected');if(assisted&&batch.enabled&&!batch.start(!document.hidden)){q.pause();render();return;}$('number').value=r.cardNumber;$('pin').value=r.pin;show('',true);if(assisted)fillMerchant();else say('Copy fields one at a time; check on Walmart.');}catch(e){say(e.message);}render();}
 $('start').onclick=e=>{if(!e.isTrusted||document.hidden)return;if(assisted&&!q.rows.some(r=>r.state==='pending')&&!q.stopped&&!q.issue){show('queue',true);$('input').focus();return;}beginSelection();};$('reveal').onclick=()=>{const visible=$('number').type==='password';for(const id of ['number','pin'])$(id).type=visible?'text':'password';$('reveal').textContent=visible?'Hide credentials':'Show credentials';};document.addEventListener('visibilitychange',()=>{if(document.hidden){conceal();endAssist();if(!q.busy){q.pause();clearFields();}say('Tab hidden. Review paused.');render();}});
 // Clipboard writes are individual trusted user actions, never merchant DOM access.
 async function writeClipboard(kind,text){
@@ -105,9 +128,9 @@ $('pause').onclick=()=>{if(q.busy)return;endAssist();conceal();say('Paused on th
 $('abort').textContent='Cancel check';
 $('abort').onclick=()=>{try{q.cancel();wipe();say('Check cancelled. Pending cards and saved results retained. An interrupted submission requires checker reload before assisted capture.');}catch(e){say(e.message);}render();};
 $('endBatch').onclick=()=>{if(q.busy)return;q.cancel();wipe();batch.setTarget(0);$('autoProceed').value='0';say('Batch ended. Pending cards and results retained.');render();};
-$('resetSession').onclick=async()=>{if(q.busy||q.issue||!await confirmAction('Reset session?','All queued credentials will be discarded. Saved results remain. Submitted uncertainty still requires checker reload.')||q.busy||q.issue)return;wipe();q.reset();walletTransfer=null;batch.setTarget(0);$('autoProceed').value='0';$('input').value='';$('output').value='';say('Session reset. Import cards deliberately; nothing starts automatically.');render();};
+$('resetSession').onclick=async()=>{if(q.busy||q.issue||!await confirmAction('Reset session?','All queued credentials will be discarded. Saved results remain. Submitted uncertainty still requires checker reload.')||q.busy||q.issue)return;releaseWallet();wipe();q.reset();batch.setTarget(0);$('autoProceed').value='0';$('input').value='';$('output').value='';say('Session reset. Import cards deliberately; nothing starts automatically.');render();};
 $('denied').onclick=async()=>{endAssist();conceal();render();if(await confirmAction('Security stop?','Pending credentials will be discarded. Saved results remain. Resolve the challenge before resetting; no bypass or automatic retry.'))stop();else say('Capture paused. Pending cards and results retained.');render();};
-$('skip').onclick=()=>{if(batch.running||assistBusy||inFlight)return;try{endAssist();q.skip();clearFields();say('Selected pending card skipped. Explicitly start when ready.');}catch(e){say(e.message);}render();};$('clear').onclick=async()=>{if(!batch.running&&await confirmAction('Clear queue?','Pending credentials will be discarded. Saved observations remain.')&&!batch.running){try{q.clear();wipe();$('input').value='';say('Queue cleared.');}catch(e){say(e.message);}render();}};
+$('skip').onclick=()=>{if(batch.running||assistBusy||inFlight)return;try{endAssist();q.skip();clearFields();say('Selected pending card skipped. Explicitly start when ready.');}catch(e){say(e.message);}render();};$('clear').onclick=async()=>{if(!batch.running&&await confirmAction('Clear queue?','Pending credentials will be discarded. Saved observations remain.')&&!batch.running){try{q.clear();releaseWallet();wipe();$('input').value='';say('Queue cleared.');}catch(e){say(e.message);}render();}};
 function lastDiscardable(){return [...q.history].reverse().find(h=>q.rows.some(r=>r.id===h.id&&r.state==='verified'));}
 $('discardLast').onclick=async()=>{const last=lastDiscardable();if(batch.running||!last||!await confirmAction('Discard observation?','The last observation will be removed and its card returned to the pending queue.')||batch.running)return;try{const pending=q.discardObservation(last.id);render();await pending;$('output').value='';$('output').hidden=true;say('Observation discarded. Card returned to queue.');}catch(e){say(e.message);}finally{render();}};
 $('clearResults').onclick=async()=>{if(batch.running||!await confirmAction('Clear results?','Saved observations will be deleted. Pending queue entries remain.')||batch.running)return;try{const pending=q.clearResults();render();await pending;$('output').value='';$('output').hidden=true;say('Results cleared. Queue retained.');}catch(e){say(e.message);}finally{render();}};
@@ -122,7 +145,7 @@ if(q.issue)say('History unavailable; existing data untouched.');render();if(!q.i
 let diagnostic=null;$('self').onclick=async()=>{if(q.busy||q.active!==null)return;const key=MANUAL_KEY+':test:'+crypto.randomUUID();$('self').disabled=true;$('report').disabled=true;try{diagnostic=await runManualAcceptance({getItem:()=>localStorage.getItem(key),setItem:(_,v)=>localStorage.setItem(key,v),lock:fn=>navigator.locks.request(key,fn)});$('testStatus').textContent=(diagnostic.complete?'PASS':'FAIL')+' · '+diagnostic.checks.length+' checks';$('report').disabled=false;}catch{$('testStatus').textContent='FAIL · test setup';}finally{try{localStorage.removeItem(key);}catch{}$('self').disabled=false;}};
 $('report').onclick=()=>{if(!diagnostic)return;const url=URL.createObjectURL(new Blob([JSON.stringify(diagnostic,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gc-companion-v100-acceptance.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Navigating away discards the ephemeral queue, including back/forward-cache restoration.
-window.addEventListener('pagehide',()=>{q.stop();wipe();$('input').value='';$('output').value='';});
+window.addEventListener('pagehide',()=>{releaseWallet();q.stop();wipe();$('input').value='';$('output').value='';});
 window.addEventListener('pageshow',()=>{if(q.stopped){say('Session ended. Reopen and import a fresh request.');render();}});
 
 // Extension review window reuses the existing checker tab; hosted candidate retains its ordinary link.

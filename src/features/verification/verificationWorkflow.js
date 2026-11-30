@@ -187,12 +187,16 @@ export function createVerificationWorkflow(preferences){
   });},
   sendRequest(){return run('batch',async task=>{
    const session=await opened(task),ui=task.target.snapshot;
+   if(ui.transfer)throw Error('End the existing transfer before sending again. Saved requests remain available.');
    if(!session.ledger||!ui.selection?.refs)throw Error('Prepare selected cards before sending a request.');
    const rows=transferRequestRows(session.ledger,session.previewCards,ui.selection.refs),sessionId=crypto.randomUUID();
+   if(!rows.length)throw Error('No outstanding selected requests. Select and prepare cards before sending.');
+   const packet=formatTransferRequest(rows);
    await assertBatch(task,session);
-   publish({transfer:{sessionId,context:inventoryContext(session.state)}});
-   await (task.target.options.sendCompanion??sendCompanion)({type:'wallet-transfer-request',version:1,sessionId,packet:formatTransferRequest(rows)});
+   publish({transfer:{sessionId,context:inventoryContext(session.state),refs:rows.map(row=>row.ref),status:'unconfirmed'}});
+   await (task.target.options.sendCompanion??sendCompanion)({type:'wallet-transfer-request',version:1,sessionId,packet});
    await task.guard();await assertBatch(task,session);
+   publish({transfer:{...state.transfer,status:'sent'}});
    feedback({batchMessage:'Request sent. Open the Walmart checker, receive Wallet cards in the extension, then explicitly start checking.'});
   });},
   receiveResults(){return run('batch',async task=>{
@@ -202,6 +206,7 @@ export function createVerificationWorkflow(preferences){
    if(!reply.packet){feedback({batchMessage:'No results returned yet. Existing requests remain saved.'});return;}
    const results=parseTransferResults(reply.packet),session=await opened(task);
    assertInventoryContext(session.state,transfer.context);
+   if(results.some(result=>!transfer.refs.includes(result.ref)))throw Error('Results do not belong to this transfer. Use the matching saved request.');
    publish({preview:buildPreview(session,results)});feedback({batchMessage:'Companion observations received. Review before applying.'});
   });},
   cancelTransfer(){return run('batch',async task=>{

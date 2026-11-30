@@ -20,6 +20,7 @@ export function BalanceTransfer({maskCardNumber,walletSnapshot,session:ui}){
  const ledger=batch.ledger;
  const pending=ledger?.requests.filter(({state})=>state==="pending").length??0;
  const invalidated=ledger?.requests.filter(({state})=>state==="invalidated").length??0;
+ const prepared=ledger?.requests.some(({state,ref})=>state==='pending'&&ui.selection?.refs?.includes(ref));
  const previousPreview=useRef(preview),previewHeading=useRef(null);
  useEffect(()=>{
   if(preview&&preview!==previousPreview.current){previewHeading.current?.focus({preventScroll:true});previewHeading.current?.scrollIntoView({block:"start"});}
@@ -48,8 +49,9 @@ export function BalanceTransfer({maskCardNumber,walletSnapshot,session:ui}){
             {pending > 0 && (
               <>
                 <p className="text-sm text-m3-on-surface-variant">The copied request contains card numbers and PINs. Clear your clipboard and clipboard history after use.</p>
-                <Button disabled={busy||!ui.selection?.refs} onClick={()=>run(ui.copyRequest)}>Copy selected cards</Button>
-                <Button disabled={busy||!ui.selection?.refs||Boolean(transfer)} onClick={()=>run(sendRequest)}>Send to Companion</Button>
+                <Button disabled={busy||!prepared} onClick={()=>run(ui.copyRequest)}>Copy selected cards</Button>
+                <Button disabled={busy||!prepared||Boolean(transfer)} onClick={()=>run(sendRequest)}>Send to Companion</Button>
+                <p className="text-sm text-m3-on-surface-variant">{busy?'Wait for the current action to finish.':transfer?'End the existing transfer before sending again.':!prepared?'Select and prepare outstanding cards before sending or copying.':'Send requires the installed Dev extension in a supported browser. Otherwise copy selected cards and paste them into Companion.'}</p>
                 <Button variant="outlined" href={checkerUrl} target="_blank" rel="noopener noreferrer"
                   aria-label="Open Walmart checker (opens in a new tab)">Open Walmart checker <ArrowUpRight size={16} aria-hidden="true" /></Button>
               </>
@@ -71,6 +73,7 @@ export function BalanceTransfer({maskCardNumber,walletSnapshot,session:ui}){
       )}
 
       {transfer&&<Card as="section" className="flex flex-col gap-3 p-4" aria-label="Companion transfer">
+        {transfer.status==='unconfirmed'&&!busy&&<p role="status" className="text-sm">Send was not confirmed. End transfer before explicitly sending again, or copy selected cards for TSV fallback. Saved requests are retained.</p>}
         <p className="text-sm">Transfer lasts only while this extension worker session remains available. Saved Batch requests support TSV fallback.</p>
         <Button disabled={busy} onClick={()=>run(receiveResults)}>Receive Companion results</Button>
         <Button disabled={busy} variant="outlined" onClick={()=>run(cancelTransfer)}>End transfer</Button>

@@ -29,8 +29,13 @@ test('single ephemeral delivery is bound to receiver and originating Wallet docu
 });
 test('fresh authorized document retires credentials and can send a replacement without inheriting results',()=>{
  const b=setup(),fresh={...wallet,documentId:'reloaded'};
- assert.equal(b.external(message('wallet-transfer-results'),fresh).ok,false);assert.equal(b.transfer,null);
+ assert.equal(b.external(message('wallet-transfer-results'),fresh).ok,false);assert.equal(b.transfer.sessionId,id);
  assert(b.external({...request,sessionId:ids[0]},fresh).ok);
+ assert.equal(b.external(message('wallet-transfer-cancel'),wallet).ok,false);
+ assert.equal(b.external(message('wallet-transfer-results'),wallet).ok,false);
+ assert.equal(b.transfer.sessionId,ids[0]);
+ assert.equal(b.external({...request,packet:'bad'},wallet).ok,false);
+ assert.equal(b.transfer.sessionId,ids[0]);
  b.removed(wallet.tab.id);assert.equal(b.transfer,null);
 });
 test('partial observations, exact replay and atomic rejection retain previous results',()=>{
@@ -57,4 +62,18 @@ test('Wallet client checks extension identity, correlation, errors and bounded t
  await assert.rejects(sendCompanion(m,{sendMessage(_,__,reply){reply({ok:true,version:1,sessionId:ids[0]});}}));
  await assert.rejects(sendCompanion(m,{}),/unavailable/);
  await assert.rejects(sendCompanion(m,{sendMessage(){}},5),/interrupted/);
+});
+
+test('C4 receiver disposal releases only its exact reservation; stale and foreign cancellation are inert',()=>{
+ const b=setup();b.internal({type:'wallet-transfer-take',version:1},receiver,true);
+ const cancel=message('wallet-transfer-cancel');
+ assert.equal(b.internal(cancel,{...receiver,documentId:'other'},true).ok,false);
+ assert.equal(b.internal(cancel,receiver,false).ok,false);
+ assert.equal(b.internal({...cancel,sessionId:ids[0]},receiver,true).ok,false);
+ assert.equal(b.internal({...cancel,extra:true},receiver,true).ok,false);
+ assert(b.internal(cancel,receiver,true).ok);assert.equal(b.transfer,null);
+ assert(b.external({...request,sessionId:ids[0]},wallet).ok);
+ assert.equal(b.internal(cancel,receiver,true).ok,false);
+ assert.equal(b.external(cancel,wallet).ok,false);
+ assert.equal(b.transfer.sessionId,ids[0]);
 });

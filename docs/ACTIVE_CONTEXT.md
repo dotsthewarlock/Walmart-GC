@@ -4,24 +4,40 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## C3 — Companion Lifecycle and Identity
+## C4 — Wallet–Companion Integration
 
-**EXISTING SESSION · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
+**NEW SESSION · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
 from Master Architecture. Expected/actual clean main baseline:
-`41171da2938191b599ee6ee48e62b6cf78b3da18`. PR #265's explicit C2 writer
-handback was read. Session `e37eb548-5f5f-40e7-a16e-ac13e3b3dc4f` is the sole
-writer; session inventory shows no competing writer.
+`5d95be710d704d43a18f639d6ff79e215d92e88d`. PR #266's explicit C3 writer
+handback and release evidence were read. Session
+`eaa8de6a-5130-4b99-b65f-ba0204f8dcce` is the sole writer; session inventory
+shows no competing writer. C1–C3 are functionally Master-accepted by this assignment.
 
 | Assignment | Route / scope | Writer / state / next action |
 | --- | --- | --- |
-| C3 | Master Architecture → D-Companion → Master; exact rejection wording, recoverable lifecycle, launcher ownership, passive presentation and canonical identity | Session above; AUTHORIZED; implement, synthetic verification, read-only exact-candidate review, required CI, protected expected-head merge, synchronized Dev publication/verification, cleanup and explicit writer handback |
+| C4 | Master Architecture → D-Companion → Master; reproduce disabled Send, correct demonstrated availability/correlation/lifecycle/recovery/result gaps | Session above; AUTHORIZED; focused implementation, synthetic verification, independent exact-candidate read-only review, required CI, expected-head protected merge, Wallet/Dev publication, hosted verification, cleanup and explicit writer handback |
 
-Configuration: model GPT-6; actual model variant/thinking unknown; existing
-Codespace, workspace-write, Auto-Review. One branch/PR, commits/pushes and the full
-release cycle above are explicitly authorized. No dependencies, live merchant or
-Google calls, Stable promotion, C4/C5 execution, Worker/schema/protocol/infrastructure
-changes or Wallet redesign. Only invented credentials and inert fixtures. Native
-DOM/device acceptance remains separate. Stop at C3.
+Configuration: model GPT-6; actual model variant/thinking unknown; new Codespace
+session, workspace-write, Auto-Review. One branch/PR and full delivery cycle are
+explicitly authorized. Required: reuse existing owners and Batch v1, preserve
+account/document/ref fences, memory-only credentials and explicit actions. Failure
+acceptance: unavailable/interrupted Send retains saved requests and exposes End
+transfer/TSV recovery; mixed queue/history imports are atomic and request-bound;
+stale completion/cancellation cannot affect newer work; ordinary pause/cancel/close
+retain recoverable work, explicit disposal releases its reservation; restart/expiry
+require explicit recovery; partial/replayed results require preview and atomic Apply.
+Use invented identities and inert fixtures only. No dependencies, live merchant or
+Google calls, Stable promotion, C5, Worker/schema/protocol/infrastructure changes or
+Wallet redesign. Native DOM/device acceptance remains separate. Stop at C4.
+
+## C3 — technically closed and Master-accepted
+
+PR #266 released main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9.
+Independent exact-candidate review, required PR/main CI and existing Pages/hosted
+hash checks passed; explicit writer handback was read. Reuse that accepted evidence.
+Native acceptance remains separate. C4 resumes this same session/checkpoint under
+unchanged full-cycle authorization; no competing writer or retained test process
+was found at resume. Historical execution evidence stays in PR #266.
 
 ## C2 — technically closed and Master-accepted
 

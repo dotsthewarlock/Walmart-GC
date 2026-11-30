@@ -151,6 +151,14 @@ GC Wallet is the product name; Walmart-GC remains the repository/deployment iden
 
 Manual and Companion / Batch share a working selection. Explicit reselection applies filter changes; changing mode or returning from the calling screen retains relevant drafts and progress. Account/context changes fence stale work. Direct transfer has explicit receive/start/return/preview/apply actions; it does not add automatic merchant execution or application.
 
+C4 preserves disabled-action guards and explains preparation, busy ownership and
+unconfirmed Send recovery. End transfer in Wallet and End Wallet transfer in
+Companion are explicit transport actions; they retain saved requests, queued work
+and observations. Compatible receive merges through atomic import without owning
+unrelated refs. Queue/reset/security disposal retains its C3 confirmation and
+document-uncertainty behavior. Replacement receive and TSV recovery are deliberate;
+there is no automatic availability probe, transfer, retry or Apply.
+
 Manual reselection is independent of optional Batch recovery. Preparing that same
 selection for Companion saves requests only for remaining cards without replacing
 the Manual draft or progress. Settings “Verify flagged cards” explicitly starts a

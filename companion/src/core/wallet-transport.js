@@ -12,12 +12,12 @@ export class WalletTransport{
  expire(){if(this.transfer&&this.now()>=this.transfer.expires)this.transfer=null;}
  external(m,s){
   this.expire();if(!walletSender(s)||m?.version!==TRANSPORT_VERSION||!validRef(m?.sessionId))return {ok:false};
-  // A fresh authorized document in the same tab retires its predecessor.
-  // It may start a new transfer, but cannot retrieve the old document's results.
-  if(this.transfer?.tabId===s.tab.id&&this.transfer.owner!==identity(s))this.transfer=null;
   const own=this.transfer?.owner===identity(s)&&this.transfer?.sessionId===m.sessionId;
   if(m.type==='wallet-transfer-request'&&keys(m,['type','version','sessionId','packet'])){
-   if(this.transfer||typeof m.packet!=='string'||m.packet.length>200000)return {ok:false};
+   const predecessor=this.transfer?.tabId===s.tab.id&&this.transfer.owner!==identity(s);
+   if(this.transfer&&!predecessor||typeof m.packet!=='string'||m.packet.length>200000)return {ok:false};
+   // Only a validated explicit request replaces a previous document. A stale
+   // cancellation/results read must never retire a newer document's work.
    try{const rows=parseWireRequest(m.packet);if(rows.length>1000)return {ok:false};this.transfer={owner:identity(s),tabId:s.tab.id,sessionId:m.sessionId,packet:m.packet,refs:new Set(rows.map(r=>r.ref)),results:new Map(),receiver:null,created:this.now(),expires:this.now()+30*60000};return {ok:true,version:1,sessionId:m.sessionId};}catch{return {ok:false};}
   }
   if(!own||!keys(m,['type','version','sessionId']))return {ok:false};
@@ -28,6 +28,9 @@ export class WalletTransport{
  internal(m,s,authorized){
   this.expire();if(!authorized||!Number.isInteger(s?.tab?.id)||typeof s.documentId!=='string'||!s.documentId||m?.version!==1)return {ok:false};
   const t=this.transfer;if(!t)return {ok:false};
+  if(m.type==='wallet-transfer-cancel'&&keys(m,['type','version','sessionId'])&&m.sessionId===t.sessionId&&t.receiver===identity(s)){
+   this.transfer=null;return {ok:true,version:1,sessionId:m.sessionId};
+  }
   if(m.type==='wallet-transfer-take'&&keys(m,['type','version'])&&!t.receiver&&t.packet){
    t.receiver=identity(s);t.receiverTab=s.tab.id;const packet=t.packet;t.packet=null;
    return {ok:true,version:1,sessionId:t.sessionId,packet};

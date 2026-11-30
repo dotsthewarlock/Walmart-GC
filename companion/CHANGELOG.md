@@ -1,3 +1,12 @@
+# 1.0.10 Dev
+
+- Bind direct results to the received request refs; safely merge compatible queued
+  and historical rows through atomic import, retaining unrelated work.
+- Bound explicit receive/return waits, fence stale completions and release only
+  the owning reservation after failed import or confirmed credential disposal.
+- Preserve C3 interruption/close recovery, document uncertainty, explicit checking
+  and saved request/result TSV fallback. Native acceptance remains separate.
+
 # 1.0.9 Dev
 
 - Correct exact rejection wording including “Please try again.” without relaxing

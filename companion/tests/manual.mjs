@@ -5,6 +5,17 @@ test('cancel retains exact queue and observations; reset and security stop have 
 test('integrated manual acceptance',async()=>{const r=await runManualAcceptance(store());assert(r.complete,JSON.stringify(r));});
 test('manual zero/refund exact cents and rejected amounts',()=>{assert.equal(normalizeAmount('0'),'0.00');assert.equal(normalizeAmount('1234.5'),'1234.50');for(const s of ['','-1','1.001','1e2','1,000','90071992547409.92'])assert.throws(()=>normalizeAmount(s));});
 test('reference conflicts atomic, PIN leading zero, legacy link',async()=>{const q=new ManualSession(store());await q.import(f1[1]+'/'+f1[2]);assert.equal(q.rows[0].pin,'0001');await assert.rejects(q.import(req(f1).replace(/0001$/,'9999')));assert.equal(q.rows[0].walletRef,undefined);assert.equal((await q.import(req(f1))).linked,1);await assert.rejects(q.import(req(f2,f1[0])));assert.equal(q.rows.length,1);});
+test('C4 mixed history and queue import preserves exact references and atomic failure',async()=>{
+ const q=new ManualSession(store());await q.import(req(f1));await q.confirm(q.begin().id,'1',true);q.clear();
+ await q.import(f2[1]+'/'+f2[2]);
+ const mixed=req(f1)+'\n'+[f2[0],f2[1],f2[2]].join('\t');
+ const result=await q.import(mixed);assert.equal(result.historical,1);assert.equal(result.linked,1);
+ assert.deepEqual(q.history.map(row=>row.walletRef),[f1[0]]);assert.equal(q.rows[0].walletRef,f2[0]);
+ q.clear();const before=JSON.stringify(q.rows),history=q.historyBackup();
+ // The first staged row must not leak when a later row conflicts with history.
+ await assert.rejects(q.import(req(f2,fresh)+'\n'+[f1[0],'0000000000003333','0003'].join('\t')));
+ assert.equal(JSON.stringify(q.rows),before);assert.equal(q.historyBackup(),history);assert.equal(q.busy,false);
+});
 test('no save without explicit active identity; skipped not exported',async()=>{const q=new ManualSession(store());await q.import(REQUEST);await assert.rejects(q.confirm(1,'0',true));const r=q.begin();await assert.rejects(q.confirm(r.id+1,'0',true));q.pause();q.skip();assert.equal(q.walletResults().split('\n').length,2);await assert.rejects(q.import(REQUEST));});
 test('fresh reference after clear, no relabel, same-card replay',async()=>{const s=store(),q=new ManualSession(s);await q.import(req(f1));await q.confirm(q.begin().id,'0',true);await assert.rejects(q.import(req(f1,fresh)));q.clear();assert.equal((await q.import(req(f1,fresh))).added,1);await q.confirm(q.begin().id,'1234.56',true);assert.deepEqual(q.history.map(h=>h.walletRef),[f1[0],fresh]);q.clear();assert.equal((await q.import(req(f1))).historical,1);await assert.rejects(q.import(req(f2,fresh)));assert.equal((await q.import(f1[1]+'/'+f1[2])).historical,1);});
 test('storage race and failure do not silently accept',async()=>{const s=store(),a=new ManualSession(s),b=new ManualSession(s);await a.import(req(f1));await b.import(req(f2));await a.confirm(a.begin().id,'0',true);await assert.rejects(b.confirm(b.begin().id,'0',true));assert(b.issue);assert.equal(new ManualSession(s).history.length,1);const t=store(),q=new ManualSession(t);await q.import(req(f1));t.setItem=()=>{throw Error()};await assert.rejects(q.confirm(q.begin().id,'0',true));assert.equal(q.history.length,0);assert(q.issue);});
