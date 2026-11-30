@@ -2,11 +2,12 @@ import {test,expect,chromium} from '@playwright/test';
 import {readFile,cp,mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+test.use({actionTimeout:10000});
 const checker='https://www.walmart.ca/en/account/giftcards/balance';
 const rejection='The gift card number and PIN entered do not match. Please try again.';
 // Invented identities only. All merchant requests are intercepted before loading.
 const fixture=`<!doctype html><form id="check-gift-card-balance-form"><input name="gc-number"><input name="securitycode"><button type="submit">Check Balance</button></form><script>
-window.submissions=0;window.kind='positive';window.respond=()=>{if(kind==='timeout')return;if(kind==='rejected'){const a=document.createElement('p');a.role='alert';a.textContent=${JSON.stringify(rejection)};document.querySelector('form').append(a);return;}const d=document.createElement('div');d.role='dialog';d.innerHTML=kind==='blocked'?'<h2>Verify you are human</h2>':'<h2>Gift card balance</h2><p class="cardnumber">Ending in '+document.querySelector('[name="gc-number"]').value.replace(/\\D/g,'').slice(-4)+'</p><p class="balance">Balance: $'+(kind==='zero'?'0.00':'12.34')+'</p><button>Check another card balance</button>';if(d.querySelector('button'))d.querySelector('button').onclick=()=>d.remove();document.body.append(d);};document.querySelector('form').onsubmit=e=>{e.preventDefault();submissions++;respond();};</script>`;
+window.submissions=0;window.kind='positive';window.respond=()=>{if(kind==='timeout')return;if(kind==='rejected'){const a=document.createElement('p');a.role='alert';a.textContent=${JSON.stringify(rejection)};document.querySelector('form').append(a);return;}const d=document.createElement('div');d.role='dialog';d.innerHTML=kind==='blocked'?'<h2>Verify you are human</h2>':'<h2>Gift card balance</h2><p class="cardnumber">Ending in '+document.querySelector('[name="gc-number"]').value.replace(/\\D/g,'').slice(-4)+'</p><p class="balance">Balance: $'+(kind==='zero'?'0.00':'12.34')+'</p><button>Check another card balance</button>';if(d.querySelector('button'))d.querySelector('button').onclick=()=>d.remove();document.body.append(d);};document.querySelector('form').onsubmit=e=>{e.preventDefault();submissions++;respond();};document.querySelector('form').oninput=()=>document.querySelectorAll('form [role=alert]:not([hidden])').forEach(e=>e.remove());</script>`;
 const packet=['WMGC-REQUEST\t1','ref\tcardNumber\tpin',...['1111','2222','3333'].map((tail,i)=>`${String(i+1).repeat(8)}-${String(i+1).repeat(4)}-4${String(i+1).repeat(3)}-8${String(i+1).repeat(3)}-${String(i+1).repeat(12)}\t000000000000${tail}\t000${i+1}`)].join('\n');
 
 test('accepted baseline reproduces inline rejection as waiting',async({page})=>{
@@ -20,7 +21,7 @@ test('accepted baseline reproduces inline rejection as waiting',async({page})=>{
  expect(await page.evaluate(()=>submissions)).toBe(0);
 });
 
-for(const distribution of ['extension','bookmarklet'])for(const scenario of ['rejection recovery','persistence failure'])test(`${distribution}: ${scenario}`,async({},info)=>{
+for(const distribution of ['extension','bookmarklet'])for(const scenario of ['rejection recovery','persistence failure','manual fallback','unavailable fill'])test(`${distribution}: ${scenario}`,async({},info)=>{
  let context;let ui,page;
  if(distribution==='extension'){
   const ext=info.outputPath('extension');await mkdir(ext,{recursive:true});await cp(path.resolve('companion/gc-wallet-companion'),ext,{recursive:true});
@@ -34,6 +35,18 @@ for(const distribution of ['extension','bookmarklet'])for(const scenario of ['re
   else{await page.evaluate(()=>{const original=Element.prototype.attachShadow;Element.prototype.attachShadow=function(o){return original.call(this,{...o,mode:'open'})};});await page.addScriptTag({content:await readFile('companion/release-assets/companion/bookmarklet.js','utf8')});ui=page.locator('#wmgc-helper-v01');}
   await ui.locator('#queueTab').click();await ui.locator('#input').fill(packet);await ui.locator('#import').click();await expect(ui.locator('#status')).toContainText('3 added');
   const supportReport=async()=>{if(!await ui.locator('#queuePanel').isVisible())await ui.locator('#queueTab').click();await ui.locator('#supportTools').evaluate(e=>e.open=true);const pending=page.waitForEvent('download');await ui.locator('#downloadSupport').click();return JSON.parse(await readFile(await (await pending).path(),'utf8'));};
+  if(scenario==='manual fallback'||scenario==='unavailable fill'){
+   if(scenario==='manual fallback'){
+    await page.evaluate(()=>kind='timeout');await ui.locator('#autoProceed').focus();await ui.locator('#autoProceed').press('ArrowDown');await ui.locator('#autoProceed').press('Enter');await ui.locator('#start').click();await expect.poll(()=>page.evaluate(()=>submissions)).toBe(1);
+   }else{
+    await page.locator('[name=securitycode]').evaluate(e=>e.readOnly=true);await ui.locator('#queueTab').click();await ui.getByRole('button',{name:'Select card ending 2222',exact:true}).click();await expect(ui.locator('#status')).toContainText('Form unavailable');expect(await page.evaluate(()=>submissions)).toBe(0);await expect(ui.locator('#selectedSummary')).toContainText('2222');
+   }
+   if(!await ui.locator('#queuePanel').isVisible())await ui.locator('#queueTab').click();await ui.locator('#manualFallback summary').click();await ui.locator('#amount').fill('8.90');await ui.locator('#confirmed').check();await expect(ui.locator('#save')).toBeEnabled();await ui.locator('#save').click();await expect(ui.locator('#progress')).toContainText('1/3 completed');await expect(ui.locator('#history')).toContainText('8.90');
+   if(scenario==='manual fallback'){
+    await page.evaluate(()=>{kind='positive';respond();});await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('previous submission');await expect(ui.locator('#progress')).toContainText('1/3 completed');expect(await page.evaluate(()=>submissions)).toBe(1);
+   }else{await expect(ui.locator('#rows .queue-row').nth(1)).toContainText('verified');}
+   expect(unexpected).toEqual([]);return;
+  }
   if(scenario==='persistence failure'){
    await ui.locator('#status').evaluate(e=>{e.ownerDocument.defaultView.Storage.prototype.setItem=function(){throw Error('Synthetic persistence failure');};});
    await ui.locator('#autoProceed').focus();await ui.locator('#autoProceed').press('ArrowDown');await ui.locator('#autoProceed').press('Enter');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('Result was not saved');await expect(ui.locator('#progress')).toContainText('0/3 completed');await expect(ui.locator('#wallet')).toBeDisabled();await expect(ui.locator('#history')).toBeEmpty();expect(await page.evaluate(()=>submissions)).toBe(1);expect(unexpected).toEqual([]);const report=await supportReport();expect(report.events).toEqual(expect.arrayContaining([expect.objectContaining({code:'persistence',outcome:'failed',reason:'storage-write'}),expect.objectContaining({code:'batch',outcome:'started'}),expect.objectContaining({code:'response',outcome:'observed'})]));expect(JSON.stringify(report)).not.toContain('Synthetic persistence failure');return;
@@ -43,10 +56,11 @@ for(const distribution of ['extension','bookmarklet'])for(const scenario of ['re
   // A single-card observation never fills the next card automatically.
   await expect(ui.locator('#status')).toContainText('Explicitly select');await expect(page.locator('[name=securitycode]')).toHaveValue('0002');await ui.locator('#queueTab').click();await ui.getByRole('button',{name:'Select card ending 3333',exact:true}).click();await expect(ui.locator('#status')).toContainText('Card filled');await page.evaluate(()=>kind='rejected');await ui.locator('#checkCard').click();await expect(ui.locator('#status')).toContainText('do not match');
   expect(await page.evaluate(()=>submissions)).toBe(2);await expect(ui.locator('#selectedSummary')).toContainText('3333');await expect(ui.locator('#history')).toContainText('12.34');await ui.locator('#queueTab').click();await ui.locator('#skip').click();await expect(ui.locator('#rows')).toContainText('skipped');
-  // Stale rejection remains untouched and prevents a new automatic submission.
-  await ui.locator('#autoProceed').focus();await ui.locator('#autoProceed').press('ArrowDown');await ui.locator('#autoProceed').press('Enter');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('Inspect Walmart');expect(await page.evaluate(()=>submissions)).toBe(2);
-  await ui.locator('#abort').click();await page.locator('form [role=alert]').evaluate(e=>e.remove());await page.evaluate(()=>kind='rejected');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('do not match');expect(await page.evaluate(()=>submissions)).toBe(3);await expect(ui.locator('#selectedSummary')).toContainText('1111');
-  await ui.locator('#resultsTab').click();await ui.locator('#wallet').click();expect((await ui.locator('#output').inputValue()).split('\n')).toHaveLength(3);await ui.locator('#queueTab').click();await ui.locator('#skip').click();expect(await page.evaluate(()=>submissions)).toBe(3);await expect(ui.locator('#progress')).toContainText('2 skipped');expect(unexpected).toEqual([]);const report=await supportReport();expect(report.failures).toEqual(expect.arrayContaining([expect.objectContaining({code:'response',outcome:'rejected',reason:'merchant-rejection'})]));expect(report.events.some(e=>e.code==='persistence'&&e.outcome==='ok')).toBe(true);
+  // Ordinary form input clears its inline rejection. The next explicit attempt
+  // may reject with identical text; that is a new submitted response.
+  await ui.locator('#autoProceed').focus();await ui.locator('#autoProceed').press('ArrowDown');await ui.locator('#autoProceed').press('Enter');await ui.locator('#start').click();await expect(ui.locator('#status')).toContainText('do not match');expect(await page.evaluate(()=>submissions)).toBe(3);await expect(ui.locator('#selectedSummary')).toContainText('1111');
+  await page.evaluate(()=>kind='zero');await ui.locator('#start').click();await expect(ui.locator('#progress')).toContainText('2/3 completed');expect(await page.evaluate(()=>submissions)).toBe(4);
+  if(!await ui.locator('#resultsPanel').isVisible())await ui.locator('#resultsTab').click();await ui.locator('#wallet').click();expect((await ui.locator('#output').inputValue()).split('\n')).toHaveLength(4);await expect(ui.locator('#progress')).toContainText('1 skipped');expect(unexpected).toEqual([]);const report=await supportReport();expect(report.failures).toEqual(expect.arrayContaining([expect.objectContaining({code:'response',outcome:'rejected',reason:'merchant-rejection'})]));expect(report.events.some(e=>e.code==='persistence'&&e.outcome==='ok')).toBe(true);
  }finally{await context.close();}
 });
 
@@ -56,7 +70,7 @@ test('shared generated assist: conservative responses and cancellation fence',as
  await page.addScriptTag({content:'(function(location){'+await readFile('companion/gc-wallet-companion/merchant-assist.js','utf8')+'})({href:'+JSON.stringify(checker)+'})'});
  let id=0;const token=()=>`${String(++id).padStart(8,'0')}-1111-4111-8111-111111111111`;let current;
  const send=m=>page.evaluate(m=>send(m),m);const fill=async()=>{current=token();return send({type:'assist-fill',number:'0000000000001111',pin:'0001',token:current});};const read=()=>send({type:'assist-read',token:current});const submit=()=>send({type:'assist-submit',token:current});
- for(const kind of ['positive','zero','rejected']){await page.evaluate(k=>kind=k,kind);expect((await fill()).ok).toBe(true);expect((await submit()).ok).toBe(true);const r=await read();expect(r.state).toBe(kind==='rejected'?'rejected':'observed');if(kind!=='rejected')expect(r.balance).toBe(kind==='zero'?'0.00':'12.34');await send({type:'assist-reset',token:current});await page.locator('[role=dialog],form [role=alert]').evaluateAll(es=>es.forEach(e=>e.remove()));}
+ for(const kind of ['positive','zero','rejected']){await page.evaluate(k=>kind=k,kind);expect((await fill()).ok).toBe(true);expect((await submit()).ok).toBe(true);const r=await read();expect(r.state).toBe(kind==='rejected'?'rejected':'observed');if(kind!=='rejected'){expect(r.balance).toBe(kind==='zero'?'0.00':'12.34');expect((await send({type:'assist-finish',token:current})).ok).toBe(true);}else await send({type:'assist-reset',token:current});}
  // Hidden and unrelated external alerts cannot classify a rejection.
  await page.evaluate(text=>{document.body.insertAdjacentHTML('beforeend','<p role="alert">'+text+'</p>');document.querySelector('form').insertAdjacentHTML('beforeend','<p role="alert" hidden>'+text+'</p>');kind='timeout';},rejection);
  expect((await fill()).ok).toBe(true);expect((await submit()).ok).toBe(true);expect((await read()).state).toBe('waiting');

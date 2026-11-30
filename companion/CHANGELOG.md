@@ -1,3 +1,14 @@
+# 1.0.13 Dev — F1 standalone recovery
+
+- Ordinary form input clearing an inline rejection permits a new explicitly
+  submitted rejection with identical text. Hidden and retained response signals,
+  attribution and uncertain-submission fences remain enforced.
+- Opening Manual fallback pauses capture and batch progression on the selected
+  card. Deliberate confirmation uses the existing persistence acknowledgement.
+- Shared extension/bookmarklet fixtures cover ordinary rejection recovery,
+  unavailable fill, explicit fallback and late responses; native acceptance remains
+  required before F2. No automatic retry or merchant response dismissal added.
+
 # 1.0.12 Dev — H1.1 diagnostic completeness
 
 Support reports cover existing checking, queue/batch, lifecycle, launcher and

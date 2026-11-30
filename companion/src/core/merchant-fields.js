@@ -14,7 +14,7 @@ export function createMerchantFields(doc, win) {
   function messageVisible(e){if(!visible(e))return false;for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(s.opacity==='0'||s.visibility==='collapse'||n.getAttribute('aria-hidden')==='true')return false;}return true;}
   function messageText(e){return normalized([...e.childNodes].map(n=>n.nodeType===3?n.textContent:n.nodeType===1&&messageVisible(n)?messageText(n):'').join(' '));}
   // Hidden prior content is evidence of possible reuse, never a rejection itself.
-  const responseSnapshot=(visibleOnly=false)=>[...doc.querySelectorAll('[role="dialog"]'),...messages()].filter(e=>!visibleOnly||messageVisible(e)).map(e=>normalized(e.textContent)).filter(Boolean);
+  const responseSnapshot=(visibility='all')=>[...doc.querySelectorAll('[role="dialog"]'),...messages()].filter(e=>visibility==='all'||messageVisible(e)===(visibility==='visible')).map(e=>normalized(e.textContent)).filter(Boolean);
   const rejected=e=>/^(?:the )?gift card number and pin (?:you )?entered (?:do not|don't) match[.!]?(?: Please try again\.)?$/i.test(messageText(e));
   const responsePresent=()=>dialogs().length>0||messages().some(e=>messageVisible(e)&&messageText(e));
   const native=(e,v)=>{Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new win.Event('input',{bubbles:true}));};
