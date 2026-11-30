@@ -4,34 +4,41 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## H1.1 — One-shot diagnostic completeness hotfix
+## F1 — Standalone check recovery
 
-**NEW SESSION · D-Deploy · imp/go · AUTHORIZED**, received 2026-11-30 16:17 UTC
-from Master Architecture. Expected/actual clean main baseline:
-`e63bf1c0623b4534e68c48eb45b39fad5e8abb0c`. PR #268's final technical closure,
-release evidence and explicit writer return actually read. Sole writer: session
-`e6a84272-e860-40b6-b388-111a9a403752` in the existing Codespace. Session inventory
-and remote main checked: F1 has not started; F1 remains held. No competing writer.
+**NEW CHAT · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
+17:07 UTC from Master via H1.1 D-Deploy. Expected/actual clean synchronized main:
+`e1ba19ea0a26f822b868bf1676f1dcc4ff9be242`. PR #269 final disposition and writer
+return actually read; it supersedes the historical H1.1 reservation below.
+Sole writer: chat `feeaf925-0349-4c74-87f8-ae3faf1f7f3c`, host session
+`e6a84272-e860-40b6-b388-111a9a403752`; parent remains read-only. Inventory checked:
+no competing writer. Receipt/ownership message dispatched to parent; actual receipt
+remains separate.
 
 | Assignment | Route / scope | Writer / state / next action |
 | --- | --- | --- |
-| H1.1 | Master → D-Deploy → Master; complete meaningful bounded diagnostic evidence and exact fixed failure reasons | Session above; AUTHORIZED; focused implementation/tests, independent exact-candidate read-only review, required CI, protected expected-head merge, existing Wallet/Dev publication, hosted verification, cleanup and explicit writer handback |
+| F1 | Master → D-Companion → Master; justified standalone rejection, selected skip, pause/cancel, deliberate resume, unavailable fill and manual fallback recovery | Chat above; AUTHORIZED; focused implementation/verification, one independent exact-candidate read-only review, required CI, protected expected-head merge, Wallet/Dev publication, hosted verification, cleanup and explicit writer return |
 
-Configuration: model GPT-6; actual variant/thinking unknown; workspace-write,
-Auto-Review. Git metadata/network require authorized sandbox escalation. Full H1.1
-cycle and read-only independent review explicitly authorized; no dependencies.
-Required failure acceptance: primitive/nested allowlists and private canaries;
-exact source reasons without inferred causes; meaningful action/guard/transition/
-completion/failure/recovery evidence; at most 256 events and 64 KiB serialized UTF-8;
-bounded repetition/failure summaries and overflow; offline export, clipboard
-fallback and absent runtimes; diagnostics failure preserves product behavior.
-Export runs no checks, tests, sync or requests. Preserve H1 and C1–C4 safeguards.
-F1–F3, functional corrections, integration expansion, Worker/schema/infrastructure,
-Stable, new permissions and live merchant/private/Google testing remain deferred.
-Stop at independent H1.1 closure. Technical closure, Master assessment and native
-acceptance remain separate. Receipt of this assignment is confirmed here; actual
-Master receipt of the eventual return is separate. H1 is technically closed with
-writer returned in PR #268 (main baseline above, Dev 1.0.11).
+Configuration: existing Codespace; model GPT-6, actual variant/thinking unknown
+(medium requested); workspace-write / Auto-Review; Git/network/local browser
+escalation authorized. No implementation delegation, new dependencies or writer.
+Acceptance: positive/zero, ordinary valid-rejected-valid controls, exact selected
+skip, pre/post-submit cancellation, explicit fallback, stale responses and failed
+saves, shared extension/bookmarklet parity. No test-only DOM removal for recovery.
+Preserve ownership, attribution, persistence, foreground/pacing/challenge fences;
+no automatic retries. F2/F3/C5, transfer redesign/integration, diagnostic hotfix,
+Stable, infrastructure and live private/merchant/Google testing excluded. Stop at
+F1 closure; native acceptance required before F2. Full routine delivery/release
+authorized without another permission request.
+
+## H1.1 — technically closed; writer returned
+
+PR #269 released main `e1ba19ea0a26f822b868bf1676f1dcc4ff9be242`, Dev 1.0.12.
+Final technical disposition and explicit writer return actually read in comment
+7285252354. Exact-candidate independent review, required PR/main CI, Pages and
+hosted verification passed. Reuse that evidence; native acceptance remains separate.
+H1 is technically closed in PR #268, Dev 1.0.11. Historical assignments and full
+release evidence belong in their PRs; F1 above supersedes their reservations.
 Compact execution timestamps use `YYYY-MM-DD HH:mm UTC`.
 
 ## C4 — technically closed; writer returned

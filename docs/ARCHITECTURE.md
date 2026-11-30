@@ -695,6 +695,12 @@ late response cannot be reliably assigned. Rejection stops scheduled progression
 and invalidates callbacks, retaining the selected pending row and prior results.
 Skip uses the selected row identity; remaining checks require explicit Start.
 Manual inspection/refill remains deliberate and subject to the same safeguards.
+F1 allows an inline rejection cleared by ordinary form input to be classified
+again after a new explicit submission. Hidden pre-fill signals and all signals
+remaining after fill retain the stale-response fence; the helper never removes
+merchant responses. Opening Manual fallback explicitly stops capture and batch
+progression while retaining the selected row. A submitted uncertain attempt
+remains document-fenced even after a manually confirmed observation.
 No rejection writes/exports a monetary observation, proves zero/exhaustion or
 deletes a row. Positive/zero matching and persistence acknowledgement stay intact.
 

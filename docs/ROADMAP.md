@@ -12,11 +12,27 @@ C3 is technically closed and functionally Master-accepted through C4's assignmen
 (PR #266, main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9).
 Historical release evidence remains in its original PRs.
 
-## H1.1 — One-shot diagnostic completeness (AUTHORIZED)
+## F1 — Standalone check recovery (AUTHORIZED)
+
+Master's 2026-11-30 17:04 UTC assignment authorizes standalone recovery only from
+`e1ba19ea0a26f822b868bf1676f1dcc4ff9be242` (H1.1 PR #269, Dev 1.0.12).
+Preserve accepted checking and correct demonstrated rejection, selected skip,
+pause/cancel, deliberate resume, unavailable fill and explicit manual fallback
+defects through existing owners. Ordinary controls and inert synthetic fixtures
+must cover positive/zero, valid–rejected–valid, cancellation before/after submission,
+stale responses and failed saves with distribution parity. No automatic retry,
+test-only response removal, transfer redesign/integration expansion, diagnostic
+hotfix, dependencies/infrastructure, Stable or live private/merchant/Google testing.
+One writer/branch/PR, focused checks, one independent exact-candidate read-only
+review, required CI, protected expected-head merge, existing Wallet/Dev publication,
+hosted verification and writer return are authorized. Stop at F1 closure; native
+acceptance is mandatory before F2. F2/F3/C5 remain excluded.
+
+## H1.1 — One-shot diagnostic completeness (technically closed)
 
 Master's 2026-11-30 16:17 UTC assignment authorizes a focused independent hotfix
 from H1's released main `e63bf1c0623b4534e68c48eb45b39fad5e8abb0c` (PR #268).
-F1 has not started and remains held. Extend existing H1 owners with meaningful
+That historical assignment held F1 until the separate authorization above. Extend existing H1 owners with meaningful
 action/guard/transition/completion/failure/recovery evidence and exact established
 fixed reasons. Keep 256 memory-only events and a strict 64 KiB UTF-8 report ceiling,
 bounded failure/repetition summaries, chronological first-failure retention and

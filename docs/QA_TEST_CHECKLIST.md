@@ -6,6 +6,18 @@ already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harn
 
 ## Automated cycle
 
+F1 failure acceptance: shared extension/bookmarklet inert fixtures use ordinary
+form input and result-dialog controls for valid–rejected–valid and repeated
+identical rejection recovery, never test-only DOM removal. Retain exact selected
+Skip, pre/post-submission Cancel, Pause/deliberate resume, hidden/stale response,
+failed save, positive and zero coverage. Unavailable fill retains the selected
+row for explicit manual fallback; opening fallback stops capture/progression.
+Manual save must acknowledge persistence, and a late submitted response cannot
+overwrite it or authorize another capture. Native form clearing, rejection and
+interruption acceptance remains mandatory before F2. Required CI owns unaffected
+coverage; exact-candidate read-only review and synchronized Wallet/Dev publication,
+hosted verification and explicit writer return close only technical delivery.
+
 H1.1 adds exact fixed source reasons (missing form/field, field unavailable,
 existing dialog, unresolved submission, credential mismatch, denial, messaging,
 persistence and workflow decisions), existing meaningful-event boundaries, repeated

@@ -24,13 +24,16 @@
    if(m.type==='assist-reset'){if(typeof m.token==='string'){cancelled.add(m.token);setTimeout(()=>cancelled.delete(m.token),120000);}if(active?.token===m.token)reset();reply({ok:true});return false;}
    if(!safeContext()){reset();reply({ok:false,state:'unavailable',reason:document.hidden?'hidden':'context-denied'});return false;}
    if(m.type==='assist-fill'){
-     reset();expiredToken=null;const {number,pin,token}=m;const priorResponses=adapter.responseSnapshot();
+     reset();expiredToken=null;const {number,pin,token}=m;const hiddenResponses=adapter.responseSnapshot('hidden');
      // A cancelled/expired submitted attempt may still finish. Only a fresh
      // document can safely authorize another capture when its outcome is unknown.
      if(unsettled){reply({ok:false,state:'uncertain',reason:'unresolved-submission'});return false;}
      if(typeof token!=='string'||cancelled.has(token)||!/^[0-9a-f-]{36}$/.test(token)){reply({ok:false,state:'unavailable',reason:cancelled.has(token)?'cancelled-attempt':'invalid-token'});return false;}
      if(typeof number!=='string'||typeof pin!=='string'){reply({ok:false,state:'unavailable',reason:'invalid-input'});return false;}
      if(!adapter.fill(number,pin)){reply({ok:false,state:'unavailable',reason:adapter.fillReason()});return false;}
+     // Ordinary input may clear a visible inline rejection. Retain hidden prior
+     // signals and anything still present after filling; never dismiss merchant UI.
+     const priorResponses=[...hiddenResponses,...adapter.responseSnapshot()];
      active={number,pin,token,priorResponses,submitted:false,until:Date.now()+120000};expiry=setTimeout(reset,120000);reply({ok:true});return false;
    }
    if(m.type==='assist-read'&&expiredToken===m.token){reply({ok:false,state:'timeout',reason:'response-timeout'});return false;}
@@ -63,7 +66,7 @@
    if(active.observed){reply({ok:false,state:'awaiting-save',reason:'awaiting-save'});return false;}
    if(!active.submitted){if(adapter.responsePresent()){reset();reply({ok:false,state:'ambiguous',reason:'existing-response'});}else reply({ok:false,state:'waiting'});return false;}
    let result=adapter.read(active.number,active.pin);
-   if(['observed','rejected'].includes(result.state)&&adapter.responseSnapshot(true).some(text=>active.priorResponses.includes(text)))result={state:'ambiguous',reason:'existing-response'};
+   if(['observed','rejected'].includes(result.state)&&adapter.responseSnapshot('visible').some(text=>active.priorResponses.includes(text)))result={state:'ambiguous',reason:'existing-response'};
    if(result.state==='observed'){unsettled=false;clearTimeout(expiry);expiry=null;active.until=Date.now()+30000;active.observed=result;active.dialog=adapter.resultDialog();}
    else if(result.state==='rejected'){unsettled=false;reset();}
    else if(result.state!=='waiting')reset();

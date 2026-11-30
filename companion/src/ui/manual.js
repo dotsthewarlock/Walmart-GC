@@ -142,6 +142,11 @@ async function copyField(event,id,label){if(!event.isTrusted||q.stopped||q.busy|
 $('copyNumber').onclick=e=>copyField(e,'number','Card number');$('copyPin').onclick=e=>copyField(e,'pin','PIN');
 $('confirmed').onchange=render;$('save').onclick=async()=>{if(batch.running)return;try{const p=q.confirm(q.active,$('amount').value,$('confirmed').checked);render();await p;wipe();say('Observation saved. Select next card when ready.');}catch(e){say(e.message);}finally{render();}};
 $('pause').onclick=()=>{if(q.busy)return;note('pause','ok');endAssist();conceal();say('Paused on the selected card. Refill deliberately when ready; pending cards and results retained.');render();};
+$('manualFallback').querySelector('summary').onclick=e=>{
+ if(!e.isTrusted||!assisted||$('manualFallback').open)return;
+ if(q.busy){e.preventDefault();return;}
+ endAssist();say('Manual fallback selected. Capture and batch paused; confirm only the balance you actually observed. Interrupted submissions still require checker reload before assisted capture.');render();
+};
 $('abort').textContent='Cancel check';
 $('abort').onclick=()=>{try{q.cancel();wipe();say('Check cancelled. Pending cards and saved results retained. An interrupted submission requires checker reload before assisted capture.');}catch(e){say(e.message);}render();};
 $('endBatch').onclick=()=>{if(q.busy)return;q.cancel();wipe();batch.setTarget(0);$('autoProceed').value='0';say('Batch ended. Pending cards and results retained.');render();};

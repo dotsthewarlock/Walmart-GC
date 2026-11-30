@@ -150,6 +150,9 @@ pauses capture; reopening never fills, receives, checks or resumes a batch.
 Navigation disposes credentials. Ordinary cancellation is recoverable; destructive
 queue clear/reset and security disposal are confirmed. Security stop pauses capture
 and conceals immediately; navigation disposes credentials.
+F1 opening Manual fallback pauses capture and batch progression on the selected
+card, making manual confirmation deliberate without clearing queue or results.
+Refill/resume remains explicit and cannot clear a submitted uncertainty fence.
 
 C1 keeps the Companion toolbar popup compact at a preferred 344px, fitting its
 containing viewport without a viewport-unit sizing feedback loop. Retain the
