@@ -6,6 +6,8 @@ import {verificationCards} from '../../lib/inventoryRecovery.js';
 import {parseVerifiedBalance} from '../../lib/balanceReview.js';
 import {sendCompanion} from '../../lib/companionTransport.js';
 import {openVerificationSession, assertVerificationSession} from './verificationCommands.js';
+import {walletDiagnostics} from '../../lib/supportDiagnostics.js';
+import {observeSupportActions} from '../../../companion/src/core/support-diagnostics.js';
 
 const emptyManual=()=>({position:0,saved:0,amount:'',completed:[]});
 const emptyFeedback=()=>({selectionError:'',inputError:'',saveError:'',copyMessage:'',batchError:'',batchMessage:''});
@@ -49,7 +51,7 @@ export function createVerificationWorkflow(preferences){
    if(transfer)void (options.sendCompanion??sendCompanion)({type:'wallet-transfer-cancel',version:1,sessionId:transfer.sessionId}).catch(()=>{});
   }
   wallet=nextWallet;
-  if(scope!==nextScope||changedCredentials){scope=nextScope;reset();}
+  if(scope!==nextScope||changedCredentials){scope=nextScope;walletDiagnostics.clear();reset();}
   restore();
  }
  function token(){return {epoch,selection:state.selection?.id,context:wallet&&inventoryContext(wallet),options:{...options},snapshot:state};}
@@ -77,6 +79,7 @@ export function createVerificationWorkflow(preferences){
   catch(error){
    // Read the saved context too: an away/back switch can precede notification.
    if(isCurrent()&&!(error instanceof SupersededVerification)){
+    walletDiagnostics.record(channel==='selection'?'select':channel==='manual'?'save':'transfer','failed');
     let superseded=false;
     try{await guard();}catch(validation){superseded=validation instanceof SupersededVerification;}
     // A failed read is an owned failure, not proof of a context change.
@@ -151,7 +154,7 @@ export function createVerificationWorkflow(preferences){
   skip(){if(!state.busy&&!state.contextual)advance();},
   saveObservation(value,fromInput=false){
    if(state.busy||!state.selection?.queue[state.manual.position])return;
-   let verifiedBalance;try{verifiedBalance=parseVerifiedBalance(value);}catch(error){feedback({[fromInput?'inputError':'saveError']:error.message});return;}
+   let verifiedBalance;try{verifiedBalance=parseVerifiedBalance(value);}catch(error){walletDiagnostics.record('save','rejected');feedback({[fromInput?'inputError':'saveError']:error.message});return;}
    const selection=state.selection,card=selection.queue[state.manual.position].snapshot;
    const observationKey=JSON.stringify([selection.id,selection.context,card.cardNumber,selection.versions[card.cardNumber],value]);
    if(pendingObservation?.key!==observationKey)pendingObservation={key:observationKey,checkedAt:new Date().toISOString()};
@@ -245,5 +248,5 @@ export function createVerificationWorkflow(preferences){
    feedback({copyMessage:'',batchMessage:`Applied ${accepted.length} locally (${fresh.counts.changed} balances changed, ${fresh.counts.unchanged} unchanged). Verification dates were recorded. ${fresh.outstanding-accepted.length} requests remain outstanding. Sheet synchronization is pending confirmation.`});
   });},
  };
- return api;
+ return observeSupportActions(api,walletDiagnostics,{select:'select',skip:'skip',saveObservation:'save',copy:'copy',copyRequest:'copy',sendRequest:'transfer',receiveResults:'transfer',cancelTransfer:'cancel',importResults:'preview',applyResults:'apply'});
 }

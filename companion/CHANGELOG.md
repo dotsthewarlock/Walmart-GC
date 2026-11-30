@@ -1,3 +1,12 @@
+# 1.0.11 Dev — H1 sanitized support evidence
+
+Queue → Support diagnostics and popup Diagnostics copy/download bounded local
+action/outcome/timing reports. Reports omit credentials, last4, balances, exact
+counts, identifiers, raw errors and storage. Clipboard failure downloads JSON;
+export runs no tests or network activity. Each runtime is independent and reports
+other components unavailable. Reload clears evidence; deliberately forward only
+the sanitized support report. Existing acceptance reports remain separate.
+
 # 1.0.10 Dev
 
 - Bind direct results to the received request refs; safely merge compatible queued

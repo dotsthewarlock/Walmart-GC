@@ -20,13 +20,14 @@ manifest=json.loads(manifest_path.read_text());manifest['version']=version
 manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
 for name in ('manual.html','popup.html','checker-launcher.js','protocol.js','manual-acceptance.js'):
  p=ext/name;p.write_text(p.read_text().replace('__COMPANION_VERSION__',version))
+p=ext/'support-diagnostics.js';p.write_text(p.read_text().replace('__GC_SUPPORT_RELEASE__',json.dumps(version)))
 for name in ('wire.js','protocol.js','queue.js','lab.js','style.css'):
  shutil.copy2(ext/name,site/name)
 shutil.copy2(ext/'lab.html',site/'launcher.html')
 shutil.copy2(src/'site/fixture.html',site/'fixture.html')
 # Bundle the same checked-in modules; no eval, remote execution, or dependencies in the extension.
 def flatten(p):
- s=p.read_text().replace('__COMPANION_VERSION__',version);s=re.sub(r"\bimport\s*\{[^}]+\}\s*from\s*[^;]+;",'',s);s=re.sub(r'export\s*\{[^}]+\};','',s);return s.replace('export ','')
+ s=p.read_text().replace('__COMPANION_VERSION__',version).replace('__GC_SUPPORT_RELEASE__',json.dumps(version));s=re.sub(r"\bimport\s*\{[^}]+\}\s*from\s*[^;]+;",'',s);s=re.sub(r'export\s*\{[^}]+\};','',s);return s.replace('export ','')
 (ext/'merchant-assist.js').write_text(flatten(src/'core'/'merchant-fields.js')+'\n'+(src/'extension'/'merchant-assist-entry.js').read_text())
 files=[src/'core'/n for n in ('wire.js','protocol.js','queue.js')]+[src/'bookmarklet/transport.js',src/'ui/lab.js']
 # Avoid overlapping bindings: wire.js owns HEAD; protocol imports/re-exports it.
@@ -58,7 +59,7 @@ functional_html=(ext/'companion.html').read_text().replace('<body>','<body data-
 (site/'companion-bookmarklet.html').write_text(functional_html)
 
 # The manual candidate uses identical modules in extension and standalone hosted page.
-for name in ('manual-session.js','manual-acceptance.js','manual.js','manual.html','batch-policy.js'):
+for name in ('manual-session.js','manual-acceptance.js','manual.js','manual.html','batch-policy.js','support-diagnostics.js'):
  shutil.copy2(ext/name,site/name)
 # Local candidate launcher only; final isolated hosting origin needs approval.
 (site/'manual-launcher.txt').write_text("javascript:(()=>{window.open('http://localhost:8765/manual.html','_blank','noopener,noreferrer')})()\n")
@@ -111,7 +112,7 @@ companionMove.addEventListener('pointermove',e=>{if(!companionDrag||e.pointerId!
 companionMove.addEventListener('pointerup',e=>{if(companionDrag?.id===e.pointerId)companionDrag=null;});companionMove.addEventListener('pointercancel',()=>{companionDrag=null;});companionMove.addEventListener('click',e=>{if(!e.isTrusted||companionMoved)return;const r=companionHost.getBoundingClientRect();companionPlace(r.left<innerWidth/2?innerWidth-r.width-12:12,r.top);});
 let companionHandler;const companionBridge={runtime:{id:'bookmarklet',onMessage:{addListener(fn){companionHandler=fn;}},sendMessage(message){if(message.type==='clipboard-copy')return navigator.clipboard?.writeText(message.text).then(()=>({ok:true}),()=>({ok:false}))??Promise.resolve({ok:false});return new Promise(resolve=>{if(!companionHandler){resolve({ok:false});return;}try{companionHandler(message,{id:'bookmarklet'},resolve);}catch{resolve({ok:false});}});}}};const chrome=companionBridge;
 """.replace('CSS_TEXT',json.dumps(css)).replace('UI_MARKUP',json.dumps(markup)).replace('BRAND_MARKUP',json.dumps(icon.read_text())).replace('VERSION_LABEL',json.dumps('GC Wallet · '+version+' · ',ensure_ascii=False))
-shared=[src/'core'/n for n in ('wire.js','protocol.js','session.js','manual-session.js','manual-acceptance.js','batch-policy.js','merchant-fields.js')]
+shared=[src/'core'/n for n in ('wire.js','protocol.js','session.js','manual-session.js','manual-acceptance.js','batch-policy.js','merchant-fields.js','support-diagnostics.js')]
 bookmarklet=prelude+'\n'+'\n'.join(flatten(p) for p in shared)+'\n'+assist+'\n'+manual+"\ncompanionHost.dataset.gcReady='true';if(launchToken)companionHost.dataset.gcReadyToken=launchToken;\n})();\n"
 (assets/'bookmarklet.js').write_text(bookmarklet)
 (assets/'bookmarklet-launcher.txt').write_text("javascript:(()=>{if(location.origin!=='https://www.walmart.ca'||location.pathname.replace(/\\/$/,'')!=='/en/account/giftcards/balance')return alert('Open the Walmart Canada balance page first.');const s=document.createElement('script');s.src='https://walmart-gc.dotsthewarlock.com/companion/bookmarklet.js?v='+Date.now();s.onerror=()=>alert('Hosted helper unavailable. Use the existing standalone bookmarklet.');document.head.append(s)})()\n")

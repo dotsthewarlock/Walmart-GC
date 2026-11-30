@@ -12,7 +12,24 @@ C3 is technically closed and functionally Master-accepted through C4's assignmen
 (PR #266, main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9).
 Historical release evidence remains in its original PRs.
 
-## C4 — Wallet–Companion Integration (AUTHORIZED)
+## H1 — Lean sanitized support diagnostics (AUTHORIZED)
+
+Fresh D-Deploy sole-writer assignment starts at C4's released main
+`a21088745e3c99baf3f4d7bcae34be1485b3efe7` (PR #267, Dev 1.0.10).
+C4 is technically closed with writer returned; reported C5 native failures motivate
+H1 evidence collection, not functional acceptance or further integration work.
+Ship one small Wallet/Dev release with offline local sanitized copy/download,
+40 memory-only fixed-code events per runtime, strict primitive/nested allowlists,
+explicit partial/unavailable components and existing synthetic summaries only.
+Independent local Companion exports are the lean fallback; no new transport is
+required. Focused canary/failure/no-network tests, independent exact-candidate
+review, required CI, protected expected-head merge, existing Wallet/Dev publication,
+hosted verification and explicit clean-main writer handback are authorized.
+F1–F3, integration expansion, merchant detection/functional/workflow corrections,
+new dependencies, Worker/schema/infrastructure, live private tests and Stable
+remain excluded. Native acceptance remains separate. Stop at H1 closure.
+
+## C4 — Wallet–Companion Integration (technically closed)
 
 From that exact clean baseline, reproduce disabled Send before changing behavior.
 Correct demonstrated availability, exact request/result ownership, mixed queue and

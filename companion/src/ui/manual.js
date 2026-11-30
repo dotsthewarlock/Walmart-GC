@@ -2,15 +2,27 @@ import {ForegroundBatch,batchDelay} from './batch-policy.js';
 import {runManualAcceptance} from './manual-acceptance.js';
 import {ManualSession,MANUAL_KEY,reviewProgress} from './manual-session.js';
 import {formatWireResults,parseWireRequest,validRef} from './wire.js';
+import {createSupportDiagnostics,observeSupportActions,copySupportReport} from './support-diagnostics.js';
 const uiRoot=document,companionRuntime=globalThis.chrome?.runtime,bookmarkletMode=false;
 const $=id=>uiRoot.getElementById(id);let panel='',minimized=false;
 const store={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),lock:fn=>{if(!navigator.locks)throw Error('Storage lock unavailable');return navigator.locks.request(MANUAL_KEY,fn);}};
-const q=new ManualSession(store);
+const support=createSupportDiagnostics(bookmarkletMode?'bookmarklet':location.protocol==='chrome-extension:'?'extension':'standalone');
+const q=observeSupportActions(new ManualSession(store),support,{import:'import',begin:'select',confirm:'save',skip:'skip',pause:'pause',cancel:'cancel',reset:'resume',stop:'cancel'});
+async function supportMessage(message){
+ const code=({'assist-fill':'fill','assist-submit':'submit','wallet-transfer-take':'transfer','wallet-transfer-return':'transfer','wallet-transfer-cancel':'cancel','open-checker':'launcher'})[message.type];
+ if(code)support.record(code,'started');
+ try{const reply=await companionRuntime.sendMessage(message);
+  if(code)support.record(code,reply?.ok?'ok':'unavailable');
+  // Observe only terminal classifications from existing reads, never add polling.
+  if(message.type==='assist-read'&&['timeout','rejected','observed','blocked','uncertain','unavailable'].includes(reply?.state))support.record('response',reply.state);
+  return reply;
+ }catch(error){if(code)support.record(code,'failed');throw error;}
+}
 let walletTransfer=null,walletAction=null;
 const directWallet=location.protocol==='chrome-extension:'&&window.parent!==window&&!!companionRuntime?.id;
 async function walletMessage(message){
  let timer;
- try{return await Promise.race([companionRuntime.sendMessage(message),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Transfer interrupted. End it in Wallet and use saved requests or TSV fallback.')),5000);})]);}
+ try{return await Promise.race([supportMessage(message),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Transfer interrupted. End it in Wallet and use saved requests or TSV fallback.')),5000);})]);}
  finally{clearTimeout(timer);}
 }
 function releaseWallet(transfer=walletTransfer){
@@ -53,6 +65,7 @@ $('returnWallet').onclick=async e=>{
  finally{if(walletAction===action)walletAction=null;render();}
 };
 const assisted=bookmarkletMode||(location.protocol==='chrome-extension:'&&window.parent!==window&&!!companionRuntime?.id);let assistToken=null,assistTimer=null,assistBusy=false,checkReady=false,inFlight=false;
+if(assisted)$('queuePanel').append($('supportTools'));
 const batch=new ForegroundBatch();let autoTimer=null;
 let lastPanelState=null;
 function notifyPanel(){if(!assisted||window.parent===window)return;const open=!!panel&&!minimized;if(open===lastPanelState)return;lastPanelState=open;window.parent.postMessage({type:"gc-overlay-panel",open},"https://www.walmart.ca");}
@@ -61,8 +74,8 @@ function confirmAction(title,message){const d=$('confirmDialog'),previous=uiRoot
 const say=s=>{$('status').textContent=s;$('status').title=s;};
 function endAssist(stopBatch=true){if(stopBatch)stopAuto();clearTimeout(assistTimer);assistTimer=null;const token=assistToken;assistToken=null;assistBusy=false;checkReady=false;inFlight=false;if(assisted&&token)companionRuntime.sendMessage({type:'assist-reset',token}).catch(()=>{});}
 async function fillMerchant(){if(!assisted||assistBusy||q.issue||q.stopped||q.active===null)return;const active=q.active,r=q.rows.find(x=>x.id===active);if(!r)return;endAssist(false);assistBusy=true;const token=crypto.randomUUID();assistToken=token;render();
- try{const response=await companionRuntime.sendMessage({type:'assist-fill',number:r.cardNumber,pin:r.pin,token});if(assistToken!==token||q.active!==active||q.stopped)return;if(!response?.ok){endAssist();say(response?.state==='uncertain'?'A previous submission may still respond. Keep this queue for manual review, or reload the checker and explicitly reimport before assisted checking.':'Form unavailable. Close Walmart dialogs, then retry Fill.');return;}checkReady=true;say(batch.running?'Card filled. Preparing check.':'Card filled. Check balance when ready.');const until=Date.now()+150000;
- const poll=async()=>{if(assistToken!==token||q.active!==active||q.stopped)return;if(document.hidden||Date.now()>until){endAssist();say('Capture stopped. Verify manually or refill.');render();return;}let reply;try{reply=await companionRuntime.sendMessage({type:'assist-read',token});}catch{reply={state:'unavailable'};}if(assistToken!==token||q.active!==active||q.stopped)return;
+ try{const response=await supportMessage({type:'assist-fill',number:r.cardNumber,pin:r.pin,token});if(assistToken!==token||q.active!==active||q.stopped)return;if(!response?.ok){endAssist();say(response?.state==='uncertain'?'A previous submission may still respond. Keep this queue for manual review, or reload the checker and explicitly reimport before assisted checking.':'Form unavailable. Close Walmart dialogs, then retry Fill.');return;}checkReady=true;say(batch.running?'Card filled. Preparing check.':'Card filled. Check balance when ready.');const until=Date.now()+150000;
+ const poll=async()=>{if(assistToken!==token||q.active!==active||q.stopped)return;if(document.hidden||Date.now()>until){endAssist();say('Capture stopped. Verify manually or refill.');render();return;}let reply;try{reply=await supportMessage({type:'assist-read',token});}catch{reply={state:'unavailable'};}if(assistToken!==token||q.active!==active||q.stopped)return;
  if(reply?.state==='timeout'){endAssist();say('No matching response within 30 seconds. Inspect Walmart; no automatic retry. Keep this queue for manual review, or reload and explicitly reimport before assisted checking.');render();return;}
  if(reply?.state==='rejected'){endAssist();say('Walmart reports the gift card number and PIN do not match. Selected card retained; no balance saved. Inspect or open Queue to skip this card, then explicitly start the remaining batch.');render();return;}
  if(reply?.state==='observed'&&typeof reply.balance==='string'&&/^\d+\.\d{2}$/.test(reply.balance)){
@@ -71,7 +84,7 @@ async function fillMerchant(){if(!assisted||assistBusy||q.issue||q.stopped||q.ac
      clearFields();
      if(!q.rows.some(r=>r.state==='pending')){const completedBatch=batch.running;if(completedBatch)stopAuto();endAssist();say('Review complete. Results ready to copy.');show('results',true);if(completedBatch)await copyBatchResults();return;}
      say('Balance saved. Preparing next card.');render();
-     const ready=await companionRuntime.sendMessage({type:'assist-finish',token});
+     const ready=await supportMessage({type:'assist-finish',token});
      if(assistToken!==token||q.stopped)return;
      endAssist(false);
      if(!ready?.ok){stopAuto();say('Balance saved. Close the Walmart dialog, then select next card.');return;}
@@ -86,7 +99,7 @@ async function fillMerchant(){if(!assisted||assistBusy||q.issue||q.stopped||q.ac
  }catch{if(assistToken===token){endAssist();say('Form unavailable. Use manual review.');}}finally{if(assistToken===token)assistBusy=false;render();}}
 document.addEventListener('gc-review-concealed',()=>{if(assistToken){endAssist();if(!q.busy){q.pause();clearFields();}say('Capture paused. Select next card when ready.');render();}});
 $('checkCard').hidden=!assisted;
-async function submitCard(automatic=false){if(!checkReady||!assistToken||assistBusy||q.stopped||document.hidden||(automatic&&!batch.canSubmit(true)))return;if(batch.running&&!batch.submitted()){endAssist();render();return;}clearTimeout(autoTimer);autoTimer=null;const token=assistToken;checkReady=false;inFlight=true;render();try{const r=await companionRuntime.sendMessage({type:'assist-submit',token});if(assistToken!==token)return;if(!r?.ok){endAssist();say('Check unavailable. Inspect Walmart before refilling.');}else say('Checking balance. Waiting up to 30 seconds.');}catch{if(assistToken===token){endAssist();say('Check status unknown. Inspect Walmart; no automatic retry.');}}finally{render();}}
+async function submitCard(automatic=false){if(!checkReady||!assistToken||assistBusy||q.stopped||document.hidden||(automatic&&!batch.canSubmit(true)))return;if(batch.running&&!batch.submitted()){endAssist();render();return;}clearTimeout(autoTimer);autoTimer=null;const token=assistToken;checkReady=false;inFlight=true;render();try{const r=await supportMessage({type:'assist-submit',token});if(assistToken!==token)return;if(!r?.ok){endAssist();say('Check unavailable. Inspect Walmart before refilling.');}else say('Checking balance. Waiting up to 30 seconds.');}catch{if(assistToken===token){endAssist();say('Check status unknown. Inspect Walmart; no automatic retry.');}}finally{render();}}
 $('checkCard').onclick=e=>{if(e.isTrusted&&!batch.running)submitCard();};
 $('autoProceed').onchange=e=>{if(!e.isTrusted)return;batch.setTarget(Number(e.target.value));if(!batch.enabled){endAssist();if(!q.busy)q.pause();clearFields();say('Auto proceed disabled. Select next card when ready.');}render();};
 $('autoOption').hidden=!assisted;if(assisted){$('queuePanel').append($('current'),$('denied'));$('current').prepend($('fillCard'));uiRoot.querySelector('.dockControls').prepend($('checkCard'));}
@@ -124,7 +137,7 @@ async function copyBatchResults(){if(!$('autoCopy').checked||!q.history.some(r=>
 async function copyField(event,id,label){if(!event.isTrusted||q.stopped||q.busy||q.active===null)return;const input=$(id),value=input.value,active=q.active;if(!value)return;try{await writeClipboard(id,value);if(q.active===active&&!q.stopped)say(label+' copied. Paste on Walmart; clear clipboard history after use.');}catch{if(q.active!==active||q.stopped)return;input.type='text';input.focus();input.select();$('reveal').textContent='Hide credentials';say('Clipboard unavailable. Press Ctrl+C to copy selected '+label.toLowerCase()+'.');}}
 $('copyNumber').onclick=e=>copyField(e,'number','Card number');$('copyPin').onclick=e=>copyField(e,'pin','PIN');
 $('confirmed').onchange=render;$('save').onclick=async()=>{if(batch.running)return;try{const p=q.confirm(q.active,$('amount').value,$('confirmed').checked);render();await p;wipe();say('Observation saved. Select next card when ready.');}catch(e){say(e.message);}finally{render();}};
-$('pause').onclick=()=>{if(q.busy)return;endAssist();conceal();say('Paused on the selected card. Refill deliberately when ready; pending cards and results retained.');render();};
+$('pause').onclick=()=>{if(q.busy)return;support.record('pause','ok');endAssist();conceal();say('Paused on the selected card. Refill deliberately when ready; pending cards and results retained.');render();};
 $('abort').textContent='Cancel check';
 $('abort').onclick=()=>{try{q.cancel();wipe();say('Check cancelled. Pending cards and saved results retained. An interrupted submission requires checker reload before assisted capture.');}catch(e){say(e.message);}render();};
 $('endBatch').onclick=()=>{if(q.busy)return;q.cancel();wipe();batch.setTarget(0);$('autoProceed').value='0';say('Batch ended. Pending cards and results retained.');render();};
@@ -142,11 +155,14 @@ $('restoreLegacy').onclick=async()=>{if(!await confirmAction('Restore previous h
 $('exportHistory').onclick=()=>{if(!q.raw)return;const url=URL.createObjectURL(new Blob([q.historyBackup()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='private-companion-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 if(q.issue)say('History unavailable; existing data untouched.');render();if(!q.issue&&!assisted)show('queue',true);
 
-let diagnostic=null;$('self').onclick=async()=>{if(q.busy||q.active!==null)return;const key=MANUAL_KEY+':test:'+crypto.randomUUID();$('self').disabled=true;$('report').disabled=true;try{diagnostic=await runManualAcceptance({getItem:()=>localStorage.getItem(key),setItem:(_,v)=>localStorage.setItem(key,v),lock:fn=>navigator.locks.request(key,fn)});$('testStatus').textContent=(diagnostic.complete?'PASS':'FAIL')+' · '+diagnostic.checks.length+' checks';$('report').disabled=false;}catch{$('testStatus').textContent='FAIL · test setup';}finally{try{localStorage.removeItem(key);}catch{}$('self').disabled=false;}};
+let diagnostic=null,syntheticSummary='not-run';$('self').onclick=async()=>{if(q.busy||q.active!==null)return;let key;$('self').disabled=true;$('report').disabled=true;try{key=MANUAL_KEY+':test:'+crypto.randomUUID();diagnostic=await runManualAcceptance({getItem:()=>localStorage.getItem(key),setItem:(_,v)=>localStorage.setItem(key,v),lock:fn=>navigator.locks.request(key,fn)});syntheticSummary=diagnostic.complete?'passed':'failed';$('testStatus').textContent=(diagnostic.complete?'PASS':'FAIL')+' · '+diagnostic.checks.length+' checks';$('report').disabled=false;}catch{syntheticSummary='failed';$('testStatus').textContent='FAIL · test setup';}finally{try{if(key)localStorage.removeItem(key);}catch{}$('self').disabled=false;}};
+function downloadSupport(text){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gc-companion-support.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+async function exportSupport(copy){try{const report=support.report({online:navigator.onLine!==false,available:true,busy:!!q.busy,stopped:!!q.stopped,selected:q.active!==null,transfer:!!walletTransfer},syntheticSummary);const result=copy?await copySupportReport(report,text=>navigator.clipboard.writeText(text),downloadSupport):(downloadSupport(JSON.stringify(report,null,2)),'downloaded');$('supportStatus').textContent=result==='copied'?'Sanitized report copied.':result==='downloaded'?(copy?'Clipboard unavailable. Sanitized report downloaded.':'Sanitized report downloaded.'):'Export unavailable. Try Download support JSON.';}catch{$('supportStatus').textContent='Export unavailable. Try Download support JSON.';}}
+$('copySupport').onclick=()=>exportSupport(true);$('downloadSupport').onclick=()=>exportSupport(false);
 $('report').onclick=()=>{if(!diagnostic)return;const url=URL.createObjectURL(new Blob([JSON.stringify(diagnostic,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='gc-companion-v100-acceptance.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Navigating away discards the ephemeral queue, including back/forward-cache restoration.
 window.addEventListener('pagehide',()=>{releaseWallet();q.stop();wipe();$('input').value='';$('output').value='';});
 window.addEventListener('pageshow',()=>{if(q.stopped){say('Session ended. Reopen and import a fresh request.');render();}});
 
 // Extension review window reuses the existing checker tab; hosted candidate retains its ordinary link.
-if(location.protocol==='chrome-extension:'&&globalThis.chrome?.runtime?.id){uiRoot.querySelector('.merchantLink').addEventListener('click',async e=>{e.preventDefault();try{const r=await companionRuntime.sendMessage({type:'open-checker'});if(!r?.ok)throw Error();}catch{say('Open the official checker from the extension popup.');}});}
+if(location.protocol==='chrome-extension:'&&globalThis.chrome?.runtime?.id){uiRoot.querySelector('.merchantLink').addEventListener('click',async e=>{e.preventDefault();try{const r=await supportMessage({type:'open-checker'});if(!r?.ok)throw Error();}catch{say('Open the official checker from the extension popup.');}});}
