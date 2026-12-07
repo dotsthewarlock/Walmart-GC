@@ -4,7 +4,9 @@
 // @version      0.1.0
 // @description  User-initiated gift card cleanup in the checkout wallet.
 // @match        https://www.walmart.ca/checkout/*
-// @grant        none
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // @noframes
 // @run-at       document-idle
 // ==/UserScript==
@@ -17,7 +19,13 @@
   const actionable = e => visible(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true';
   const delay = ms => new Promise(r => setTimeout(r, ms));
   const label = e => e.getAttribute('aria-label');
+  const payment = () => {
+    const fields = [...document.querySelectorAll('input#cc-number[autocomplete="cc-number"]')].filter(visible);
+    const back = [...document.querySelectorAll('button[aria-label="Back to wallet"]')].filter(visible);
+    return fields.length === 1 && back.length === 1 ? fields[0] : null;
+  };
   const wallet = () => {
+    if (payment() || new URLSearchParams(location.search).get('wv') === 'single_add_payment_form') return null;
     const close = [...document.querySelectorAll(CLOSE)].filter(visible);
     if (close.length !== 1) return null;
     for (let p = close[0].parentElement; p && p !== document.body; p = p.parentElement) {
@@ -97,11 +105,11 @@
   $('filter').onchange = () => { zero = $('filter').checked; status = ''; render(); };
   $('stop').onclick = () => { stop = true; status = 'Stopping after current action…'; render(); };
   $('run').onclick = async () => {
-    if (busy) return;
+    if (busy || pasting || unsaved().length) return;
     const root = wallet(), batch = scan(root, zero).map(label), mode = zero;
     if (!batch.length) return;
     if (batch.length > 5 && !window.confirm('Remove ' + batch.length + ' gift cards' + (mode ? ' with $0 balances' : ', including cards that may have funds') + '?')) return;
-    busy = true; stop = false; let done = 0;
+    busy = true; stop = false; log('remove_start'); let done = 0;
     try {
       for (const id of batch) {
         if (stop) break;
@@ -133,17 +141,113 @@
         });
         done++; await delay(250);
       }
-      status = 'Removed ' + done + '/' + batch.length + ' cards.' + (stop ? ' Stopped.' : '');
+      log('remove_done'); status = 'Removed ' + done + '/' + batch.length + ' cards.' + (stop ? ' Stopped.' : '');
       if (!stop) { clearTimeout(timer); timer = setTimeout(() => { if (!busy) { status = ''; expanded = false; render(); } }, 2200); }
-    } catch (e) { status = 'Removed ' + done + '. ' + e.message; expanded = true; }
+    } catch (e) { log('remove_failed'); status = 'Removed ' + done + '. ' + e.message; expanded = true; }
     finally { busy = false; render(); }
   };
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed']);
+  const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { return fallback; } };
+  const put = (key,value) => { try { GM_setValue(key,value); } catch {} };
+  let mode = get('dialogMode','prompt');
+  if (!['stay','prompt','leave'].includes(mode)) mode='prompt';
+  let clear = get('clearClipboard',true) !== false;
+  function safeEvents() {
+    const now=Date.now(), previous=get('events',[]);
+    return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time})).slice(-500);
+  }
+  function log(event) {
+    if (allowed.has(event)) put('events',[...safeEvents(),{event,time:Date.now()}].slice(-500));
+  }
+  function parsePair(text) {
+    if (typeof text!=='string' || text.length>160) return null;
+    const m=text.trim().match(/^(?:(?:gift\s*card|card\s*(?:number)?|gc)\s*[:=]\s*)?((?:\d[ -]?){15}\d)\s*(?:[/,;\t\n]|\s+|(?:pin\s*[:=]))\s*(?:pin\s*[:=]\s*)?(\d{4})$/i);
+    return m ? {card:m[1].replace(/[ -]/g,''),pin:m[2]} : null;
+  }
+  const pasteHost=document.createElement('div');
+  pasteHost.style.cssText='position:fixed;z-index:10000;display:none';
+  const ps=pasteHost.attachShadow({mode:'closed'});
+  const pasteButton=document.createElement('button');
+  pasteButton.type='button'; pasteButton.textContent='Paste GC';
+  pasteButton.setAttribute('aria-label','Paste gift card and PIN');
+  pasteButton.style.cssText='font:600 13px system-ui;border:0;border-radius:24px;background:#d7e3ff;color:#173c75;padding:0 12px;height:40px;cursor:pointer';
+  ps.append(pasteButton);
+  let pasting=false, epoch=0;
+  let seenDialogs=new WeakSet();
+  function unsaved() {
+    return dialogs().filter(d=>[...d.querySelectorAll('h2')].some(h=>h.textContent.trim()==='Unsaved changes') && d.textContent.includes('Are you sure you want to leave?'));
+  }
+  function dialogTick() {
+    const ds=unsaved();
+    if (!ds.length) {seenDialogs=new WeakSet();return;}
+    if (ds.length!==1) return;
+    const d=ds[0]; if(seenDialogs.has(d)) return;
+    seenDialogs.add(d); stop=true; epoch++; log('dialog_seen');
+    if(mode==='prompt') return;
+    const aid=mode==='stay'?'B:FDB619F3D9':'B:A57259D2A0', text=mode==='stay'?'Go back':'Leave';
+    const buttons=[...d.querySelectorAll('button')].filter(e=>actionable(e)&&e.getAttribute('data-dca-aid')===aid&&e.textContent.trim()===text);
+    if(buttons.length===1){log(mode==='stay'?'dialog_stay':'dialog_leave');buttons[0].click();}
+  }
+  function layoutPaste() {
+    const field=payment(), l=document.querySelector('label[for="cc-number"]');
+    pasteHost.style.display='none';
+    if(!field||!l||!visible(l)||dialogs().some(d=>!d.contains(field))) return;
+    const a=l.getBoundingClientRect(), f=field.getBoundingClientRect();
+    const required=[...document.querySelectorAll('span')].filter(e=>visible(e)&&e.textContent.trim()==='* Required field').map(e=>e.getBoundingClientRect()).filter(x=>x.bottom<=a.top+4&&a.top-x.top<65&&Math.abs(x.left-a.left)<20).sort((x,y)=>y.top-x.top)[0];
+    if(!required) return;
+    const free=f.right-Math.max(a.right,required.right);
+    if(free<48||f.top-required.top<28) return;
+    const width=free>=106?100:44;
+    pasteButton.textContent=width===100?'Paste GC':'GC';
+    pasteButton.style.width=width+'px';
+    pasteButton.style.height=Math.min(40,f.top-required.top-3)+'px';
+    pasteHost.style.left=(f.right-width)+'px';pasteHost.style.top=(required.top+Math.max(0,(f.top-required.top-40)/2))+'px';
+    pasteHost.style.display='block';pasteButton.disabled=pasting||busy;
+  }
+  function fill(e,value) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);
+    e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  pasteButton.onclick=async()=>{
+    if(pasting||busy||!payment())return;
+    pasting=true;const token=++epoch;log('paste_start');layoutPaste();
+    try{
+      const raw=await navigator.clipboard.readText(), pair=parsePair(raw);
+      if(!pair){log('paste_invalid');window.alert('Unrecognized gift card clipboard format.');return;}
+      const field=payment();if(!field||token!==epoch||field.value.trim())throw Error();
+      fill(field,pair.card);
+      const pin=await waitFor(()=>{
+        if(token!==epoch||payment()!==field||field.value.replace(/\D/g,'')!==pair.card||unsaved().length)throw Error();
+        const candidates=[...document.querySelectorAll('[data-automation-id="cvv"] input[name="cvv"][maxlength="4"]')].filter(e=>actionable(e)&&[...e.labels||[]].some(l=>/^PIN \(4 digits\)\s*\*?$/.test(l.textContent.trim())));
+        return candidates.length===1?candidates[0]:null;
+      });
+      if(pin.value||token!==epoch)throw Error();
+      fill(pin,pair.pin);log('paste_filled');
+      // Clipboard clearing intentionally unavailable until a positive native add
+      // acknowledgement is verified. No credentials retained after filling.
+    }catch{log('paste_failed');window.alert('Gift card fill incomplete. Inspect the form.');}
+    finally{pasting=false;layoutPaste();}
+  };
+  GM_registerMenuCommand('Unsaved changes preferences',()=>{
+    const v=window.prompt('Unsaved changes: stay, prompt, or leave',mode);
+    if(!['stay','prompt','leave'].includes(v))return;
+    if(v==='leave'&&!window.confirm('Automatically discard unsaved payment changes?'))return;
+    mode=v;put('dialogMode',mode);
+  });
+  GM_registerMenuCommand('Toggle clear clipboard preference (not active)',()=>{clear=!clear;put('clearClipboard',clear);window.alert('Conditional clearing '+(clear?'enabled in preferences (awaiting verified success marker)':'disabled'));});
+  GM_registerMenuCommand('Export sanitized diagnostics',()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(safeEvents(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='checkout-assist-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  GM_registerMenuCommand('Clear diagnostics',()=>put('events',[]));
+  document.body.append(pasteHost);
   document.body.append(host);
   let pending = false;
   const observer = new MutationObserver(() => {
-    if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); }
+    if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; dialogTick(); render(); layoutPaste(); }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style']});
-  window.addEventListener('pagehide', () => { stop = true; observer.disconnect(); clearTimeout(timer); host.remove(); }, {once:true});
-  render();
+  window.addEventListener('pagehide', () => { stop = true; observer.disconnect(); clearTimeout(timer); host.remove(); pasteHost.remove(); epoch++; }, {once:true});
+  window.addEventListener('resize',layoutPaste);
+  window.addEventListener('scroll',layoutPaste,true);
+  dialogTick(); render(); layoutPaste();
 })();
