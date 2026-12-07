@@ -27,7 +27,7 @@ eq(permitValid(permit,'synthetic',field,99,null,false),false);
 eq(permitValid(null,'synthetic',field,200,null,false),false);
 const handler=source.slice(source.indexOf('  pasteButton.onclick='),source.indexOf('  // Delivery tip'));
 eq(handler.indexOf('const initialCapacity=capacityFor')<handler.indexOf('await acquireGiftCard()'),true);
-eq(handler.indexOf('armCapacity(current)')<handler.indexOf('add.click()'),true);
+eq(handler.indexOf('armCapacity(current)')<handler.indexOf('helperClick(add)'),true);
 eq(handler.indexOf('const finalCapacity=capacityFor')<handler.indexOf('save.click()'),true);
 eq(source.includes("GM_registerMenuCommand('Add / Paste and Save GC',()=>{void pasteButton.onclick();})"),true);
 eq(source.includes('aria-expanded="false"'),true);eq(source.includes("e.key==='Escape'"),true);eq(source.includes("launcherHost.remove()"),true);

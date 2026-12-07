@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.13
+// @version      0.1.14
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -133,7 +133,6 @@
   $('stop').onclick = () => { stop = true; status = 'Stopping after current action…'; render(); };
   $('run').onclick = async () => {
     if (disposed || busy || pasting || tipping || unsaved().length) return;
-    helperAt=performance.now();
     let root = wallet(); const batch = scan(root, zero).map(label), mode = zero;
     if (!batch.length) return;
     if (batch.length > 5 && !window.confirm('Remove ' + batch.length + ' gift cards' + (mode ? ' with $0 balances' : ', including cards that may have funds') + '?')) return;
@@ -152,7 +151,7 @@
         if ([...prior].some(d => !d.contains(b))) abort('PREEXISTING_DIALOG');
         if ([...document.querySelectorAll(CONFIRM)].some(visible)) abort('PREEXISTING_CONFIRM');
         status = 'Removing ' + (done + 1) + '/' + batch.length; render();
-        phase='AWAIT_CONFIRM';reportCheck('WAIT_DIALOG');b.click();
+        phase='AWAIT_CONFIRM';reportCheck('WAIT_DIALOG');helperClick(b);
         const c = await waitFor(() => {
           if (disposed || stop || unsaved().length || interrupted) abort(disposed?'DISPOSED':stop?'CANCELLED':'INTERRUPTED');
           const fresh = dialogs().filter(d => !prior.has(d));
@@ -198,12 +197,17 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
-  let mode = get('dialogMode','prompt');
-  if (!['stay','prompt','leave'].includes(mode)) mode='prompt';
+  function recoveryPreference(value,legacy){
+    if(typeof value==='boolean')return value;
+    // Existing Prompt/Leave users retain native confirmation. Keep legacy
+    // preference for rollback, but never use it to authorize automatic Leave.
+    return legacy===null||legacy==='stay';
+  }
+  let autoRecover=recoveryPreference(get('autoRecoverHelper',null),get('dialogMode',null));
   let clear = get('clearClipboard',true) !== false;
   let expose=get('exposeDiagnostics',true)!==false;
   let maxActive=normalizeLimit(get('maxActiveGC',5)),capacityPermit=null,capacityState='CAPACITY_UNKNOWN';
@@ -298,7 +302,7 @@
         'review='+exact('Review order')+' delivery='+exact('Delivery from store')+' tipHeading='+exact('Driver tip (optional):'),
         'wallet='+Boolean(w)+' eligible='+scan(w,zero).length+' eligibleAny='+scan(w,false).length+' zeroOnly='+zero+' helperVisible='+visible(host),
         'payment='+Boolean(p)+' container='+Boolean(paymentContainer(p))+' pasteVisible='+visible(pasteHost)+' clipboardAPI='+Boolean(navigator.clipboard?.readText)+' overlay='+overlay+'/'+fallbackReason,
-        'dialogs='+ds.length+' deleteContract='+ds.filter(deleteContract).length+' unsaved='+u.length+' mode='+mode+' interrupted='+interrupted+' stop='+stop,
+        'dialogs='+ds.length+' deleteContract='+ds.filter(deleteContract).length+' unsaved='+u.length+' recovery='+autoRecover+' interrupted='+interrupted+' stop='+stop,
         'tip enabled='+autoTip+' context='+Boolean(tc)+' amountKnown='+Boolean(tc&&tipAmount(tc))+' zero='+Boolean(tc&&tipAmount(tc)==='$0.00')+' customReady='+Boolean(tc&&actionable(tc.custom))+' manual='+manualTip+' running='+tipping+' reason='+tipReason+' marker='+tipMarker+' lock='+tipLock+' cartPresent='+Boolean(new URLSearchParams(location.search).get('cartId'))+' crypto='+Boolean(crypto.subtle)+' locks='+Boolean(navigator.locks),
         'operation='+operation+' phase='+phase+' removal='+debug.done+'/'+debug.total+' check='+debug.check+' pasteActive='+pasting+' tipState='+tipState,
         'controls total/visible/actionable: '+counts.join(' ; '),
@@ -330,7 +334,7 @@
     if(!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.13 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.14 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -361,64 +365,65 @@
   let pasting=false, epoch=0, walletBefore=null, walletSeen=null, snackTimer=0;
   let unresolvedSave=false;
   const snack=document.createElement('div');snack.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;z-index:2147483645;pointer-events:none;background:#303033;color:white;padding:12px 16px;border-radius:8px;font:14px system-ui;box-shadow:0 2px 6px #0003;display:none';snack.setAttribute('role','status');
-  let seenDialogs=new WeakSet(), observedDialogs=new WeakSet();
-  let helperAt=-Infinity, navigationAt=-Infinity, interrupted=false;
+  let observedDialogs=new WeakSet();
+  let navigationAt=-Infinity, interrupted=false, nativeIntent=0;
   function unsaved() {
     return dialogs().filter(d=>[...d.querySelectorAll('h2')].some(h=>h.textContent.trim()==='Unsaved changes') && d.textContent.includes('Are you sure you want to leave?'));
   }
-  function dialogDecision(pref, helper, navigation, active) {
-    if(pref==='prompt')return 'pause';
-    if(pref==='stay')return 'stay';
-    if(pref==='leave' && navigation && !helper && !active)return 'leave';
-    return helper?'stay':'pause';
+  function stopInterrupted(){
+    interrupted=true;stop=true;epoch++;capacityPermit=null;
+  }
+  function helperClick(button){
+    // Only exact, already validated non-submission helper actions call here.
+    // Attribute only a fresh dialog created during this synchronous click.
+    if(disposed||(!busy&&!pasting)||unsaved().length||!actionable(button))throw Error('Helper context changed');
+    const prior=new Set(dialogs()),proof={operation,epoch,cart:cartContext(),intent:nativeIntent};
+    button.click();
+    const fresh=dialogs().filter(d=>!prior.has(d)),u=unsaved();
+    if(fresh.length===1&&u.length===1&&fresh[0]===u[0])dialogTick({...proof,dialog:u[0]});
+    else if(u.length)dialogTick();
   }
   function protectPointer(root) {
     root.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
-      helperAt=performance.now();navigationAt=-Infinity;log('helper_pointer');
-      e.preventDefault();e.stopPropagation();
+      log('helper_pointer');e.preventDefault();e.stopPropagation();
     });
     root.addEventListener('mousedown',e=>{if(e.button===0){e.preventDefault();e.stopPropagation();}});
-    root.addEventListener('click',e=>{helperAt=performance.now();navigationAt=-Infinity;e.stopPropagation();});
+    root.addEventListener('click',e=>e.stopPropagation());
   }
   function nativeNavigation(e){
-    if(!e.isTrusted || !e.target.closest || unsaved().length)return;
-    const target=e.target.closest('button');
-    if(target && target.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]') && visible(target)){
-      navigationAt=performance.now();helperAt=-Infinity;log('native_navigation');
+    if(!e.isTrusted||[host,pasteHost,settingsHost,launcherHost].includes(e.target))return;
+    nativeIntent++;
+    if(e.type!=='click')return;
+    const target=e.target.closest?.('button');
+    const navigation=target&&target.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]')&&visible(target);
+    const choice=unsaved().some(d=>d.contains(e.target));
+    if(navigation||choice){
+      navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');
     }
   }
+  function historyNavigation(){nativeIntent++;navigationAt=performance.now();stopInterrupted();log('DIALOG_NATIVE_PRIORITY');}
   function focusObserved(e){
     const target=e.target;
     if([host,pasteHost,settingsHost,launcherHost].includes(target))log('focus_helper');
     else if(wallet()?.contains(target)||payment()===target)log('focus_native');
   }
-  function dialogTick() {
+  function dialogTick(proof=null) {
     const ds=unsaved();
-    if (!ds.length) {seenDialogs=new WeakSet();observedDialogs=new WeakSet();return;}
-    if (ds.length!==1) {interrupted=true;stop=true;return;}
-    const d=ds[0]; if(seenDialogs.has(d)) return;
-    const now=performance.now(), helper=now-helperAt<2000, navigation=now-navigationAt<2000;
-    if(!observedDialogs.has(d)){
-      observedDialogs.add(d);interrupted=true;epoch++;log('dialog_seen');log('dialog_pause');
-    }
-    const decision=dialogDecision(mode,helper,navigation,busy||pasting);
-    if(decision==='pause')return;
-    const aid=decision==='stay'?'B:FDB619F3D9':'B:A57259D2A0', text=decision==='stay'?'Go back':'Leave';
-    const buttons=[...d.querySelectorAll('button')].filter(e=>actionable(e)&&e.getAttribute('data-dca-aid')===aid&&e.textContent.trim()===text);
-    if(buttons.length!==1)return;
-    seenDialogs.add(d);
-    if(decision==='leave')stop=true;
-    log(decision==='stay'?'dialog_stay':'dialog_leave');buttons[0].click();
+    if(!ds.length){observedDialogs=new WeakSet();return;}
+    if(ds.length!==1){if(busy||pasting||tipping)stopInterrupted();return;}
+    const d=ds[0];if(observedDialogs.has(d))return;
+    const attributable=!!proof&&proof.dialog===d&&!!proof.cart&&proof.cart===cartContext()&&proof.operation===operation&&proof.epoch===epoch&&proof.intent===nativeIntent&&(busy||pasting)&&!disposed;
+    observedDialogs.add(d);stopInterrupted();log('dialog_seen');log('dialog_pause');
+    if(!autoRecover||!attributable){log('DIALOG_NATIVE_PROMPT');return;}
+    const buttons=[...d.querySelectorAll('button')].filter(e=>actionable(e)&&e.getAttribute('data-dca-aid')==='B:FDB619F3D9'&&e.textContent.trim()==='Go back');
+    // Never click Leave. Recovery returns control to the user, not the batch.
+    if(buttons.length!==1||unsaved().length!==1||unsaved()[0]!==d||nativeIntent!==proof.intent){log('DIALOG_NATIVE_PROMPT');return;}
+    log('DIALOG_HELPER_RECOVERY');log('dialog_stay');buttons[0].click();
   }
   async function recoverBoundary(root,remaining){
     if(!interrupted&&!unsaved().length)return;
-    status='Paused; resolving interruption…';
-    await waitFor(()=>!unsaved().length,6000);
-    if(disposed||stop||wallet()!==root||!remaining.every(id=>scan(root,zero).some(e=>label(e)===id))){
-      log('dialog_uncertain');throw Error('Context changed; inspect wallet.');
-    }
-    interrupted=false;log('dialog_recovered');
+    log('dialog_uncertain');throw Error('Interrupted; inspect wallet before retrying.');
   }
   function overlayState(code){
     if(overlay!==code){overlay=code;log(code);}
@@ -646,7 +651,7 @@
         const current=addContext();
         if(current.root!==context.root||current.add!==add||dialogs().some(d=>!d.contains(add)))fail('ADD_OPEN_FAILED');
         if(!armCapacity(current))fail(capacityFor(null,current));
-        add.click();log('ADD_OPENED');
+        helperClick(add);log('ADD_OPENED');
       }
       const field=initialField||await waitFor(()=>{if(!check())fail('SAVE_CONTEXT_CHANGED');return payment();});
       if(!check()||payment()!==field||field.value.trim())fail('SAVE_FIELDS_CHANGED');
@@ -690,7 +695,7 @@
   };
   // Delivery tip: bounded one-shot, local only, never submit an order.
   let autoTip=get('autoTipZero',true)!==false, tipping=false, tipState='IDLE';
-  let tipLocal=new Set(), manualTip=false;
+  let tipLocal=new Set(), manualTip=false,tipEpoch=-1;
   function tipStatus(code){if(tipState!==code){tipState=code;log(code);}}
   function tipContext(){
     if(!/^\/(?:en\/)?checkout\//.test(location.pathname))return null;
@@ -727,13 +732,13 @@
       if(target&&(target.matches('button[data-testid^="tipping-option-"],button[aria-label^="Custom tip"],input'))){manualTip=true;tipStatus('TIP_MANUAL');}
     }
   }
-  function tipSafe(){return !disposed&&autoTip&&!manualTip&&!busy&&!pasting&&!wallet()&&!payment()&&dialogs().length===0;}
+  function tipSafe(){return !disposed&&(!tipping||tipEpoch===epoch)&&autoTip&&!manualTip&&!busy&&!pasting&&!wallet()&&!payment()&&dialogs().length===0;}
   async function tipTick(){
     if(tipping||!tipSafe()){tipEvidence(!autoTip?'DISABLED':manualTip?'MANUAL':'BLOCKED');return;}
     const initial=tipContext();
     if(!initial){tipEvidence('MISSING');return;}
     tipEvidence('READY');
-    tipping=true;
+    tipping=true;tipEpoch=epoch;
     try{
       const key=await tipKey();
       if(!key){tipEvidence('NO_CART');tipStatus('TIP_STORAGE_UNAVAILABLE');return;}
@@ -784,11 +789,11 @@
   const launcherHost=document.createElement('div');
   launcherHost.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483644;width:48px;height:48px';
   const launcherShadow=launcherHost.attachShadow({mode:'closed'});
-  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.13</span>`;
+  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.14</span>`;
   const launcher=launcherShadow.getElementById('launch'),hint=launcherShadow.getElementById('hint');
   function updateLauncher(){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.13 · '+state;
+    const summary='Checkout Assist v0.1.14 · '+state;
     if(hint.textContent!==summary)hint.textContent=summary;
     launcher.disabled=busy||pasting||tipping;
     const status=settings.getElementById('runtime'),message=summary+' · '+overlay+' · '+(lastSummary()||'No recorded operation');
@@ -810,10 +815,9 @@
   settingsHost.style.cssText='position:fixed;left:8px;bottom:64px;z-index:2147483646';
   settingsHost.hidden=true;
   const settings=settingsHost.attachShadow({mode:'closed'});
-  settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}*{box-sizing:border-box}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(320px,calc(100vw - 16px));max-height:min(70vh,calc(100vh - 80px));overflow:auto}button,select{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:20px;min-height:48px;padding:8px 12px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2458a6;outline-offset:2px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:16px 0 4px}p{font-size:12px;overflow-wrap:anywhere;margin:6px 0}fieldset{border:0;padding:0;margin:10px 0}label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none}select{max-width:120px}#close{min-width:48px}details{margin-top:12px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center}</style><section role="region" aria-label="Checkout Assist settings"><header><h2>Checkout Assist</h2><button id="close" type="button" aria-label="Close settings">×</button></header><p id="runtime"></p><h3>Checkout</h3><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><fieldset><legend>Unsaved changes</legend><button data-mode="stay">Stay</button><button data-mode="prompt">Prompt</button><button data-mode="leave">Leave</button></fieldset><p id="modeHelp"></p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></section>';
+  settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}*{box-sizing:border-box}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(320px,calc(100vw - 16px));max-height:min(70vh,calc(100vh - 80px));overflow:auto}button,select{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:20px;min-height:48px;padding:8px 12px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2458a6;outline-offset:2px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:16px 0 4px}p{font-size:12px;overflow-wrap:anywhere;margin:6px 0}fieldset{border:0;padding:0;margin:10px 0}label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none}select{max-width:120px}#close{min-width:48px}details{margin-top:12px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center}</style><section role="region" aria-label="Checkout Assist settings"><header><h2>Checkout Assist</h2><button id="close" type="button" aria-label="Close settings">×</button></header><p id="runtime"></p><h3>Checkout</h3><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></section>';
   function refreshSettings(){
-    for(const e of settings.querySelectorAll('[data-mode]'))e.setAttribute('aria-pressed',String(e.dataset.mode===mode));
-    settings.getElementById('modeHelp').textContent=mode==='leave'?'Discard only after explicit native navigation.':mode==='stay'?'Automatically return to the form.':'Use Walmart confirmation.';
+    settings.getElementById('autoRecover').checked=autoRecover;
     settings.getElementById('autoTip').checked=autoTip;settings.getElementById('expose').checked=expose;
     settings.getElementById('maxActive').value=String(maxActive);settings.getElementById('profile').value=profile;updateLauncher();
   }
@@ -825,10 +829,7 @@
   settings.getElementById('maxActive').onchange=e=>{maxActive=normalizeLimit(Number(e.target.value));put('maxActiveGC',maxActive);capacityPermit=null;layoutHelpers();publishDebug();};
   function chooseProfile(name){if(!diagnosticProfiles.has(name))return;profile=name;traceUntil=name==='Trace'?Date.now()+120000:0;put('diagnosticProfile',name);settings.getElementById('profile').value=name;scheduleSnapshot();}
   settings.getElementById('profile').onchange=e=>chooseProfile(e.target.value);
-  settings.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>{
-    if(e.dataset.mode==='leave'&&mode!=='leave'&&!window.confirm('Automatically discard unsaved changes?'))return;
-    mode=e.dataset.mode;put('dialogMode',mode);refreshSettings();
-  });
+  settings.getElementById('autoRecover').onchange=e=>{autoRecover=e.target.checked;put('autoRecoverHelper',autoRecover);scheduleSnapshot();};
   settings.getElementById('autoTip').onchange=e=>{autoTip=e.target.checked;put('autoTipZero',autoTip);if(autoTip)void tipTick();};
   settings.getElementById('expose').onchange=e=>{expose=e.target.checked;put('exposeDiagnostics',expose);publishDebug();};
   settings.getElementById('close').onclick=()=>closeSettings(true);
@@ -839,7 +840,7 @@
   GM_registerMenuCommand('Checkout Assist settings',openSettings);
   for(const name of diagnosticProfiles)GM_registerMenuCommand('Diagnostics: '+name,()=>chooseProfile(name));
   protectPointer(shadow);protectPointer(ps);
-  for(const root of [settings,launcherShadow])for(const type of ['pointerdown','mousedown','click'])root.addEventListener(type,e=>{helperAt=performance.now();navigationAt=-Infinity;e.stopPropagation();});
+  for(const root of [settings,launcherShadow])for(const type of ['pointerdown','mousedown','click'])root.addEventListener(type,e=>e.stopPropagation());
   document.addEventListener('pointerdown',settingsOutside,true);document.addEventListener('keydown',settingsEscape,true);
   for(const type of ['click','input','change'])document.addEventListener(type,capacityNative,true);
   GM_registerMenuCommand('Add / Paste and Save GC',()=>{void pasteButton.onclick();});
@@ -847,7 +848,8 @@
   GM_registerMenuCommand('Toggle automatic $0 delivery tip',()=>{autoTip=!autoTip;put('autoTipZero',autoTip);if(autoTip)void tipTick();});
   document.addEventListener('click',tipManual,true);
   document.addEventListener('input',tipManual,true);
-  document.addEventListener('click',nativeNavigation,true);
+  for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,nativeNavigation,true);
+  window.addEventListener('popstate',historyNavigation);
   document.addEventListener('focusin',focusObserved,true);
   for(const type of ['click','focusin','focusout','input','change'])document.addEventListener(type,diagnosticInteraction,true);
   window.addEventListener('error',diagnosticError);window.addEventListener('unhandledrejection',diagnosticError);
@@ -861,7 +863,7 @@
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutHelpers(); publishDebug(); void tipTick(); } }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style','aria-pressed','inert','aria-label','data-testid','data-dca-aid','data-qm-mask','type','role']});
-  window.addEventListener('pagehide', () => { record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);for(const type of ['click','focusin','focusout','input','change'])document.removeEventListener(type,diagnosticInteraction,true);window.removeEventListener('error',diagnosticError);window.removeEventListener('unhandledrejection',diagnosticError);disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);document.removeEventListener('click',nativeNavigation,true);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutHelpers); window.removeEventListener('scroll',layoutHelpers,true);document.removeEventListener('pointerdown',settingsOutside,true);document.removeEventListener('keydown',settingsEscape,true);for(const type of ['click','input','change'])document.removeEventListener(type,capacityNative,true);capacityPermit=null; host.remove(); pasteHost.remove(); settingsHost.remove();launcherHost.remove(); report.remove();clearTimeout(snackTimer);snack.remove(); epoch++; }, {once:true});
+  window.addEventListener('pagehide', () => { record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);for(const type of ['click','focusin','focusout','input','change'])document.removeEventListener(type,diagnosticInteraction,true);window.removeEventListener('error',diagnosticError);window.removeEventListener('unhandledrejection',diagnosticError);disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);for(const type of ['pointerdown','keydown','click'])document.removeEventListener(type,nativeNavigation,true);window.removeEventListener('popstate',historyNavigation);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutHelpers); window.removeEventListener('scroll',layoutHelpers,true);document.removeEventListener('pointerdown',settingsOutside,true);document.removeEventListener('keydown',settingsEscape,true);for(const type of ['click','input','change'])document.removeEventListener(type,capacityNative,true);capacityPermit=null; host.remove(); pasteHost.remove(); settingsHost.remove();launcherHost.remove(); report.remove();clearTimeout(snackTimer);snack.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutHelpers);
   window.addEventListener('scroll',layoutHelpers,true);
   record('START','NONE','BOOT');dialogTick(); render(); layoutHelpers(); publishDebug(); void tipTick(); scheduleSnapshot();

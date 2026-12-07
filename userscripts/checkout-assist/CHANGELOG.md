@@ -1,3 +1,7 @@
+# 0.1.14
+
+Restore native navigation precedence; remove automatic Leave and unconditional Stay. Synchronous operation-scoped helper attribution only, one exact Go back action, no automatic retry. Migrate existing preferences conservatively. Native acceptance pending.
+
 # 0.1.13
 
 Unified + Add GC styling and heading-band placement. Reuse one native obstacle query per combined layout pass; avoid redundant static button mutations. Preserve acquisition, capacity and native submission contracts. Synthetic placement tests; native acceptance pending.
