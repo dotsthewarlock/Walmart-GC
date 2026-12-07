@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.5
+// @version      0.1.6
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @match        https://www.walmart.ca/checkout/*
+// @match        https://www.walmart.ca/en/checkout/*
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
@@ -218,7 +219,7 @@
     if(disposed||!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.5 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history;
+    const content='CHECKOUT ASSIST v0.1.6 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -375,7 +376,7 @@
   let tipLocal=new Set(), manualTip=false;
   function tipStatus(code){if(tipState!==code){tipState=code;log(code);}}
   function tipContext(){
-    if(!location.pathname.startsWith('/checkout/'))return null;
+    if(!/^\/(?:en\/)?checkout\//.test(location.pathname))return null;
     const exact=(root,selector,text)=>[...root.querySelectorAll(selector)].filter(e=>visible(e)&&e.childElementCount===0&&e.textContent.trim()===text);
     if(exact(document,'h1,h2,h3,h4,span,div,p','Delivery from store').length!==1)return null;
     const titles=exact(document,'h1,h2,h3,h4,span,div,p,label','Driver tip (optional):');
