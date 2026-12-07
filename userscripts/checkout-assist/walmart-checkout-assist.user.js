@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.9
+// @version      0.1.10
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -195,7 +195,7 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
@@ -324,7 +324,7 @@
     if(disposed||!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.9 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.10 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -427,17 +427,50 @@
     const a=[...root.querySelectorAll('button[data-dca-aid="B:3CA9E1C2C6"][type="button"][aria-label="Add a new payment method"]')].filter(visible);
     return a.length===1&&actionable(a[0])&&a[0].textContent.trim()==='Add a new payment method'?a[0]:null;
   }
+  function giftHeadings(root){
+    if(!root)return [];
+    const semantic=[...root.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')].filter(e=>visible(e)&&e.textContent.trim()==='Gift cards');
+    if(semantic.length)return semantic;
+    return [...root.querySelectorAll('span,div')].filter(e=>e.childElementCount===0&&visible(e)&&e.textContent.trim()==='Gift cards');
+  }
+  function resolveAddContext(doc,knownWallet,path,view,cart){
+    if(!cart)return {reason:'ADD_CONTEXT_MISSING'};
+    const selector='button[data-dca-aid="B:3CA9E1C2C6"][type="button"][aria-label="Add a new payment method"]';
+    const candidates=[...doc.querySelectorAll(selector)].filter(visible);
+    if(candidates.length>1)return {reason:'ADD_CONTEXT_AMBIGUOUS'};
+    const add=addControl(doc);
+    if(!add)return {reason:'ADD_CONTEXT_MISSING'};
+    if(knownWallet&&knownWallet.contains(add)&&addControl(knownWallet)===add)return {root:knownWallet,add};
+    if(!/^\/(?:en\/)?checkout\/review-order\/?$/.test(path)||(view!==null&&view!=='main'))return {reason:'ADD_CONTEXT_MISSING'};
+    // Review page without a recognized wallet panel. Require the exact native
+    // action and a unique nearby Gift cards heading in a non-document scope.
+    const heads=giftHeadings(doc);
+    if(heads.length!==1)return {reason:heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_CONTEXT_MISSING'};
+    for(let root=add.parentElement;root&&root!==doc.body&&root!==doc.documentElement;root=root.parentElement){
+      if(root.contains(heads[0])&&addControl(root)===add)return {root,add};
+    }
+    return {reason:'ADD_CONTEXT_MISSING'};
+  }
+  function addContext(){
+    if(payment()||new URLSearchParams(location.search).get('wv')==='single_add_payment_form')return {reason:'ADD_CONTEXT_MISSING'};
+    return resolveAddContext(document,wallet(),location.pathname,new URLSearchParams(location.search).get('wv'),cartContext());
+  }
   function headingRow(root){
-    if(!root)return null;
-    const heads=[...root.querySelectorAll('div.flex.flex-row.justify-between > h3')].filter(e=>visible(e)&&e.textContent.trim()==='Gift cards');
-    if(heads.length!==1)return null;
-    const heading=heads[0],row=heading.parentElement;
-    const balances=[...row.children].filter(e=>e.matches('span[data-qm-mask="true"]')&&visible(e)&&/^\$\s*\d[\d,]*\.\d{2}$/.test(e.textContent.trim()));
-    return balances.length===1?{row,heading,balance:balances[0]}:null;
+    const heads=giftHeadings(root);
+    if(heads.length!==1)return {reason:heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_HEADING_MISSING'};
+    const heading=heads[0];
+    for(let row=heading.parentElement,depth=0;row&&depth<4;row=row.parentElement,depth++){
+      if(row!==root&&!root.contains(row))break;
+      const balances=[...row.querySelectorAll('span,[data-qm-mask="true"]')].filter(e=>e.childElementCount===0&&visible(e)&&/^\$\s*\d[\d,]*\.\d{2}$/.test(e.textContent.trim()));
+      if(balances.length>1)return {reason:'ADD_BALANCE_AMBIGUOUS'};
+      if(balances.length===1)return {row,heading,balance:balances[0]};
+      if(row===root)break;
+    }
+    return {reason:'ADD_BALANCE_MISSING'};
   }
   function headingPlacement(row,heading,balance,width,height){
     const left=Math.max(row.left,heading.right+8),right=Math.min(row.right,balance.left-8);
-    if(right-left<width||row.bottom<=row.top)return null;
+    if(right-left<width||row.bottom<=row.top||Math.min(heading.bottom,balance.bottom)<=Math.max(heading.top,balance.top))return null;
     const x=(left+right-width)/2,y=(row.top+row.bottom-height)/2;
     return {left:x,top:y,right:x+width,bottom:y+height};
   }
@@ -473,11 +506,12 @@
     return candidate.left>=4&&candidate.top>=4&&candidate.right<=vw-4&&candidate.bottom<=vh-4&&!obstacles.some(r=>rectOverlap(candidate,r));
   }
   function layoutPaste() {
-    const field=payment(),w=field?null:wallet();
+    const field=payment(),context=field?null:addContext(),w=field?null:wallet();
     if(!field&&w)observeWallet(w);
     pasteHost.style.display='none';
-    if(disposed||(!field&&!w)){overlayState('PASTE_NO_CONTEXT');return;}
-    const parent=field?paymentContainer(field):w,add=field?null:addControl(w);
+    fallbackReason='NONE';
+    if(disposed||(!field&&!context?.root)){fallbackReason=context?.reason||'PASTE_NO_CONTEXT';overlayState('PASTE_NO_CONTEXT');return;}
+    const parent=field?paymentContainer(field):context.root,add=field?null:context.add;
     if(!parent){overlayState('PASTE_NO_CONTAINER');return;}
     const anchor=field||add;
     if(!anchor||unsaved().length||dialogs().some(d=>!d.contains(anchor))){overlayState('PASTE_BLOCKED');return;}
@@ -487,17 +521,24 @@
     // Only viewport-fixed placement, no native DOM layout insertion.
     // Prefer label gap, then blank space at either side of the native control.
     const points=[];
+    let preferred=null;
     if(field){
       if(labelRect)points.push([a.right-width,a.top-height-4],[labelRect.right+8,labelRect.top]);
       points.push([a.right+8,a.top],[a.left-width-8,a.top],[a.right-width,a.bottom+8],[a.left,a.top-height-8]);
     }else{
-      const heading=headingRow(w);
-      if(!heading){fallbackReason='ADD_HEADING_MISSING';overlayState('ADD_HEADING_MISSING');return;}
-      const rect=headingPlacement(heading.row.getBoundingClientRect(),heading.heading.getBoundingClientRect(),heading.balance.getBoundingClientRect(),width,height);
-      if(rect)points.push([rect.left,rect.top]);
+      const heading=headingRow(parent);
+      if(heading.row){
+        const rect=headingPlacement(heading.row.getBoundingClientRect(),heading.heading.getBoundingClientRect(),heading.balance.getBoundingClientRect(),width,height);
+        if(rect){preferred=[rect.left,rect.top];points.push(preferred);}
+      }else fallbackReason=heading.reason;
+      if(!preferred&&fallbackReason==='NONE')fallbackReason='PASTE_NO_SAFE_SPACE';
+      points.push([a.right-width,a.top-height-8],[a.right+8,a.top],[a.left-width-8,a.top],[a.right-width,a.bottom+8],[a.left,a.bottom+8],[a.left,a.top-height-8]);
     }
-    const obstacles=[...parent.querySelectorAll('button,input,select,textarea,a,label,h1,h2,h3,h4,[role="button"],[role="link"],[role="alert"],p,span,div')].filter(e=>e!==pasteHost&&visible(e)&&(e.matches('button,input,select,textarea,a,label,h1,h2,h3,h4,[role="button"],[role="link"],[role="alert"]')||(e.childElementCount===0&&e.textContent.trim()))).map(e=>e.getBoundingClientRect());
-    const placement=points.map(([left,top])=>({left,top,right:left+width,bottom:top+height})).find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
+    const candidates=points.map(([left,top])=>({left,top,right:left+width,bottom:top+height}));
+    const interactive='button,input,select,textarea,a,label,h1,h2,h3,h4,h5,h6,[role="heading"],[role="button"],[role="link"],[role="alert"],[tabindex]';
+    const obstacles=[...document.querySelectorAll(interactive+',p,span,div')].filter(e=>e!==pasteHost&&!pasteHost.contains(e)&&(e.matches(interactive)||(e.childElementCount===0&&e.textContent.trim()))).map(e=>({e,r:e.getBoundingClientRect()})).filter(({e,r})=>candidates.some(c=>rectOverlap(c,r))&&visible(e)).map(({r})=>r);
+    for(const helper of [host,settingsHost,snack])if(visible(helper))obstacles.push(helper.getBoundingClientRect());
+    const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
     if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
     mount(pasteHost,parent);
     pasteButton.textContent=field?'Paste & Save GC':'Add GC';
@@ -505,9 +546,11 @@
     pasteButton.style.width=width+'px';pasteButton.style.height=height+'px';pasteButton.style.padding=field?'0 12px':'0 8px';
     pasteHost.style.cssText='position:fixed;z-index:10000;display:block;left:'+placement.left+'px;top:'+placement.top+'px';
     const actual=pasteHost.getBoundingClientRect();
-    if(!safeRect(actual,obstacles,innerWidth,innerHeight)){pasteHost.style.display='none';fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
+    if(!safeRect(actual,obstacles,innerWidth,innerHeight)||Math.abs(actual.left-placement.left)>2||Math.abs(actual.top-placement.top)>2){pasteHost.style.display='none';fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
     pasteButton.disabled=pasting||busy||tipping||unresolvedSave;
-    fallbackReason='NONE';overlayState(field?'PASTE_PRIMARY':'ADD_HEADING_READY');
+    const inHeading=preferred&&placement.left===preferred[0]&&placement.top===preferred[1];
+    if(field||inHeading)fallbackReason='NONE';else if(fallbackReason==='NONE')fallbackReason='PASTE_NO_SAFE_SPACE';
+    overlayState(field?'PASTE_PRIMARY':inHeading?'ADD_HEADING_READY':'ADD_FALLBACK_READY');
   }
   function fill(e,value) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);
@@ -522,12 +565,13 @@
   pasteButton.onclick=async()=>{
     if(disposed||pasting||busy||tipping||unsaved().length)return;
     if(unresolvedSave){log('SAVE_FENCED');notify('Previous save not confirmed. Inspect Walmart before reloading.');return;}
-    const initialField=payment(),initialWallet=initialField?null:wallet(),add=addControl(initialWallet);
+    const initialField=payment(),context=initialField?null:addContext(),initialWallet=initialField?null:wallet(),add=context?.add;
     if(!initialField&&!add)return;
+    if(dialogs().some(d=>!d.contains(initialField||add)))return;
     const cart=cartContext();
     if(!cart)return;
     const cached=walletBefore&&walletBefore.cart===cart&&performance.now()-walletBefore.at<30000?walletBefore.ids:null;
-    const before=initialWallet?inventoryEvidence(initialWallet):cached;
+    const before=initialField?cached:initialWallet?inventoryEvidence(initialWallet):null;
     pasting=true;pasteOutcome='paste_failed';const token=++epoch;log('paste_start');layoutPaste();
     let submitted=false;
     const check=()=>!disposed&&token===epoch&&cartContext()===cart&&!unsaved().length;
@@ -538,7 +582,8 @@
       if(!check())fail('SAVE_CONTEXT_CHANGED');
       if(before?.includes(pair.card.slice(-4))){pasteOutcome='SAVE_DUPLICATE';log(pasteOutcome);notify('Card ending already present. Inspect the wallet.');return;}
       if(!initialField){
-        if(wallet()!==initialWallet||addControl(initialWallet)!==add)fail('ADD_OPEN_FAILED');
+        const current=addContext();
+        if(current.root!==context.root||current.add!==add||dialogs().some(d=>!d.contains(add)))fail('ADD_OPEN_FAILED');
         add.click();log('ADD_OPENED');
       }
       const field=initialField||await waitFor(()=>{if(!check())fail('SAVE_CONTEXT_CHANGED');return payment();});
@@ -716,7 +761,7 @@
     scheduleSnapshot();
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutPaste(); publishDebug(); void tipTick(); } }); }
   });
-  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style','aria-pressed','inert','aria-label','data-testid']});
+  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style','aria-pressed','inert','aria-label','data-testid','data-dca-aid','data-qm-mask','type','role']});
   window.addEventListener('pagehide', () => { record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);for(const type of ['click','focusin','focusout','input','change'])document.removeEventListener(type,diagnosticInteraction,true);window.removeEventListener('error',diagnosticError);window.removeEventListener('unhandledrejection',diagnosticError);disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);document.removeEventListener('click',nativeNavigation,true);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); settingsHost.remove(); report.remove();clearTimeout(snackTimer);snack.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutPaste);
   window.addEventListener('scroll',layoutPaste,true);
