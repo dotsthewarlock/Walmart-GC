@@ -1,3 +1,7 @@
+# 0.1.12
+
+Persistent GC Wallet settings launcher with canonical local logo, consolidated nonmodal preferences and diagnostics. Selected-card capacity 1–5 (default five), guarded before acquisition, Add and Save. Stale/ambiguous count rejection; native manual controls unchanged. Native acceptance pending.
+
 # 0.1.11
 
 Recognize dynamic nested Gift cards selection counts in wallet context and Add GC placement. Reject ambiguous headings; preserve native action and acknowledgement safeguards. Synthetic DOM fixtures; native acceptance pending.
