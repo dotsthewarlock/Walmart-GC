@@ -27,20 +27,23 @@
   };
   function scan(root, zero) {
     if (!root) return [];
-    const buttons = [...root.querySelectorAll(REMOVE)].filter(actionable);
-    return buttons.filter(b => {
+    const all = [...root.querySelectorAll(REMOVE)];
+    return all.filter(b => {
       const id = label(b);
-      if (!/^Remove gift card ending in [0-9]{4}$/.test(id) || buttons.filter(x => label(x) === id).length !== 1) return false;
-      if (!zero) return true;
+      if (!actionable(b) || !/^Remove gift card ending in [0-9]{4}$/.test(id) || all.filter(x => label(x) === id).length !== 1) return false;
       const ending = id.slice(-4);
       for (let p = b.parentElement; p && p !== root; p = p.parentElement) {
         if (p.querySelectorAll(REMOVE).length !== 1) return false;
         const lines = [...p.querySelectorAll('div,span,p')].filter(e => e.childElementCount === 0 && visible(e)).map(e => e.textContent.trim());
         const ids = lines.filter(t => /^Card ending in [0-9]{4}$/.test(t));
+        const checks = [...p.querySelectorAll('input[type="checkbox"][name^="select gift card ending in "]')];
+        if (ids.some(t => t !== 'Card ending in ' + ending) || checks.some(e => e.name !== 'select gift card ending in ' + ending) || checks.length > 1) return false;
+        const identified = ids.length > 0 || checks.length === 1;
+        if (!identified) continue;
         const balances = lines.filter(t => /^Balance:/.test(t));
-        if (ids.length && (ids.length !== 1 || ids[0] !== 'Card ending in ' + ending)) return false;
+        if (!zero) return true;
         if (balances.some(t => !/^Balance:\s*\$0(?:\.00)?$/.test(t))) return false;
-        if (ids.length === 1 && lines.includes('$0 balance on this card.')) return true;
+        if (lines.includes('$0 balance on this card.')) return true;
       }
       return false;
     });
