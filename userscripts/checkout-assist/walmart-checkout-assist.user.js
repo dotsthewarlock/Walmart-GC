@@ -2,7 +2,9 @@
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
 // @version      0.1.0
-// @description  User-initiated gift card cleanup in the checkout wallet.
+// @description  User-initiated gift card cleanup and entry in the checkout wallet.
+// @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
+// @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @match        https://www.walmart.ca/checkout/*
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -62,7 +64,7 @@
     do { const result = fn(); if (result) return result; await delay(80); } while (performance.now() < end);
     throw Error('Timed out; inspect wallet before retrying.');
   }
-  let zero = true, expanded = true, busy = false, stop = false, seen = false, status = '', timer;
+  let zero = true, expanded = true, busy = false, stop = false, seen = false, status = '', timer, manualExpanded = false, disposed = false;
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;right:16px;bottom:88px;z-index:2147483646;';
   const shadow = host.attachShadow({mode:'open'});
@@ -86,9 +88,9 @@
   const $ = id => shadow.getElementById(id);
   function render() {
     const root = wallet(), count = scan(root, zero).length, all = scan(root, false).length;
-    if (!root) { host.hidden = true; if (busy) stop = true; seen = false; return; }
+    if (!root || unsaved().length) { host.hidden = true; if (busy) stop = true; seen = false; manualExpanded = false; return; }
     if (!seen && all) { expanded = count > 0; seen = true; }
-    if (!busy && !count && !status && all === 0) expanded = false;
+    if (!busy && !count && !status && !manualExpanded) expanded = false;
     host.hidden = !seen && !all && !busy;
     $('panel').hidden = !expanded;
     $('fab').hidden = expanded;
@@ -100,12 +102,12 @@
     $('stop').hidden = !busy;
     $('status').textContent = status || (count ? '' : 'No eligible gift cards.');
   }
-  $('fab').onclick = () => { expanded = true; render(); };
-  $('min').onclick = () => { expanded = false; render(); };
+  $('fab').onclick = () => { manualExpanded = true; expanded = true; render(); };
+  $('min').onclick = () => { manualExpanded = false; expanded = false; render(); };
   $('filter').onchange = () => { zero = $('filter').checked; status = ''; render(); };
   $('stop').onclick = () => { stop = true; status = 'Stopping after current action…'; render(); };
   $('run').onclick = async () => {
-    if (busy || pasting || unsaved().length) return;
+    if (disposed || busy || pasting || unsaved().length) return;
     const root = wallet(), batch = scan(root, zero).map(label), mode = zero;
     if (!batch.length) return;
     if (batch.length > 5 && !window.confirm('Remove ' + batch.length + ' gift cards' + (mode ? ' with $0 balances' : ', including cards that may have funds') + '?')) return;
@@ -118,10 +120,12 @@
         const b = scan(current, mode).find(e => label(e) === id);
         if (!b) throw Error('Card eligibility changed; stopped.');
         const prior = new Set(dialogs());
+        if ([...prior].some(d => !d.contains(b))) throw Error('Another dialog is active.');
         if ([...document.querySelectorAll(CONFIRM)].some(visible)) throw Error('A confirmation is already open.');
         status = 'Removing ' + (done + 1) + '/' + batch.length; render();
         b.click();
         const c = await waitFor(() => {
+          if (disposed || stop || unsaved().length) throw Error('Stopped before confirmation.');
           const fresh = dialogs().filter(d => !prior.has(d));
           if (fresh.length > 1) throw Error('Unexpected dialogs.');
           if (fresh.length !== 1) return null;
@@ -132,7 +136,7 @@
           if (mentioned.some(x => x !== id.slice(-4))) throw Error('Confirmation card mismatch.');
           return candidates[0];
         });
-        if (stop || !wallet()) throw Error('Stopped before confirmation; inspect open dialog.');
+        if (disposed || stop || !wallet() || !actionable(c)) throw Error('Stopped before confirmation; inspect open dialog.');
         c.click();
         await waitFor(() => {
           const w = wallet();
@@ -142,8 +146,8 @@
         done++; await delay(250);
       }
       log('remove_done'); status = 'Removed ' + done + '/' + batch.length + ' cards.' + (stop ? ' Stopped.' : '');
-      if (!stop) { clearTimeout(timer); timer = setTimeout(() => { if (!busy) { status = ''; expanded = false; render(); } }, 2200); }
-    } catch (e) { log('remove_failed'); status = 'Removed ' + done + '. ' + e.message; expanded = true; }
+      if (!stop) { clearTimeout(timer); timer = setTimeout(() => { if (!busy) { status = ''; manualExpanded = false; expanded = false; render(); } }, 2200); }
+    } catch { log('remove_failed'); status = 'Removed ' + done + '. Stopped; inspect wallet before retrying.'; expanded = true; }
     finally { busy = false; render(); }
   };
   const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed']);
@@ -209,19 +213,21 @@
     e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
   }
   pasteButton.onclick=async()=>{
-    if(pasting||busy||!payment())return;
-    pasting=true;const token=++epoch;log('paste_start');layoutPaste();
+    if(disposed||pasting||busy||!payment()||unsaved().length)return;
+    pasting=true;const token=++epoch, originalField=payment();log('paste_start');layoutPaste();
     try{
       const raw=await navigator.clipboard.readText(), pair=parsePair(raw);
       if(!pair){log('paste_invalid');window.alert('Unrecognized gift card clipboard format.');return;}
-      const field=payment();if(!field||token!==epoch||field.value.trim())throw Error();
+      const field=payment();if(!field||field!==originalField||token!==epoch||field.value.trim()||unsaved().length)throw Error();
       fill(field,pair.card);
       const pin=await waitFor(()=>{
         if(token!==epoch||payment()!==field||field.value.replace(/\D/g,'')!==pair.card||unsaved().length)throw Error();
-        const candidates=[...document.querySelectorAll('[data-automation-id="cvv"] input[name="cvv"][maxlength="4"]')].filter(e=>actionable(e)&&[...e.labels||[]].some(l=>/^PIN \(4 digits\)\s*\*?$/.test(l.textContent.trim())));
+        const form=field.closest('form') || field.closest('[role="dialog"]');
+        if(!form) return null;
+        const candidates=[...form.querySelectorAll('[data-automation-id="cvv"] input[name="cvv"][maxlength="4"]')].filter(e=>actionable(e)&&[...e.labels||[]].some(l=>/^PIN \(4 digits\)\s*\*?$/.test(l.textContent.trim())));
         return candidates.length===1?candidates[0]:null;
       });
-      if(pin.value||token!==epoch)throw Error();
+      if(pin.value||token!==epoch||payment()!==field||!actionable(pin)||unsaved().length)throw Error();
       fill(pin,pair.pin);log('paste_filled');
       // Clipboard clearing intentionally unavailable until a positive native add
       // acknowledgement is verified. No credentials retained after filling.
@@ -242,11 +248,12 @@
   document.body.append(pasteHost);
   document.body.append(host);
   let pending = false;
-  const observer = new MutationObserver(() => {
-    if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; dialogTick(); render(); layoutPaste(); }); }
+  const observer = new MutationObserver(records => {
+    if (disposed || !records.some(r => r.target !== host && r.target !== pasteHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
+    if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutPaste(); } }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style']});
-  window.addEventListener('pagehide', () => { stop = true; observer.disconnect(); clearTimeout(timer); host.remove(); pasteHost.remove(); epoch++; }, {once:true});
+  window.addEventListener('pagehide', () => { disposed = true; stop = true; observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutPaste);
   window.addEventListener('scroll',layoutPaste,true);
   dialogTick(); render(); layoutPaste();
