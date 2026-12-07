@@ -1,3 +1,7 @@
+# 0.1.15
+
+Context-aware launcher and settings mounting; collision and hit-test guarded bottom-left placement; native-modal and focus-safe lifecycle. Native acceptance pending.
+
 # 0.1.14
 
 Restore native navigation precedence; remove automatic Leave and unconditional Stay. Synchronous operation-scoped helper attribution only, one exact Go back action, no automatic retry. Migrate existing preferences conservatively. Native acceptance pending.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.14
+// @version      0.1.15
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -334,7 +334,7 @@
     if(!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.14 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.15 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -789,43 +789,97 @@
   const launcherHost=document.createElement('div');
   launcherHost.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483644;width:48px;height:48px';
   const launcherShadow=launcherHost.attachShadow({mode:'closed'});
-  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.14</span>`;
+  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.15</span>`;
   const launcher=launcherShadow.getElementById('launch'),hint=launcherShadow.getElementById('hint');
   function updateLauncher(){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.14 · '+state;
+    const summary='Checkout Assist v0.1.15 · '+state;
     if(hint.textContent!==summary)hint.textContent=summary;
     launcher.disabled=busy||pasting||tipping;
     const status=settings.getElementById('runtime'),message=summary+' · '+overlay+' · '+(lastSummary()||'No recorded operation');
     if(status.textContent!==message)status.textContent=message;
   }
+  function resolveLauncherRoot(body,root,restricted,modals,isVisible){
+    if(restricted&&!root||modals.some(d=>!root||!d.contains(root)))return null;
+    const scope=root||body;
+    return isVisible(scope)?scope:null;
+  }
+  function launcherRoot(){
+    const field=payment(),w=field?null:wallet(),root=field?paymentContainer(field):w;
+    const restricted=!!field||!!w||new URLSearchParams(location.search).get('wv')==='single_add_payment_form'||[...document.querySelectorAll(CLOSE+',button[aria-label="Back to wallet"]')].some(visible);
+    return resolveLauncherRoot(document.body,root,restricted,dialogs(),visible);
+  }
+  function launcherCandidates(bounds,vw,vh){
+    const left=Math.max(8,bounds.left+8),bottom=Math.min(vh-8,bounds.bottom-8);
+    return [0,56,112,168].map(offset=>({left,right:left+48,top:bottom-offset-48,bottom:bottom-offset})).filter(r=>r.right<=Math.min(vw-4,bounds.right-4)&&r.top>=Math.max(4,bounds.top+4));
+  }
+  function sameLauncherContext(root){
+    return !!root&&launcherHost.parentElement===root&&settingsHost.parentElement===root&&visible(root);
+  }
+  function launcherHit(rect){
+    const target=document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2);
+    return target===launcherHost||launcherHost.contains(target);
+  }
   function layoutLauncher(controls=placementControls()){
-    if(disposed)return;
-    mount(launcherHost,document.body);
-    const candidates=[8,64,120,176].map(bottom=>({left:8,right:56,top:innerHeight-bottom-48,bottom:innerHeight-bottom}));
+    if(disposed)return false;
+    const root=launcherRoot();
+    const hide=()=>{closeSettings(false);setChanged(launcherHost,'hidden',true);return false;};
+    if(!root||unsaved().length)return hide();
+    if(!sameLauncherContext(root)){
+      closeSettings(false);mount(launcherHost,root);mount(settingsHost,root);
+    }
+    const bounds=root===document.body?{left:0,top:0,right:innerWidth,bottom:innerHeight}:root.getBoundingClientRect();
+    const candidates=launcherCandidates(bounds,innerWidth,innerHeight);
     const obstacles=placementObstacles(candidates,controls,[host,pasteHost,snack]);
-    const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
-    launcherHost.hidden=!placement;
-    if(placement)launcherHost.style.bottom=(innerHeight-placement.bottom)+'px';
-    settingsHost.style.bottom=(placement?innerHeight-placement.top+8:8)+'px';
-    if(unsaved().length||busy||pasting)closeSettings(false);
+    for(const placement of candidates){
+      if(!safeRect(placement,obstacles,innerWidth,innerHeight))continue;
+      setChanged(launcherHost.style,'left',placement.left+'px');setChanged(launcherHost.style,'bottom',(innerHeight-placement.bottom)+'px');
+      setChanged(launcherHost,'hidden',false);
+      const actual=launcherHost.getBoundingClientRect();
+      if(!safeRect(actual,obstacles,innerWidth,innerHeight)||Math.abs(actual.left-placement.left)>2||Math.abs(actual.top-placement.top)>2||!launcherHit(actual))continue;
+      setChanged(settingsHost.style,'left',placement.left+'px');
+      setChanged(settingsHost.style,'bottom',(innerHeight-placement.top+8)+'px');
+      const panel=settings.getElementById('pane');
+      setChanged(panel.style,'maxWidth',Math.max(0,Math.min(innerWidth,bounds.right)-placement.left-8)+'px');
+      setChanged(panel.style,'maxHeight',Math.max(0,placement.top-Math.max(0,bounds.top)-16)+'px');
+      if(busy||pasting||tipping)closeSettings(false);
+      if(!settingsHost.hidden&&!settingsFits(root))closeSettings(false);
+      return true;
+    }
+    return hide();
+  }
+  function settingsFits(root){
+    const r=settingsHost.getBoundingClientRect(),b=root===document.body?{left:0,top:0,right:innerWidth,bottom:innerHeight}:root.getBoundingClientRect();
+    return r.width>=160&&r.height>=80&&r.left>=Math.max(0,b.left)&&r.top>=Math.max(0,b.top)&&r.right<=Math.min(innerWidth,b.right)&&r.bottom<=Math.min(innerHeight,b.bottom);
   }
   function layoutHelpers(){const controls=placementControls();layoutLauncher(controls);layoutPaste(controls);updateLauncher();}
   const settingsHost=document.createElement('div');
   settingsHost.style.cssText='position:fixed;left:8px;bottom:64px;z-index:2147483646';
   settingsHost.hidden=true;
   const settings=settingsHost.attachShadow({mode:'closed'});
-  settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}*{box-sizing:border-box}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(320px,calc(100vw - 16px));max-height:min(70vh,calc(100vh - 80px));overflow:auto}button,select{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:20px;min-height:48px;padding:8px 12px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2458a6;outline-offset:2px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:16px 0 4px}p{font-size:12px;overflow-wrap:anywhere;margin:6px 0}fieldset{border:0;padding:0;margin:10px 0}label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none}select{max-width:120px}#close{min-width:48px}details{margin-top:12px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center}</style><section role="region" aria-label="Checkout Assist settings"><header><h2>Checkout Assist</h2><button id="close" type="button" aria-label="Close settings">×</button></header><p id="runtime"></p><h3>Checkout</h3><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></section>';
+  settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}*{box-sizing:border-box}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(320px,calc(100vw - 16px));max-height:min(70vh,calc(100vh - 80px));overflow:auto}button,select{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:20px;min-height:48px;padding:8px 12px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2458a6;outline-offset:2px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:16px 0 4px}p{font-size:12px;overflow-wrap:anywhere;margin:6px 0}fieldset{border:0;padding:0;margin:10px 0}label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none}select{max-width:120px}#close{min-width:48px}details{margin-top:12px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center}</style><section id="pane" role="region" aria-label="Checkout Assist settings"><header><h2>Checkout Assist</h2><button id="close" type="button" aria-label="Close settings">×</button></header><p id="runtime"></p><h3>Checkout</h3><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></section>';
   function refreshSettings(){
     settings.getElementById('autoRecover').checked=autoRecover;
     settings.getElementById('autoTip').checked=autoTip;settings.getElementById('expose').checked=expose;
     settings.getElementById('maxActive').value=String(maxActive);settings.getElementById('profile').value=profile;updateLauncher();
   }
-  function openSettings(){if(disposed||busy||pasting||tipping||unsaved().length)return;refreshSettings();mount(settingsHost,document.body);settingsHost.hidden=false;launcher.setAttribute('aria-expanded','true');layoutLauncher();if(!settingsHost.hidden)settings.getElementById('close').focus({preventScroll:true});}
-  function closeSettings(restore=false){const wasOpen=!settingsHost.hidden;settingsHost.hidden=true;launcher.setAttribute('aria-expanded','false');if(wasOpen&&restore&&!launcherHost.hidden)launcher.focus({preventScroll:true});}
+  function openSettings(){
+    if(disposed||busy||pasting||tipping||unsaved().length||!layoutLauncher())return;
+    const root=launcherRoot();if(!sameLauncherContext(root))return;
+    refreshSettings();setChanged(settingsHost,'hidden',false);launcher.setAttribute('aria-expanded','true');
+    if(!settingsFits(root)){closeSettings(false);return;}
+    settings.getElementById('close').focus({preventScroll:true});
+    if(settings.activeElement!==settings.getElementById('close'))closeSettings(false);
+  }
+  function closeSettings(restore=false){
+    const wasOpen=!settingsHost.hidden;
+    setChanged(settingsHost,'hidden',true);
+    if(launcher.getAttribute('aria-expanded')!=='false')launcher.setAttribute('aria-expanded','false');
+    if(wasOpen&&restore&&!launcherHost.hidden&&sameLauncherContext(launcherRoot())&&visible(launcherHost)&&!launcher.disabled)launcher.focus({preventScroll:true});
+  }
   launcher.onclick=()=>{if(settingsHost.hidden)openSettings();else closeSettings(true);};
-  function settingsOutside(e){if(!settingsHost.hidden&&e.target!==settingsHost&&e.target!==launcherHost)closeSettings(false);}
-  function settingsEscape(e){if(e.key==='Escape'&&!settingsHost.hidden){e.stopPropagation();e.preventDefault();closeSettings(true);}}
+  function settingsOutside(e){if(!settingsHost.hidden&&!e.composedPath().includes(settingsHost)&&!e.composedPath().includes(launcherHost))closeSettings(false);}
+  function settingsEscape(e){if(e.key==='Escape'&&!settingsHost.hidden&&e.composedPath().some(n=>n===settingsHost||n===launcherHost)){e.stopPropagation();e.preventDefault();closeSettings(true);}}
   settings.getElementById('maxActive').onchange=e=>{maxActive=normalizeLimit(Number(e.target.value));put('maxActiveGC',maxActive);capacityPermit=null;layoutHelpers();publishDebug();};
   function chooseProfile(name){if(!diagnosticProfiles.has(name))return;profile=name;traceUntil=name==='Trace'?Date.now()+120000:0;put('diagnosticProfile',name);settings.getElementById('profile').value=name;scheduleSnapshot();}
   settings.getElementById('profile').onchange=e=>chooseProfile(e.target.value);
