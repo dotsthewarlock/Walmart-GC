@@ -17,40 +17,85 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Use Node 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
+      - name: Classify exact changed-file scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TRUSTED_SOURCE: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        run: |
+          lane=full
+          if [[ "$TRUSTED_SOURCE" == true && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+             git show "$BASE_SHA:.github/scripts/classify-release.cjs" > "$RUNNER_TEMP/classify-release.cjs"; then
+            result=$(node "$RUNNER_TEMP/classify-release.cjs" "$BASE_SHA" "$GITHUB_SHA") || result=full
+            if [[ "$result" == quick ]]; then lane=quick; fi
+          fi
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
+          echo "Validation lane: $lane"
+
+      - name: Scope classifier fixtures
+        run: node .github/scripts/classify-release.cjs --self-test
+
+      - name: Standalone Checkout Assist validation
+        if: steps.scope.outputs.lane == 'quick'
+        run: |
+          node --check userscripts/checkout-assist/walmart-checkout-assist.user.js
+          test -f userscripts/checkout-assist/tests/eligibility.cjs
+          for test_file in userscripts/checkout-assist/tests/*.cjs; do
+            node "$test_file"
+          done
+          node .github/scripts/check-checkout-assist.cjs
+          git diff --check "$BASE_SHA" "$GITHUB_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
       - name: Install dependencies
+        if: steps.scope.outputs.lane != 'quick'
         run: npm ci
 
       - name: Run transaction, protocol and Worker regressions
+        if: steps.scope.outputs.lane != 'quick'
         run: npm test
 
       - name: Local workerd and SQLite Durable Object compatibility
+        if: steps.scope.outputs.lane != 'quick'
         run: npm run test:worker
 
       - name: Install development browser
+        if: steps.scope.outputs.lane != 'quick'
         run: npx playwright install --with-deps chromium
 
       - name: Build shared Companion development artifacts
+        if: steps.scope.outputs.lane != 'quick'
         run: python3 companion/build.py
 
       - name: Companion session, navigation and foreground safeguards
+        if: steps.scope.outputs.lane != 'quick'
         run: node --test --test-isolation=none companion/tests/batch-policy.mjs companion/tests/manual.mjs companion/tests/navigation.mjs companion/tests/clipboard.mjs
 
       - name: Integrated synthetic mobile and desktop acceptance
+        if: steps.scope.outputs.lane != 'quick'
         run: npm run test:browser
 
       - name: Build React app
+        if: steps.scope.outputs.lane != 'quick'
         run: npm run build
 
       - name: Offline application shell
+        if: steps.scope.outputs.lane != 'quick'
         run: npm run test:shell
 
       - name: Check Worker JavaScript
+        if: steps.scope.outputs.lane != 'quick'
         run: node --input-type=module --check < worker/src/index.js
 
       - name: Check changed-file whitespace
