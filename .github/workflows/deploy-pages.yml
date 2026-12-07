@@ -16,7 +16,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scope:
+    name: Classify publication scope
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      lane: ${{ steps.scope.outputs.lane }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify exact changed-file scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          lane=full
+          if [[ "$EVENT_NAME" == push && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+             git show "$BASE_SHA:.github/scripts/classify-release.cjs" > "$RUNNER_TEMP/classify-release.cjs"; then
+            result=$(node "$RUNNER_TEMP/classify-release.cjs" "$BASE_SHA" "$GITHUB_SHA") || result=full
+            if [[ "$result" == quick ]]; then lane=quick; fi
+          fi
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
+          echo "Publication lane: $lane"
+
   build:
+    needs: scope
+    if: needs.scope.outputs.lane != 'quick'
     name: Build Vite app
     runs-on: ubuntu-latest
     steps:
