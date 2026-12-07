@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.6
+// @version      0.1.7
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -77,8 +77,9 @@
     return title.length===1 && message.length>0;
   }
   async function waitFor(fn, ms = 6000) {
-    const end = performance.now() + ms;
-    do { const result = fn(); if (result) return result; await delay(80); } while (performance.now() < end);
+    const begin=performance.now(),end=begin+ms;let polls=0;
+    try { do { polls++;pollCount++;const result = fn(); if (result) {record('POLL','NONE','OK',polls,performance.now()-begin);return result;} await delay(80); } while (performance.now() < end); } catch(e){record('POLL','NONE','FAIL',polls,performance.now()-begin);throw e;}
+    record('POLL','NONE','TIMEOUT',polls,performance.now()-begin);
     if(busy && modalPending(phase)) abort(phase==='AWAIT_CONFIRM'?'CONFIRM_TIMEOUT':'RESTORE_TIMEOUT');
     throw Error('Timed out; inspect wallet before retrying.');
   }
@@ -195,8 +196,9 @@
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
   const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED']);
-  const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { return fallback; } };
-  const put = (key,value) => { try { GM_setValue(key,value); } catch {} };
+  let storageReadsFailed=0, storageWritesFailed=0;
+  const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
+  const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
   let mode = get('dialogMode','prompt');
   if (!['stay','prompt','leave'].includes(mode)) mode='prompt';
   let clear = get('clearClipboard',true) !== false;
@@ -212,14 +214,117 @@
     return x.kind+' '+x.phase+' '+x.done+'/'+x.total+' '+x.check;
   }
   let pasteOutcome='paste_failed';
+  // Diagnostic records contain only enumerated codes and bounded numbers.
+  // No DOM text, attributes, input values, URLs, card identities or error messages.
+  const diagnosticKinds=new Set(['STATE','CONTROL','MUTATION','CLICK','FOCUSIN','FOCUSOUT','INPUT','CHANGE','POLL','EXCEPTION','STORAGE','START','END','CHECK']);
+  const diagnosticTargets=new Set(['WALLET_CLOSE','REMOVE','CONFIRM','BACK','CARD','PIN','CARD_LABEL','CUSTOM_TIP','TIP_OPTION','TIP_INPUT','STAY','LEAVE','SAVE','OTHER_INPUT','OTHER_BUTTON','HELPER','DIALOG','NONE']);
+  const diagnosticCodes=new Set([...allowed,'IDLE','READY','DISABLED','BLOCKED','MISSING','AMBIGUOUS','ATTEMPT_EXISTS','MANUAL','LOCK_UNAVAILABLE','LOCK_BUSY','CONTEXT_CHANGED','NO_CART','NO_CRYPTO','NO_AMOUNT','NO_CONTROL','PENDING','OK','FAIL','TIMEOUT','SCRIPT','NATIVE','BOOT','PAGEHIDE','ERROR','REJECTION','REMOVED','ADDED','REPLACED','ATTR','CHILD','TEXT','START','FINISHED']);
+  const diagnosticProfiles=new Set(['Standard','Enhanced','Trace']);
+  let profile=get('diagnosticProfile','Enhanced');if(!diagnosticProfiles.has(profile))profile='Enhanced';
+  let traceUntil=profile==='Trace'?Date.now()+120000:0;
+  let diagnosticSession=Math.floor(Math.random()*1e9), diagnosticSeq=0, diagnosticDropped=0;
+  let diagnosticDirty=false, diagnosticTimer=0, snapshotTimer=0, snapshotAt=-Infinity, snapshotText='', snapshotSignature='', diagnosticReportText='';
+  let diagnosticCalls=0, diagnosticMs=0, diagnosticMax=0, observerCalls=0, observerRecords=0, observerRelevant=0, pollCount=0;
+  let tipReason='PENDING',tipMarker='PENDING',tipLock='PENDING';
+  const bounded=n=>Number.isFinite(n)?Math.max(0,Math.min(1e12,Math.round(n))):0;
+  function sanitizeRecord(x,now){
+    if(!x||!diagnosticKinds.has(x.kind)||!diagnosticTargets.has(x.target)||!diagnosticCodes.has(x.code)||!Number.isFinite(x.time)||x.time>now||x.time<now-604800000)return null;
+    return {kind:x.kind,target:x.target,code:x.code,time:bounded(x.time),session:bounded(x.session),seq:bounded(x.seq),op:bounded(x.op),n:bounded(x.n),ms:bounded(x.ms)};
+  }
+  function loadTimeline(){
+    const raw=get('diagnosticTimeline',[]);
+    return (Array.isArray(raw)?raw.slice(-1000):[]).map(x=>sanitizeRecord(x,Date.now())).filter(Boolean).slice(-500);
+  }
+  let timeline=loadTimeline();
+  function flushTimeline(){
+    if(diagnosticTimer){clearTimeout(diagnosticTimer);diagnosticTimer=0;}
+    if(diagnosticDirty){diagnosticDirty=false;put('diagnosticTimeline',timeline);}
+  }
+  function record(kind,target,code,n=0,ms=0){
+    const row=sanitizeRecord({kind,target,code,time:Date.now(),session:diagnosticSession,seq:++diagnosticSeq,op:operation,n,ms},Date.now());
+    if(!row)return;
+    const prior=timeline[timeline.length-1];
+    if(prior&&prior.session===row.session&&prior.kind===kind&&prior.target===target&&prior.code===code&&prior.op===row.op&&prior.n===row.n&&row.time-prior.time<200){diagnosticDropped++;return;}
+    timeline.push(row);if(timeline.length>500){timeline.shift();diagnosticDropped++;}
+    diagnosticDirty=true;if(!diagnosticTimer)diagnosticTimer=setTimeout(flushTimeline,1000);
+  }
+  function tipEvidence(reason){tipReason=reason;}
+  const diagnosticSelectors=[
+    ['WALLET_CLOSE',CLOSE],['REMOVE',REMOVE],['CONFIRM',CONFIRM],
+    ['BACK','button[aria-label="Back to wallet"]'],['CARD','input#cc-number[autocomplete="cc-number"]'],
+    ['PIN','[data-automation-id="cvv"] input[name="cvv"][maxlength="4"]'],['CARD_LABEL','label[for="cc-number"]'],
+    ['CUSTOM_TIP','button[data-testid="tipping-option-custom"],button[aria-label^="Custom tip"]'],
+    ['TIP_OPTION','button[data-testid^="tipping-option-"]'],['STAY','button[data-dca-aid="B:FDB619F3D9"]'],
+    ['LEAVE','button[data-dca-aid="B:A57259D2A0"]'],['SAVE','button[data-testid="save-card"],button[aria-label="Save card"]'],
+    ['DIALOG','[role="dialog"],[role="alertdialog"],dialog[open]']
+  ];
+  let previousControls=[];
+  let elementIds=new WeakMap(),elementSerial=0;
+  function anonymousElement(e){if(!elementIds.has(e))elementIds.set(e,++elementSerial);return elementIds.get(e);}
+  function targetKind(e){
+    if(!e||typeof e.closest!=='function')return 'NONE';
+    if([host,pasteHost,settingsHost].includes(e))return 'HELPER';
+    for(const [name,selector] of diagnosticSelectors){if(e.closest(selector))return name;}
+    if(e.closest('input'))return 'OTHER_INPUT';
+    if(e.closest('button'))return 'OTHER_BUTTON';
+    return 'NONE';
+  }
+  function diagnosticInteraction(e){
+    try{
+      const kind=({click:'CLICK',focusin:'FOCUSIN',focusout:'FOCUSOUT',input:'INPUT',change:'CHANGE'})[e.type];
+      const target=targetKind(e.target);
+      if(kind&&target!=='NONE'&&(profile!=='Standard'||kind==='CLICK'))record(kind,target,e.isTrusted?'NATIVE':'SCRIPT');
+    }catch{record('EXCEPTION','NONE','ERROR');}
+  }
+  function diagnosticError(e){record('EXCEPTION','NONE',e.type==='unhandledrejection'?'REJECTION':'ERROR');}
+  function snapshot(){
+    const begin=performance.now();diagnosticCalls++;
+    try{
+      if(profile==='Trace'&&Date.now()>traceUntil){profile='Enhanced';put('diagnosticProfile',profile);}
+      const w=wallet(),p=payment(),ds=dialogs(),tc=tipContext(),u=unsaved();
+      const exact=(text)=>[...document.querySelectorAll('h1,h2,h3,h4,span,div,p,label')].filter(e=>e.childElementCount===0&&visible(e)&&e.textContent.trim()===text).length;
+      const counts=diagnosticSelectors.map(([name,selector])=>{
+        const nodes=[...document.querySelectorAll(selector)],shown=nodes.filter(visible),ready=nodes.filter(actionable);
+        return name+':'+nodes.length+'/'+shown.length+'/'+ready.length+(profile==='Standard'?'':' ids='+shown.slice(0,6).map(anonymousElement).join(','));
+      });
+      const candidateInputs=tc?[...tc.root.querySelectorAll('input')].filter(visible):[];
+      const inputMeta=candidateInputs.slice(0,8).map(e=>({id:anonymousElement(e),type:['number','text','tel','checkbox','radio'].includes(e.type)?e.type:'other',label:[...e.labels||[]].some(l=>/^(custom tip|tip amount|custom tip amount)$/i.test(l.textContent.trim())),ready:actionable(e),focused:document.activeElement===e}));
+      const state=[
+        'route='+(/^\/en\/checkout\//.test(location.pathname)?'EN_CHECKOUT':/^\/checkout\//.test(location.pathname)?'CHECKOUT':'OTHER'),
+        'review='+exact('Review order')+' delivery='+exact('Delivery from store')+' tipHeading='+exact('Driver tip (optional):'),
+        'wallet='+Boolean(w)+' eligible='+scan(w,zero).length+' eligibleAny='+scan(w,false).length+' zeroOnly='+zero+' helperVisible='+visible(host),
+        'payment='+Boolean(p)+' container='+Boolean(paymentContainer(p))+' pasteVisible='+visible(pasteHost)+' clipboardAPI='+Boolean(navigator.clipboard?.readText)+' overlay='+overlay+'/'+fallbackReason,
+        'dialogs='+ds.length+' deleteContract='+ds.filter(deleteContract).length+' unsaved='+u.length+' mode='+mode+' interrupted='+interrupted+' stop='+stop,
+        'tip enabled='+autoTip+' context='+Boolean(tc)+' amountKnown='+Boolean(tc&&tipAmount(tc))+' zero='+Boolean(tc&&tipAmount(tc)==='$0.00')+' customReady='+Boolean(tc&&actionable(tc.custom))+' manual='+manualTip+' running='+tipping+' reason='+tipReason+' marker='+tipMarker+' lock='+tipLock+' cartPresent='+Boolean(new URLSearchParams(location.search).get('cartId'))+' crypto='+Boolean(crypto.subtle)+' locks='+Boolean(navigator.locks),
+        'operation='+operation+' phase='+phase+' removal='+debug.done+'/'+debug.total+' check='+debug.check+' pasteActive='+pasting+' tipState='+tipState,
+        'controls total/visible/actionable: '+counts.join(' ; '),
+        'tip input structure: '+JSON.stringify(inputMeta)
+      ].join('\n');
+      if(state!==snapshotSignature){snapshotSignature=state;record('STATE','NONE','OK');for(let i=0;i<counts.length;i++){if(previousControls[i]!==counts[i])record('CONTROL',diagnosticSelectors[i][0],previousControls[i]===undefined?'ADDED':'REPLACED');}previousControls=counts;}
+      snapshotText=state;
+    }catch{record('EXCEPTION','NONE','ERROR');snapshotText='SNAPSHOT_FAILED';}
+    finally{const ms=performance.now()-begin;diagnosticMs+=ms;diagnosticMax=Math.max(diagnosticMax,ms);snapshotAt=performance.now();}
+  }
+  function diagnosticsText(){
+    const take=profile==='Standard'?20:profile==='Trace'?100:60;
+    const recent=timeline.slice(-take);
+    return '\nCHECKOUT ASSIST DIAGNOSTICS profile='+profile+' session='+diagnosticSession+'\n'+snapshotText+
+      '\nmetrics snapshots='+diagnosticCalls+' totalMs='+Math.round(diagnosticMs)+' maxMs='+Math.round(diagnosticMax)+' observers='+observerCalls+' records='+observerRecords+' relevant='+observerRelevant+' polls='+pollCount+' storageReadFail='+storageReadsFailed+' storageWriteFail='+storageWritesFailed+
+      '\nretained='+timeline.length+' exposed='+recent.length+' omitted='+Math.max(0,timeline.length-recent.length)+' droppedOrDedup='+diagnosticDropped+
+      '\ntimeline (session/sequence operation timestamp kind target code count ms):\n'+recent.map(x=>[x.session,x.seq,x.op,x.time,x.kind,x.target,x.code,x.n,x.ms].join(' ')).join('\n')+'\nEND CHECKOUT ASSIST DIAGNOSTICS';
+  }
+  function scheduleSnapshot(){
+    if(disposed||snapshotTimer)return;
+    snapshotTimer=setTimeout(()=>{snapshotTimer=0;if(!disposed){snapshot();diagnosticReportText=diagnosticsText();publishDebug();}},Math.max(0,500-(performance.now()-snapshotAt)));
+  }
   const report=document.createElement('div');
   report.id='checkout-assist-debug';
-  report.style.cssText='position:fixed;left:8px;bottom:8px;max-width:min(95vw,640px);font:10px/1.25 monospace;color:#263238;background:#eef3f8;border:1px solid #aab4bf;padding:4px;border-radius:6px;z-index:1000;pointer-events:none;white-space:normal';
+  report.style.cssText='position:fixed;left:8px;bottom:8px;max-width:min(95vw,640px);font:10px/1.25 monospace;color:#263238;background:#eef3f8;border:1px solid #aab4bf;padding:4px;border-radius:6px;z-index:1000;pointer-events:none;white-space:pre-wrap;max-height:25vh;overflow:auto';
   function publishDebug(){
     if(disposed||!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.6 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history;
+    const content='CHECKOUT ASSIST v0.1.7 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -229,8 +334,8 @@
     return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time,operation:Number.isSafeInteger(x.operation)&&x.operation>=0?x.operation:0,elapsed:Number.isFinite(x.elapsed)&&x.elapsed>=0?Math.min(x.elapsed,600000):0})).slice(-500);
   }
   function log(event) {
-    if(event==='paste_start'||event==='remove_start'){operation=Math.floor(Math.random()*1000000000);started=performance.now();}
-    if (allowed.has(event)) {put('events',[...safeEvents(),{event,time:Date.now(),operation,elapsed:Math.min(600000,Math.max(0,Math.round(performance.now()-started)))}].slice(-500));publishDebug();}
+    if(event==='paste_start'||event==='remove_start'||event==='TIP_ATTEMPTED'){operation=Math.floor(Math.random()*1000000000);started=performance.now();}
+    if (allowed.has(event)) {record('CHECK','NONE',event,0,performance.now()-started);scheduleSnapshot();put('events',[...safeEvents(),{event,time:Date.now(),operation,elapsed:Math.min(600000,Math.max(0,Math.round(performance.now()-started)))}].slice(-500));publishDebug();}
   }
   function parsePair(text) {
     if (typeof text!=='string' || text.length>160) return null;
@@ -412,31 +517,32 @@
   }
   function tipSafe(){return !disposed&&autoTip&&!manualTip&&!busy&&!pasting&&!wallet()&&!payment()&&dialogs().length===0;}
   async function tipTick(){
-    if(tipping||!tipSafe())return;
+    if(tipping||!tipSafe()){tipEvidence(!autoTip?'DISABLED':manualTip?'MANUAL':'BLOCKED');return;}
     const initial=tipContext();
-    if(!initial)return;
+    if(!initial){tipEvidence('MISSING');return;}
+    tipEvidence('READY');
     tipping=true;
     try{
       const key=await tipKey();
-      if(!key){tipStatus('TIP_STORAGE_UNAVAILABLE');return;}
-      if(tipLocal.has(key)||GM_getValue(key,false))return;
+      if(!key){tipEvidence('NO_CART');tipStatus('TIP_STORAGE_UNAVAILABLE');return;}
+      if(tipLocal.has(key)||GM_getValue(key,false)){tipMarker='ATTEMPT_EXISTS';tipEvidence('ATTEMPT_EXISTS');return;}tipMarker='MISSING';
       if(!tipSafe())return;
       const ctx=tipContext();
       if(!ctx||ctx.root!==initial.root)return;
       const amount=tipAmount(ctx);
-      if(!amount){tipStatus('TIP_AMBIGUOUS');return;}
+      if(!amount){tipEvidence('NO_AMOUNT');tipStatus('TIP_AMBIGUOUS');return;}
       if(amount==='$0.00'){GM_setValue(key,true);tipLocal.add(key);tipStatus('TIP_ALREADY_ZERO');return;}
       if(!actionable(ctx.custom)||ctx.custom.getAttribute('data-testid')!=='tipping-option-custom'||ctx.custom.getAttribute('aria-label')!=='Custom tip'){tipStatus('TIP_AMBIGUOUS');return;}
       // Reserve attempt before any mutation. Browser lock prevents simultaneous
       // attempts in separate checkout tabs; fail closed when unavailable.
-      if(!navigator.locks){tipStatus('TIP_STORAGE_UNAVAILABLE');return;}
+      if(!navigator.locks){tipLock='LOCK_UNAVAILABLE';tipStatus('TIP_STORAGE_UNAVAILABLE');return;}
       await navigator.locks.request('checkout-assist:'+key,{ifAvailable:true},async lock=>{
-        if(!lock||!tipSafe()||GM_getValue(key,false))return;
+        tipLock=lock?'OK':'LOCK_BUSY';if(!lock||!tipSafe()||GM_getValue(key,false))return;
         const latest=tipContext();
         if(!latest||latest.custom!==ctx.custom||tipAmount(latest)!==amount)return;
         GM_setValue(key,true);
         if(GM_getValue(key,false)!==true){tipStatus('TIP_STORAGE_UNAVAILABLE');return;}
-        tipLocal.add(key);tipStatus('TIP_ATTEMPTED');
+        tipMarker='ATTEMPT_EXISTS';tipLocal.add(key);tipStatus('TIP_ATTEMPTED');
         ctx.custom.click();
         const end=performance.now()+4000;
         while(performance.now()<end){
@@ -461,7 +567,7 @@
         tipStatus('TIP_INPUT_UNVERIFIED');
       });
     }catch{tipStatus('TIP_FAILED');}
-    finally{tipping=false;}
+    finally{tipping=false;scheduleSnapshot();}
   }
   const settingsHost=document.createElement('div');
   settingsHost.style.cssText='position:fixed;right:16px;bottom:88px;z-index:2147483646';
@@ -482,10 +588,11 @@
   settings.getElementById('expose').onchange=e=>{expose=e.target.checked;put('exposeDiagnostics',expose);publishDebug();};
   settings.getElementById('close').onclick=()=>{settingsHost.hidden=true;};
   settings.getElementById('export').onclick=()=>{
-    const url=URL.createObjectURL(new Blob([JSON.stringify(safeEvents(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='checkout-assist-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const url=URL.createObjectURL(new Blob([JSON.stringify({events:safeEvents(),timeline,snapshot:snapshotText,profile},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='checkout-assist-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  settings.getElementById('clearLog').onclick=()=>{put('events',[]);put('lastSummary',null);publishDebug();settings.getElementById('clearLog').textContent='Cleared';};
+  settings.getElementById('clearLog').onclick=()=>{put('events',[]);put('lastSummary',null);timeline=[];diagnosticDropped=0;diagnosticDirty=true;flushTimeline();scheduleSnapshot();publishDebug();settings.getElementById('clearLog').textContent='Cleared';};
   GM_registerMenuCommand('Checkout Assist settings',openSettings);
+  for(const name of diagnosticProfiles)GM_registerMenuCommand('Diagnostics: '+name,()=>{profile=name;traceUntil=name==='Trace'?Date.now()+120000:0;put('diagnosticProfile',name);scheduleSnapshot();});
   $('settings').onclick=openSettings;
   protectPointer(shadow);protectPointer(ps);protectPointer(settings);
   GM_registerMenuCommand('Toggle automatic $0 delivery tip',()=>{autoTip=!autoTip;put('autoTipZero',autoTip);if(autoTip)void tipTick();});
@@ -493,14 +600,20 @@
   document.addEventListener('input',tipManual,true);
   document.addEventListener('click',nativeNavigation,true);
   document.addEventListener('focusin',focusObserved,true);
+  for(const type of ['click','focusin','focusout','input','change'])document.addEventListener(type,diagnosticInteraction,true);
+  window.addEventListener('error',diagnosticError);window.addEventListener('unhandledrejection',diagnosticError);
   let pending = false;
   const observer = new MutationObserver(records => {
+    observerCalls++;observerRecords+=records.length;
     if (disposed || !records.some(r => r.target !== report && !report.contains(r.target) && r.target !== host && r.target !== pasteHost && r.target !== settingsHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
+    observerRelevant++;
+    if(profile==='Trace'&&Date.now()<traceUntil){for(const change of records.slice(0,20)){const kind=targetKind(change.target);if(kind!=='NONE')record('MUTATION',kind,change.type==='attributes'?'ATTR':change.type==='childList'?'CHILD':'TEXT',change.addedNodes.length+change.removedNodes.length);}}
+    scheduleSnapshot();
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutPaste(); publishDebug(); void tipTick(); } }); }
   });
-  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style']});
-  window.addEventListener('pagehide', () => { disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);document.removeEventListener('click',nativeNavigation,true);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); settingsHost.remove(); report.remove(); epoch++; }, {once:true});
+  observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style','aria-pressed','inert','aria-label','data-testid']});
+  window.addEventListener('pagehide', () => { record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);for(const type of ['click','focusin','focusout','input','change'])document.removeEventListener(type,diagnosticInteraction,true);window.removeEventListener('error',diagnosticError);window.removeEventListener('unhandledrejection',diagnosticError);disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);document.removeEventListener('click',nativeNavigation,true);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); settingsHost.remove(); report.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutPaste);
   window.addEventListener('scroll',layoutPaste,true);
-  dialogTick(); render(); layoutPaste(); publishDebug(); void tipTick();
+  record('START','NONE','BOOT');dialogTick(); render(); layoutPaste(); publishDebug(); void tipTick(); scheduleSnapshot();
 })();
