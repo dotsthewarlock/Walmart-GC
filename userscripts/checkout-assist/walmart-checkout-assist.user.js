@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.2
+// @version      0.1.3
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -69,6 +69,7 @@
   async function waitFor(fn, ms = 6000) {
     const end = performance.now() + ms;
     do { const result = fn(); if (result) return result; await delay(80); } while (performance.now() < end);
+    if(busy && modalPending(phase)) abort(phase==='AWAIT_CONFIRM'?'CONFIRM_TIMEOUT':'RESTORE_TIMEOUT');
     throw Error('Timed out; inspect wallet before retrying.');
   }
   let zero = true, expanded = true, busy = false, stop = false, seen = false, status = '', timer, manualExpanded = false, disposed = false;
@@ -94,9 +95,11 @@
     <button id="run"></button><button id="stop" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></section>`;
   const $ = id => shadow.getElementById(id);
   function mount(node, root) { if(root && node.parentElement!==root) root.append(node); }
+  let phase='IDLE';
+  function modalPending(p){return p==='AWAIT_CONFIRM'||p==='AWAIT_RESTORE';}
   function render() {
     const root = wallet(), count = scan(root, zero).length, all = scan(root, false).length;
-    if (disposed || !root || unsaved().length) { host.hidden = true; if (busy && !unsaved().length) stop = true; if(!busy){seen = false; manualExpanded = false;} return; }
+    if (disposed || !root || unsaved().length) { host.hidden = true; if (busy && !modalPending(phase) && !unsaved().length) stop = true; if(!busy){seen = false; manualExpanded = false;} return; }
     mount(host,root);
     if (!seen && all) { expanded = count > 0; seen = true; }
     if (!busy && !count && !status && !manualExpanded) expanded = false;
@@ -121,23 +124,23 @@
     const root = wallet(), batch = scan(root, zero).map(label), mode = zero;
     if (!batch.length) return;
     if (batch.length > 5 && !window.confirm('Remove ' + batch.length + ' gift cards' + (mode ? ' with $0 balances' : ', including cards that may have funds') + '?')) return;
-    busy = true; stop = false; interrupted=false; debug.total=batch.length;debug.done=0;debug.check='START';debug.matches=0;log('remove_start'); let done = 0;
+    busy = true; phase='WALLET_READY'; stop = false; interrupted=false; debug.total=batch.length;debug.done=0;debug.check='START';debug.matches=0;log('remove_start'); let done = 0;
     try {
       for (const id of batch) {
         if (stop) break;
         await recoverBoundary(root, batch.slice(done));
         if(stop) break;
         const current = wallet();
-        if (!current) throw Error('Wallet closed.');
+        if (!current) abort('WALLET_UNAVAILABLE');
         const b = scan(current, mode).find(e => label(e) === id);
-        if (!b) throw Error('Card eligibility changed; stopped.');
+        if (!b) abort('ELIGIBILITY_CHANGED');
         const prior = new Set(dialogs());
-        if ([...prior].some(d => !d.contains(b))) throw Error('Another dialog is active.');
-        if ([...document.querySelectorAll(CONFIRM)].some(visible)) throw Error('A confirmation is already open.');
+        if ([...prior].some(d => !d.contains(b))) abort('PREEXISTING_DIALOG');
+        if ([...document.querySelectorAll(CONFIRM)].some(visible)) abort('PREEXISTING_CONFIRM');
         status = 'Removing ' + (done + 1) + '/' + batch.length; render();
-        b.click();
+        phase='AWAIT_CONFIRM';reportCheck('WAIT_DIALOG');b.click();
         const c = await waitFor(() => {
-          if (disposed || stop || unsaved().length || interrupted) throw Error('Stopped before confirmation; pending action uncertain.');
+          if (disposed || stop || unsaved().length || interrupted) abort(disposed?'DISPOSED':stop?'CANCELLED':'INTERRUPTED');
           const fresh = dialogs().filter(d => !prior.has(d));
           debug.dialogs=fresh.length;
           if (fresh.length > 1) {reportCheck('AMBIGUOUS_DIALOG');throw Error('Unexpected dialogs.');}
@@ -152,23 +155,30 @@
           if (mentioned.some(x => x !== id.slice(-4))) {reportCheck('IDENTITY_MISMATCH');throw Error('Confirmation card mismatch.');}
           return candidates[0];
         });
-        if (disposed || stop || interrupted || unsaved().length || !wallet() || !actionable(c)) throw Error('Stopped before confirmation; inspect open dialog.');
-        reportCheck('CONFIRM_CLICK');c.click();
+        if (disposed || stop || interrupted || unsaved().length || payment() || !actionable(c)) abort(disposed?'DISPOSED':stop?'CANCELLED':'CONFIRM_CONTEXT_CHANGED');
+        const fresh=dialogs().filter(d=>!prior.has(d));
+        if(fresh.length!==1 || !fresh[0].contains(c) || !deleteContract(fresh[0]) || [...fresh[0].querySelectorAll(CONFIRM)].filter(visible).length!==1) abort('CONFIRM_CONTEXT_CHANGED');
+        phase='AWAIT_RESTORE';reportCheck('CONFIRM_CLICK');c.click();
+        let absentSince=null;
         await waitFor(() => {
-          if(disposed || interrupted || unsaved().length) throw Error('Interrupted after confirmation.');
+          if(disposed || interrupted || unsaved().length || payment()) abort('RESTORE_INTERRUPTED');
           const w = wallet();
-          if (!w) throw Error('Wallet closed before verification.');
-          return ![...w.querySelectorAll(REMOVE)].some(e => label(e) === id) && !visible(c);
+          if (!w || visible(c) || dialogs().some(d=>!prior.has(d))) {absentSince=null;reportCheck('WAIT_RESTORE');return false;}
+          if(w!==current) abort('WALLET_REPLACED');
+          if([...w.querySelectorAll(REMOVE)].some(e=>label(e)===id)){absentSince=null;reportCheck('WAIT_REMOVAL');return false;}
+          if(absentSince===null)absentSince=performance.now();
+          return performance.now()-absentSince>=250;
         });
-        done++;debug.done=done;reportCheck('REMOVAL_OBSERVED'); await delay(250);
+        done++;debug.done=done;phase='WALLET_READY';reportCheck('REMOVAL_OBSERVED'); await delay(250);
       }
-      log('remove_done'); status = 'Removed ' + done + '/' + batch.length + ' cards.' + (stop ? ' Stopped.' : '');
+      phase=stop?'STOPPED':'COMPLETE';log('remove_done'); status = 'Removed ' + done + '/' + batch.length + ' cards.' + (stop ? ' Stopped.' : '');
       if (!stop) { clearTimeout(timer); timer = setTimeout(() => { if (!busy) { status = ''; manualExpanded = false; expanded = false; render(); } }, 2200); }
-    } catch { log('remove_failed'); status = 'Removed ' + done + '. Stopped; inspect wallet before retrying.'; expanded = true; }
+    } catch { phase='STOPPED';log('remove_failed'); status = 'Removed ' + done + '. Stopped; inspect wallet before retrying.'; expanded = true; }
     finally { busy = false; render(); publishDebug(); }
   };
+  function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT']);
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {} };
   let mode = get('dialogMode','prompt');
@@ -181,9 +191,9 @@
   report.style.cssText='position:fixed;left:8px;bottom:8px;max-width:min(95vw,640px);font:10px/1.25 monospace;color:#263238;background:#eef3f8;border:1px solid #aab4bf;padding:4px;border-radius:6px;z-index:1000;pointer-events:none;white-space:normal';
   function publishDebug(){
     if(disposed||!expose){report.remove();return;}
-    const context=payment()?'PAYMENT':wallet()?'WALLET':'OTHER';
+    const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.2 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | '+history;
+    const content='CHECKOUT ASSIST v0.1.3 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | '+history;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
