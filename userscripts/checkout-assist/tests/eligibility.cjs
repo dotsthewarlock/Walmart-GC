@@ -18,3 +18,14 @@ for(const input of ['',card,card+'/123',card+'/12345',card+'/'+pin+'\n'+card+'/'
  if(parse(input)!==null)throw Error('parser rejected case');
 }
 console.log('13 parser cases passed');
+
+const ref='11111111-1111-4111-8111-111111111111',head='WMGC-REQUEST\t1\nref\tcardNumber\tpin\n';
+const row=ref+'\t'+card+'\t'+pin,packet=head+row;
+for(const input of [packet,packet+'\n','\uFEFF'+packet,packet.replace(/\n/g,'\r\n'),'\uFEFF'+packet.replace(/\n/g,'\r\n')+'\r\n']){
+ const got=parse(input);if(!got||got.ref!==ref||got.card!==card||got.pin!==pin)throw Error('request accepted case');
+}
+for(const input of [row,packet+'\n'+row,packet+'\n'+row.replace(ref,'22222222-2222-4222-8222-222222222222'),packet.replace('REQUEST\t1','REQUEST\t2'),packet.replace('cardNumber','number'),packet.replace(ref,'not-a-ref'),packet.replace('-4111-','-1111-'),packet.replace('-8111-','-7111-'),packet.replace(ref,ref.toUpperCase().replace('11111111','AAAAAAAA')),packet.replace(card,'0000-0000-0000-0000'),packet.replace(pin,'123'),packet.replace(pin,'12345'),packet+'\tunexpected',packet.replace('REQUEST','RESULT'),packet+'\n'+card+'/'+pin]){
+ if(parse(input)!==null)throw Error('request rejected case');
+}
+if('ref' in parse(card+'/'+pin))throw Error('legacy acquisition ref invented');
+console.log('21 request-reference parser cases passed');

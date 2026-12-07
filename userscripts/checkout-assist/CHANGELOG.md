@@ -1,3 +1,7 @@
+# 0.1.18
+
+Partial reference-aware acquisition: accept one exact Batch v1 request packet alongside legacy clipboard pairs. Ref is transient; no identity association, zero-result cache, packet generation or PWA import. A2–A6 HOLD pending defensible native account/card attribution. Existing transaction logic unchanged; affected synthetic fixtures passed.
+
 # 0.1.17
 
 Use owner-observed Walmart primary, hover and header colours. Share synchronous rendering context, overlay positioning and diagnostic summary reads; consolidate listener registration/cleanup. Preserve fresh transaction checks. Synthetic regression and contrast validation; native acceptance pending.
