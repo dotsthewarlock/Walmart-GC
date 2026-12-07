@@ -46,7 +46,7 @@ jobs:
         run: node .github/scripts/classify-release.cjs --self-test
 
       - name: Standalone Checkout Assist validation
-        if: steps.scope.outputs.lane == 'quick'
+        if: hashFiles('userscripts/checkout-assist/walmart-checkout-assist.user.js') != ''
         run: |
           node --check userscripts/checkout-assist/walmart-checkout-assist.user.js
           test -f userscripts/checkout-assist/tests/eligibility.cjs
@@ -54,7 +54,10 @@ jobs:
             node "$test_file"
           done
           node .github/scripts/check-checkout-assist.cjs
-          git diff --check "$BASE_SHA" "$GITHUB_SHA"
+
+      - name: Check quick-lane committed whitespace
+        if: steps.scope.outputs.lane == 'quick'
+        run: git diff --check "$BASE_SHA" "$GITHUB_SHA"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
 
