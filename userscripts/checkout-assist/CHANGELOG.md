@@ -1,3 +1,7 @@
+# 0.1.16
+
+Consolidate launcher, removal, settings and diagnostics in one bottom-right GC Wallet surface, shared Walmart-inspired semantic colors and progressive disclosure. Preserve inline Add GC and native navigation/financial safeguards. Synthetic responsive geometry, contrast and lifecycle checks; rendered/native acceptance pending.
+
 # 0.1.15
 
 Context-aware launcher and settings mounting; collision and hit-test guarded bottom-left placement; native-modal and focus-safe lifecycle. Native acceptance pending.

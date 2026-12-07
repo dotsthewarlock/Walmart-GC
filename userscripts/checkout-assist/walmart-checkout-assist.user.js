@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.15
+// @version      0.1.16
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -85,52 +85,47 @@
     if(busy && modalPending(phase)) abort(phase==='AWAIT_CONFIRM'?'CONFIRM_TIMEOUT':'RESTORE_TIMEOUT');
     throw Error('Timed out; inspect wallet before retrying.');
   }
-  let zero = true, expanded = true, busy = false, stop = false, seen = false, status = '', timer, manualExpanded = false, disposed = false;
-  const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;right:16px;bottom:88px;z-index:2147483646;';
-  const shadow = host.attachShadow({mode:'open'});
-  shadow.innerHTML = `<style>
-    :host{font:14px system-ui;color:#182033}*{box-sizing:border-box}
-    section{background:#f4f7ff;color:#182033;padding:12px;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(290px,calc(100vw - 32px))}
-    header{display:flex;align-items:center;justify-content:space-between;font-weight:600}
-    button{font:inherit;cursor:pointer;border:0;min-height:44px;border-radius:24px;padding:8px 16px;background:#2458a6;color:white}
-    button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #ba8400;outline-offset:2px}
-    #fab{width:56px;height:56px;border-radius:16px;background:#d7e3ff;color:#173c75;padding:14px;box-shadow:0 3px 10px #0003}
-    #min{background:transparent;color:inherit;padding:4px 12px}label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
-    input{appearance:none;width:48px;height:28px;border:2px solid #687281;border-radius:20px;background:#dce1eb;cursor:pointer}
-    input:before{content:'';display:block;width:16px;height:16px;margin:4px;border-radius:50%;background:#687281}
-    input:checked{background:#2458a6;border-color:#2458a6}input:checked:before{background:white;transform:translateX(19px)}
-    #run,#stop{width:100%;margin-top:6px}#stop{background:#555e70}#status{font-size:12px;margin-top:8px;overflow-wrap:anywhere}
-    [hidden]{display:none!important}
-    </style><button id="fab" aria-label="Expand gift card assist"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h5M15 15h4"/></svg></button>
-    <section id="panel" aria-label="Gift card assist"><header>Gift card assist<button id="min" aria-label="Minimize">−</button></header>
-    <label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label>
-    <button id="run"></button><button id="stop" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></section>`;
-  const $ = id => shadow.getElementById(id);
-  function mount(node, root) { if(root && node.parentElement!==root) root.append(node); }
+  let zero=true,busy=false,stop=false,status='',timer,disposed=false;
+  // Walmart-inspired repository seed; neutral M3 semantic roles shared across helper surfaces.
+  const palette='--gc-primary:#0071dc;--gc-on-primary:#fff;--gc-surface:#fff;--gc-surface-low:#f5f5f5;--gc-text:#2e2f32;--gc-tonal:#e6f1fc;--gc-on-tonal:#004b91;--gc-outline:#737579;--gc-inverse:#2e2f32;--gc-on-inverse:#fff;';
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;right:8px;bottom:8px;z-index:2147483646;width:48px;height:48px;'+palette;
+  host.hidden=true;
+  const shadow=host.attachShadow({mode:'closed'});
+  shadow.innerHTML=`<style>
+    :host{font:14px system-ui;color:var(--gc-text)}*{box-sizing:border-box}[hidden]{display:none!important}
+    button,select{font:inherit;border:1px solid var(--gc-outline);background:var(--gc-surface);color:var(--gc-text);border-radius:24px;min-height:48px;padding:8px 12px;cursor:pointer}
+    button:disabled,input:disabled,select:disabled{opacity:.48;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gc-primary);outline-offset:2px}
+    #launch{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:transparent;opacity:.65}
+    #launch:hover,#launch:focus-visible,#launch[aria-expanded=true]{opacity:1;background:var(--gc-tonal)}
+    #hint{display:none;position:absolute;bottom:52px;right:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:var(--gc-inverse);color:var(--gc-on-inverse);padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}
+    #launch:hover+#hint,#launch:focus-visible+#hint{display:block}#launch[aria-expanded=true]+#hint{display:none}
+    #pane{position:absolute;right:0;bottom:56px;padding:16px;background:var(--gc-surface);border:1px solid var(--gc-outline);border-radius:20px;box-shadow:0 3px 14px #0003;width:320px;overflow:auto;overscroll-behavior:contain}
+    header{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:12px 0 4px}p,#status{font-size:12px;overflow-wrap:anywhere;margin:6px 0}
+    label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none;accent-color:var(--gc-primary)}select{max-width:120px}
+    #close{width:48px;padding:0;border:0}#run,#stop{width:100%;margin:6px 0}#run{background:var(--gc-primary);color:var(--gc-on-primary);border:0}#stop{background:var(--gc-tonal);color:var(--gc-on-tonal)}
+    details{border-top:1px solid var(--gc-outline);margin-top:8px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary:after{content:'▾'}details[open]>summary:after{content:'▴'}
+    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-primary)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.16</span>
+    <section id="pane" role="region" aria-label="GC Wallet" hidden><header><h2>GC Wallet</h2><button id="close" type="button" aria-label="Close GC Wallet">×</button></header>
+    <div id="removal" hidden><label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label><button id="run" type="button"></button><button id="stop" type="button" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></div>
+    <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
+  const $=id=>shadow.getElementById(id),launcher=$('launch'),pane=$('pane'),hint=$('hint');
+  function mount(node,root){if(root&&node.parentElement!==root)root.append(node);}
   let phase='IDLE';
   function modalPending(p){return p==='AWAIT_CONFIRM'||p==='AWAIT_RESTORE';}
-  function render() {
-    const root = wallet(), count = scan(root, zero).length, all = scan(root, false).length;
-    if (disposed || !root || unsaved().length) { host.hidden = true; if (busy && !modalPending(phase) && !unsaved().length) stop = true; if(!busy){seen = false; manualExpanded = false;} return; }
-    mount(host,root);
-    if (!seen && all) { expanded = count > 0; seen = true; }
-    if (!busy && !count && !status && !manualExpanded) expanded = false;
-    host.hidden = !seen && !all && !busy;
-    $('panel').hidden = !expanded;
-    $('fab').hidden = expanded;
-    $('fab').setAttribute('aria-label', 'Expand gift card assist; ' + count + ' eligible');
-    $('fab').style.opacity = count ? '1' : '.65';
-    $('run').textContent = 'Remove ' + count + (count === 1 ? ' card' : ' cards');
-    $('run').disabled = busy || count === 0;
-    $('filter').disabled = busy;
-    $('stop').hidden = !busy;
-    $('status').textContent = status || (count ? '' : 'No eligible gift cards.');
+  function render(){
+    const root=wallet(),blocked=disposed||!root||unsaved().length;
+    if(blocked&&busy&&!modalPending(phase)&&!unsaved().length)stop=true;
+    const count=blocked?0:scan(root,zero).length;
+    setChanged($('removal'),'hidden',blocked);
+    setChanged($('run'),'textContent','Remove '+count+(count===1?' card':' cards'));
+    setChanged($('run'),'disabled',blocked||busy||pasting||tipping||count===0);
+    setChanged($('filter'),'disabled',busy||pasting||tipping);
+    setChanged($('stop'),'hidden',!busy);
+    setChanged($('status'),'textContent',status||(count?'':'No eligible gift cards.'));
   }
-  $('fab').onclick = () => { manualExpanded = true; expanded = true; render(); };
-  $('min').onclick = () => { manualExpanded = false; expanded = false; render(); };
-  $('filter').onchange = () => { zero = $('filter').checked; status = ''; render(); };
-  $('stop').onclick = () => { stop = true; status = 'Stopping after current action…'; render(); };
+  $('filter').onchange=()=>{zero=$('filter').checked;status='';render();};
+  $('stop').onclick=()=>{stop=true;status='Stopping after current action…';render();};
   $('run').onclick = async () => {
     if (disposed || busy || pasting || tipping || unsaved().length) return;
     let root = wallet(); const batch = scan(root, zero).map(label), mode = zero;
@@ -191,8 +186,8 @@
         root=wallet();done++;debug.done=done;phase='WALLET_READY';reportCheck('REMOVAL_OBSERVED'); await delay(250);
       }
       phase=stop?'STOPPED':'COMPLETE';log('remove_done'); status = 'Removed ' + done + '/' + batch.length + ' cards.' + (stop ? ' Stopped.' : '');
-      if (!stop) { clearTimeout(timer); timer = setTimeout(() => { if (!busy) { status = ''; manualExpanded = false; expanded = false; render(); } }, 2200); }
-    } catch { phase='STOPPED';log('remove_failed'); status = 'Removed ' + done + '. Stopped; inspect wallet before retrying.'; expanded = true; }
+      if (!stop) { clearTimeout(timer); timer = setTimeout(() => { if (!busy) { status = ''; render(); } }, 2200); }
+    } catch { phase='STOPPED';log('remove_failed'); status = 'Removed ' + done + '. Stopped; inspect wallet before retrying.'; }
     finally { saveSummary('REMOVE');busy = false; render(); publishDebug(); }
   };
   function abort(code){reportCheck(code);throw Error(code);}
@@ -271,7 +266,7 @@
   function anonymousElement(e){if(!elementIds.has(e))elementIds.set(e,++elementSerial);return elementIds.get(e);}
   function targetKind(e){
     if(!e||typeof e.closest!=='function')return 'NONE';
-    if([host,pasteHost,settingsHost,launcherHost].includes(e))return 'HELPER';
+    if([host,pasteHost].includes(e))return 'HELPER';
     for(const [name,selector] of diagnosticSelectors){if(e.closest(selector))return name;}
     if(e.closest('input'))return 'OTHER_INPUT';
     if(e.closest('button'))return 'OTHER_BUTTON';
@@ -334,7 +329,7 @@
     if(!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.15 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.16 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -354,17 +349,17 @@
   }
   const SAVE='button[data-dca-aid="B:C07F7A2DCD"][type="submit"][form="single-form-add-payment"][data-test-id="continueBtn"]';
   const pasteHost=document.createElement('div');
-  pasteHost.style.cssText='position:fixed;z-index:10000;display:none';
+  pasteHost.style.cssText='position:fixed;z-index:10000;display:none;'+palette;
   const ps=pasteHost.attachShadow({mode:'closed'});
   const pasteButton=document.createElement('button');
   const ADD_WIDTH=78,ADD_HEIGHT=28;
   pasteButton.type='button';pasteButton.textContent='+ Add GC';
   pasteButton.setAttribute('aria-label','Add and save gift card');
-  pasteButton.style.cssText='box-sizing:border-box;font:600 13px system-ui;border:0;border-radius:24px;background:#d7e3ff;color:#173c75;padding:0 8px;width:'+ADD_WIDTH+'px;height:'+ADD_HEIGHT+'px;cursor:pointer';
-  ps.append(pasteButton);
+  pasteButton.style.cssText='box-sizing:border-box;font:600 13px system-ui;border:0;border-radius:24px;background:var(--gc-tonal);color:var(--gc-on-tonal);padding:0 8px;width:'+ADD_WIDTH+'px;height:'+ADD_HEIGHT+'px;cursor:pointer';
+  ps.append(pasteButton);const pasteStyle=document.createElement('style');pasteStyle.textContent='button:focus-visible{outline:3px solid var(--gc-primary);outline-offset:2px}';ps.append(pasteStyle);
   let pasting=false, epoch=0, walletBefore=null, walletSeen=null, snackTimer=0;
   let unresolvedSave=false;
-  const snack=document.createElement('div');snack.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;z-index:2147483645;pointer-events:none;background:#303033;color:white;padding:12px 16px;border-radius:8px;font:14px system-ui;box-shadow:0 2px 6px #0003;display:none';snack.setAttribute('role','status');
+  const snack=document.createElement('div');snack.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;z-index:2147483645;pointer-events:none;background:var(--gc-inverse);color:var(--gc-on-inverse);padding:12px 16px;border-radius:8px;font:14px system-ui;box-shadow:0 2px 6px #0003;display:none;'+palette;snack.setAttribute('role','status');
   let observedDialogs=new WeakSet();
   let navigationAt=-Infinity, interrupted=false, nativeIntent=0;
   function unsaved() {
@@ -392,7 +387,7 @@
     root.addEventListener('click',e=>e.stopPropagation());
   }
   function nativeNavigation(e){
-    if(!e.isTrusted||[host,pasteHost,settingsHost,launcherHost].includes(e.target))return;
+    if(!e.isTrusted||[host,pasteHost].includes(e.target))return;
     nativeIntent++;
     if(e.type!=='click')return;
     const target=e.target.closest?.('button');
@@ -405,7 +400,7 @@
   function historyNavigation(){nativeIntent++;navigationAt=performance.now();stopInterrupted();log('DIALOG_NATIVE_PRIORITY');}
   function focusObserved(e){
     const target=e.target;
-    if([host,pasteHost,settingsHost,launcherHost].includes(target))log('focus_helper');
+    if([host,pasteHost].includes(target))log('focus_helper');
     else if(wallet()?.contains(target)||payment()===target)log('focus_native');
   }
   function dialogTick(proof=null) {
@@ -535,7 +530,7 @@
     return true;
   }
   function capacityNative(e){
-    if(!e.isTrusted||[host,pasteHost,settingsHost,launcherHost].includes(e.target))return;
+    if(!e.isTrusted||[host,pasteHost].includes(e.target))return;
     if(e.type==='click'){
       const button=e.target.closest?.('button'),context=payment()?null:addContext();
       if(button&&context?.add===button){armCapacity(context);return;}
@@ -604,7 +599,7 @@
       candidates.push(...headingCandidates(band,h,group?.balance?.getBoundingClientRect(),ADD_WIDTH,ADD_HEIGHT));
       if(group?.row||row===parent)break;
     }
-    const obstacles=placementObstacles(candidates,controls,[host,settingsHost,snack,launcherHost]);
+    const obstacles=placementObstacles(candidates,controls,[host,snack,...(!host.hidden&&!pane.hidden?[pane]:[])]);
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
     if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     mount(pasteHost,parent);
@@ -786,18 +781,13 @@
     }catch{tipStatus('TIP_FAILED');}
     finally{tipping=false;scheduleSnapshot();}
   }
-  const launcherHost=document.createElement('div');
-  launcherHost.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483644;width:48px;height:48px';
-  const launcherShadow=launcherHost.attachShadow({mode:'closed'});
-  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.15</span>`;
-  const launcher=launcherShadow.getElementById('launch'),hint=launcherShadow.getElementById('hint');
   function updateLauncher(){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.15 · '+state;
-    if(hint.textContent!==summary)hint.textContent=summary;
-    launcher.disabled=busy||pasting||tipping;
-    const status=settings.getElementById('runtime'),message=summary+' · '+overlay+' · '+(lastSummary()||'No recorded operation');
-    if(status.textContent!==message)status.textContent=message;
+    const summary='Checkout Assist v0.1.16 · '+state;
+    setChanged(hint,'textContent',summary);
+    setChanged($('runtime'),'textContent',summary+' · '+overlay+' · '+(lastSummary()||'No recorded operation'));
+    // Keep removal Stop reachable while the native context is safe.
+    for(const e of $('prefs').querySelectorAll('input,select,button'))setChanged(e,'disabled',busy||pasting||tipping);
   }
   function resolveLauncherRoot(body,root,restricted,modals,isVisible){
     if(restricted&&!root||modals.some(d=>!root||!d.contains(root)))return null;
@@ -810,91 +800,79 @@
     return resolveLauncherRoot(document.body,root,restricted,dialogs(),visible);
   }
   function launcherCandidates(bounds,vw,vh){
-    const left=Math.max(8,bounds.left+8),bottom=Math.min(vh-8,bounds.bottom-8);
-    return [0,56,112,168].map(offset=>({left,right:left+48,top:bottom-offset-48,bottom:bottom-offset})).filter(r=>r.right<=Math.min(vw-4,bounds.right-4)&&r.top>=Math.max(4,bounds.top+4));
+    const right=Math.min(vw-8,bounds.right-8),bottom=Math.min(vh-8,bounds.bottom-8);
+    return [0,56,112,168].map(offset=>({left:right-48,right,top:bottom-offset-48,bottom:bottom-offset})).filter(r=>r.left>=Math.max(4,bounds.left+4)&&r.top>=Math.max(4,bounds.top+4));
   }
-  function sameLauncherContext(root){
-    return !!root&&launcherHost.parentElement===root&&settingsHost.parentElement===root&&visible(root);
-  }
+  function sameLauncherContext(root){return !!root&&host.parentElement===root&&visible(root);}
   function launcherHit(rect){
     const target=document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2);
-    return target===launcherHost||launcherHost.contains(target);
+    return target===host||host.contains(target);
+  }
+  function surfaceBounds(root){return root===document.body?{left:0,top:0,right:innerWidth,bottom:innerHeight}:root.getBoundingClientRect();}
+  function panelLimits(bounds,placement,vw,vh){
+    return {width:Math.max(0,Math.min(vw,bounds.right,placement.right)-Math.max(0,bounds.left)-8),height:Math.max(0,Math.min(vh,placement.top)-Math.max(0,bounds.top)-16)};
   }
   function layoutLauncher(controls=placementControls()){
     if(disposed)return false;
     const root=launcherRoot();
-    const hide=()=>{closeSettings(false);setChanged(launcherHost,'hidden',true);return false;};
+    const hide=()=>{closeSettings(false);setChanged(host,'hidden',true);return false;};
     if(!root||unsaved().length)return hide();
-    if(!sameLauncherContext(root)){
-      closeSettings(false);mount(launcherHost,root);mount(settingsHost,root);
-    }
-    const bounds=root===document.body?{left:0,top:0,right:innerWidth,bottom:innerHeight}:root.getBoundingClientRect();
-    const candidates=launcherCandidates(bounds,innerWidth,innerHeight);
-    const obstacles=placementObstacles(candidates,controls,[host,pasteHost,snack]);
+    if(!sameLauncherContext(root)){closeSettings(false);mount(host,root);}
+    const bounds=surfaceBounds(root),candidates=launcherCandidates(bounds,innerWidth,innerHeight),obstacles=placementObstacles(candidates,controls,[pasteHost,snack]);
     for(const placement of candidates){
       if(!safeRect(placement,obstacles,innerWidth,innerHeight))continue;
-      setChanged(launcherHost.style,'left',placement.left+'px');setChanged(launcherHost.style,'bottom',(innerHeight-placement.bottom)+'px');
-      setChanged(launcherHost,'hidden',false);
-      const actual=launcherHost.getBoundingClientRect();
+      setChanged(host.style,'right',(innerWidth-placement.right)+'px');setChanged(host.style,'bottom',(innerHeight-placement.bottom)+'px');setChanged(host,'hidden',false);
+      const actual=host.getBoundingClientRect();
       if(!safeRect(actual,obstacles,innerWidth,innerHeight)||Math.abs(actual.left-placement.left)>2||Math.abs(actual.top-placement.top)>2||!launcherHit(actual))continue;
-      setChanged(settingsHost.style,'left',placement.left+'px');
-      setChanged(settingsHost.style,'bottom',(innerHeight-placement.top+8)+'px');
-      const panel=settings.getElementById('pane');
-      setChanged(panel.style,'maxWidth',Math.max(0,Math.min(innerWidth,bounds.right)-placement.left-8)+'px');
-      setChanged(panel.style,'maxHeight',Math.max(0,placement.top-Math.max(0,bounds.top)-16)+'px');
-      if(busy||pasting||tipping)closeSettings(false);
-      if(!settingsHost.hidden&&!settingsFits(root))closeSettings(false);
+      const limits=panelLimits(bounds,placement,innerWidth,innerHeight);
+      setChanged(pane.style,'maxWidth',limits.width+'px');setChanged(pane.style,'maxHeight',limits.height+'px');
+      if(!pane.hidden&&!settingsFits(root))closeSettings(false);
       return true;
     }
     return hide();
   }
   function settingsFits(root){
-    const r=settingsHost.getBoundingClientRect(),b=root===document.body?{left:0,top:0,right:innerWidth,bottom:innerHeight}:root.getBoundingClientRect();
-    return r.width>=160&&r.height>=80&&r.left>=Math.max(0,b.left)&&r.top>=Math.max(0,b.top)&&r.right<=Math.min(innerWidth,b.right)&&r.bottom<=Math.min(innerHeight,b.bottom);
+    const r=pane.getBoundingClientRect(),b=surfaceBounds(root);
+    if(r.width<160||r.height<80||r.left<Math.max(0,b.left)||r.top<Math.max(0,b.top)||r.right>Math.min(innerWidth,b.right)||r.bottom>Math.min(innerHeight,b.bottom))return false;
+    // Native confirmation, navigation and submission controls must remain usable.
+    const protectedControls=[...document.querySelectorAll(CLOSE+',button[aria-label="Back to wallet"],'+SAVE+','+CONFIRM+',button[type="submit"]')].filter(visible);
+    return !protectedControls.some(e=>rectOverlap(r,e.getBoundingClientRect()));
   }
   function layoutHelpers(){const controls=placementControls();layoutLauncher(controls);layoutPaste(controls);updateLauncher();}
-  const settingsHost=document.createElement('div');
-  settingsHost.style.cssText='position:fixed;left:8px;bottom:64px;z-index:2147483646';
-  settingsHost.hidden=true;
-  const settings=settingsHost.attachShadow({mode:'closed'});
-  settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}*{box-sizing:border-box}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(320px,calc(100vw - 16px));max-height:min(70vh,calc(100vh - 80px));overflow:auto}button,select{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:20px;min-height:48px;padding:8px 12px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2458a6;outline-offset:2px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:16px 0 4px}p{font-size:12px;overflow-wrap:anywhere;margin:6px 0}fieldset{border:0;padding:0;margin:10px 0}label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none}select{max-width:120px}#close{min-width:48px}details{margin-top:12px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center}</style><section id="pane" role="region" aria-label="Checkout Assist settings"><header><h2>Checkout Assist</h2><button id="close" type="button" aria-label="Close settings">×</button></header><p id="runtime"></p><h3>Checkout</h3><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></section>';
   function refreshSettings(){
-    settings.getElementById('autoRecover').checked=autoRecover;
-    settings.getElementById('autoTip').checked=autoTip;settings.getElementById('expose').checked=expose;
-    settings.getElementById('maxActive').value=String(maxActive);settings.getElementById('profile').value=profile;updateLauncher();
+    $('autoRecover').checked=autoRecover;$('autoTip').checked=autoTip;$('expose').checked=expose;
+    $('maxActive').value=String(maxActive);$('profile').value=profile;updateLauncher();
   }
   function openSettings(){
-    if(disposed||busy||pasting||tipping||unsaved().length||!layoutLauncher())return;
+    if(disposed||unsaved().length||!layoutLauncher())return;
     const root=launcherRoot();if(!sameLauncherContext(root))return;
-    refreshSettings();setChanged(settingsHost,'hidden',false);launcher.setAttribute('aria-expanded','true');
+    refreshSettings();render();setChanged(pane,'hidden',false);launcher.setAttribute('aria-expanded','true');
     if(!settingsFits(root)){closeSettings(false);return;}
-    settings.getElementById('close').focus({preventScroll:true});
-    if(settings.activeElement!==settings.getElementById('close'))closeSettings(false);
+    $('close').focus({preventScroll:true});if(shadow.activeElement!==$('close'))closeSettings(false);
   }
   function closeSettings(restore=false){
-    const wasOpen=!settingsHost.hidden;
-    setChanged(settingsHost,'hidden',true);
+    const wasOpen=!pane.hidden;setChanged(pane,'hidden',true);
     if(launcher.getAttribute('aria-expanded')!=='false')launcher.setAttribute('aria-expanded','false');
-    if(wasOpen&&restore&&!launcherHost.hidden&&sameLauncherContext(launcherRoot())&&visible(launcherHost)&&!launcher.disabled)launcher.focus({preventScroll:true});
+    if(wasOpen&&restore&&!host.hidden&&sameLauncherContext(launcherRoot())&&visible(host)&&!launcher.disabled)launcher.focus({preventScroll:true});
   }
-  launcher.onclick=()=>{if(settingsHost.hidden)openSettings();else closeSettings(true);};
-  function settingsOutside(e){if(!settingsHost.hidden&&!e.composedPath().includes(settingsHost)&&!e.composedPath().includes(launcherHost))closeSettings(false);}
-  function settingsEscape(e){if(e.key==='Escape'&&!settingsHost.hidden&&e.composedPath().some(n=>n===settingsHost||n===launcherHost)){e.stopPropagation();e.preventDefault();closeSettings(true);}}
-  settings.getElementById('maxActive').onchange=e=>{maxActive=normalizeLimit(Number(e.target.value));put('maxActiveGC',maxActive);capacityPermit=null;layoutHelpers();publishDebug();};
-  function chooseProfile(name){if(!diagnosticProfiles.has(name))return;profile=name;traceUntil=name==='Trace'?Date.now()+120000:0;put('diagnosticProfile',name);settings.getElementById('profile').value=name;scheduleSnapshot();}
-  settings.getElementById('profile').onchange=e=>chooseProfile(e.target.value);
-  settings.getElementById('autoRecover').onchange=e=>{autoRecover=e.target.checked;put('autoRecoverHelper',autoRecover);scheduleSnapshot();};
-  settings.getElementById('autoTip').onchange=e=>{autoTip=e.target.checked;put('autoTipZero',autoTip);if(autoTip)void tipTick();};
-  settings.getElementById('expose').onchange=e=>{expose=e.target.checked;put('exposeDiagnostics',expose);publishDebug();};
-  settings.getElementById('close').onclick=()=>closeSettings(true);
-  settings.getElementById('export').onclick=()=>{
+  launcher.onclick=()=>{if(pane.hidden)openSettings();else closeSettings(true);};
+  function settingsOutside(e){if(!pane.hidden&&!e.composedPath().includes(host))closeSettings(false);}
+  function settingsEscape(e){if(e.key==='Escape'&&!pane.hidden&&e.composedPath().includes(host)){e.stopPropagation();e.preventDefault();closeSettings(true);}}
+  $('maxActive').onchange=e=>{maxActive=normalizeLimit(Number(e.target.value));put('maxActiveGC',maxActive);capacityPermit=null;layoutHelpers();publishDebug();};
+  function chooseProfile(name){if(!diagnosticProfiles.has(name))return;profile=name;traceUntil=name==='Trace'?Date.now()+120000:0;put('diagnosticProfile',name);$('profile').value=name;scheduleSnapshot();}
+  $('profile').onchange=e=>chooseProfile(e.target.value);
+  $('autoRecover').onchange=e=>{autoRecover=e.target.checked;put('autoRecoverHelper',autoRecover);scheduleSnapshot();};
+  $('autoTip').onchange=e=>{autoTip=e.target.checked;put('autoTipZero',autoTip);if(autoTip)void tipTick();};
+  $('expose').onchange=e=>{expose=e.target.checked;put('exposeDiagnostics',expose);publishDebug();};
+  $('close').onclick=()=>closeSettings(true);
+  $('export').onclick=()=>{
     const url=URL.createObjectURL(new Blob([JSON.stringify({events:safeEvents(),timeline,snapshot:snapshotText,profile},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='checkout-assist-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  settings.getElementById('clearLog').onclick=()=>{put('events',[]);put('lastSummary',null);timeline=[];diagnosticDropped=0;diagnosticDirty=true;flushTimeline();scheduleSnapshot();publishDebug();settings.getElementById('clearLog').textContent='Cleared';};
+  $('clearLog').onclick=()=>{put('events',[]);put('lastSummary',null);timeline=[];diagnosticDropped=0;diagnosticDirty=true;flushTimeline();scheduleSnapshot();publishDebug();$('clearLog').textContent='Cleared';};
   GM_registerMenuCommand('Checkout Assist settings',openSettings);
   for(const name of diagnosticProfiles)GM_registerMenuCommand('Diagnostics: '+name,()=>chooseProfile(name));
-  protectPointer(shadow);protectPointer(ps);
-  for(const root of [settings,launcherShadow])for(const type of ['pointerdown','mousedown','click'])root.addEventListener(type,e=>e.stopPropagation());
+  protectPointer(ps);
+  for(const type of ['pointerdown','mousedown','click'])shadow.addEventListener(type,e=>e.stopPropagation());
   document.addEventListener('pointerdown',settingsOutside,true);document.addEventListener('keydown',settingsEscape,true);
   for(const type of ['click','input','change'])document.addEventListener(type,capacityNative,true);
   GM_registerMenuCommand('Add / Paste and Save GC',()=>{void pasteButton.onclick();});
@@ -910,14 +888,14 @@
   let pending = false;
   const observer = new MutationObserver(records => {
     observerCalls++;observerRecords+=records.length;
-    if (disposed || !records.some(r => r.target !== report && !report.contains(r.target) && r.target !== snack && !snack.contains(r.target) && r.target !== host && r.target !== pasteHost && r.target !== settingsHost && r.target !== launcherHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
+    if (disposed || !records.some(r => r.target !== report && !report.contains(r.target) && r.target !== snack && !snack.contains(r.target) && r.target !== host && r.target !== pasteHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
     observerRelevant++;
     if(profile==='Trace'&&Date.now()<traceUntil){for(const change of records.slice(0,20)){const kind=targetKind(change.target);if(kind!=='NONE')record('MUTATION',kind,change.type==='attributes'?'ATTR':change.type==='childList'?'CHILD':'TEXT',change.addedNodes.length+change.removedNodes.length);}}
     scheduleSnapshot();
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutHelpers(); publishDebug(); void tipTick(); } }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style','aria-pressed','inert','aria-label','data-testid','data-dca-aid','data-qm-mask','type','role']});
-  window.addEventListener('pagehide', () => { record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);for(const type of ['click','focusin','focusout','input','change'])document.removeEventListener(type,diagnosticInteraction,true);window.removeEventListener('error',diagnosticError);window.removeEventListener('unhandledrejection',diagnosticError);disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);for(const type of ['pointerdown','keydown','click'])document.removeEventListener(type,nativeNavigation,true);window.removeEventListener('popstate',historyNavigation);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutHelpers); window.removeEventListener('scroll',layoutHelpers,true);document.removeEventListener('pointerdown',settingsOutside,true);document.removeEventListener('keydown',settingsEscape,true);for(const type of ['click','input','change'])document.removeEventListener(type,capacityNative,true);capacityPermit=null; host.remove(); pasteHost.remove(); settingsHost.remove();launcherHost.remove(); report.remove();clearTimeout(snackTimer);snack.remove(); epoch++; }, {once:true});
+  window.addEventListener('pagehide', () => { record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);for(const type of ['click','focusin','focusout','input','change'])document.removeEventListener(type,diagnosticInteraction,true);window.removeEventListener('error',diagnosticError);window.removeEventListener('unhandledrejection',diagnosticError);disposed = true; stop = true; document.removeEventListener('click',tipManual,true);document.removeEventListener('input',tipManual,true);for(const type of ['pointerdown','keydown','click'])document.removeEventListener(type,nativeNavigation,true);window.removeEventListener('popstate',historyNavigation);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutHelpers); window.removeEventListener('scroll',layoutHelpers,true);document.removeEventListener('pointerdown',settingsOutside,true);document.removeEventListener('keydown',settingsEscape,true);for(const type of ['click','input','change'])document.removeEventListener(type,capacityNative,true);capacityPermit=null; host.remove(); pasteHost.remove(); report.remove();clearTimeout(snackTimer);snack.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutHelpers);
   window.addEventListener('scroll',layoutHelpers,true);
   record('START','NONE','BOOT');dialogTick(); render(); layoutHelpers(); publishDebug(); void tipTick(); scheduleSnapshot();
