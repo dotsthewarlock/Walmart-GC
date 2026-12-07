@@ -18,6 +18,6 @@ let writes=0;const obj={get x(){return 'same'},set x(v){writes++}};
 setChanged(obj,'x','same');eq(writes,0);setChanged(obj,'x','different');eq(writes,1);
 eq(source.includes("pasteButton.textContent='+ Add GC'"),true);
 eq((source.match(/pasteButton\.textContent\s*=/g)||[]).length,1);
-eq(source.includes('layoutLauncher(controls);layoutPaste(controls)'),true);
+eq(source.includes('layoutLauncher(controls,frame);layoutPaste(controls,frame)'),true);
 eq(!extract('  function layoutPaste','  function fill').includes('label[for='),true);
 console.log(n+' unified placement fixtures passed');

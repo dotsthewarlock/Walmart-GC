@@ -40,4 +40,23 @@ const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05
 const palette=Object.fromEntries([...source.matchAll(/--gc-([a-z-]+):#([a-f0-9]{3,6});/g)].map(m=>[m[1],m[2]]));
 for(const [a,b] of [['primary','on-primary'],['surface','text'],['tonal','on-tonal'],['inverse','on-inverse']])eq(contrast(palette[a],palette[b])>=4.5,true);
 eq(contrast(palette.outline,palette.surface)>=3,true);
-console.log(n+' consolidated launcher, geometry, lifecycle and contrast fixtures passed');
+
+{
+const frameSource=extract('  function renderContext(','  function launcherRoot(');
+const calls={payment:0,wallet:0,form:0,dialogs:0,unsaved:0,add:0,queries:0};
+const body={},field={},w={},form={},back={},close={},doc={body,querySelectorAll(q){calls.queries++;return q==='close'?[close]:[back];}};
+let active=false;
+const discover=new Function('document','location','URLSearchParams','CLOSE','visible','payment','wallet','paymentContainer','dialogs','unsaved','addContext','resolveLauncherRoot',frameSource+';return renderContext;')(doc,{search:'?wv=main'},URLSearchParams,'close',()=>true,b=>{calls.payment++;return active?field:null},(p,v,c)=>{calls.wallet++;return p?null:w},(p,k,b)=>{calls.form++;return form},()=>{calls.dialogs++;return []},ds=>{calls.unsaved++;return []},()=>{calls.add++;return {root:w}},resolveLauncherRoot);
+let frame=discover();eq(frame.wallet,w);eq(frame.root,w);eq(calls,{payment:1,wallet:1,form:0,dialogs:1,unsaved:1,add:1,queries:2});
+active=true;frame=discover();eq(frame.field,field);eq(frame.root,form);eq(calls,{payment:2,wallet:2,form:1,dialogs:2,unsaved:2,add:1,queries:4});
+eq(source.includes('const frame=renderContext(),controls=placementControls();'),true);
+eq(source.includes('publishDebug(frame)'),true);
+eq(source.includes('const previous=lastSummary();updateLauncher(previous);'),true);
+eq(source.includes("bindListeners(false)"),true);
+eq(source.includes("bindListeners(true)"),true);
+eq(contrast(palette.hover,palette['on-primary'])>=4.5,true);
+eq(contrast(palette.header,palette['on-primary'])>=4.5,true);
+eq(palette.primary,'0071dc');eq(palette.hover,'0066c6');eq(palette.header,'0053e2');
+}
+
+console.log(n+' consolidated launcher, rendering, lifecycle and contrast fixtures passed');

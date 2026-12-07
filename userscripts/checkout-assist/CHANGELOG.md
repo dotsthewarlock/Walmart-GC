@@ -1,3 +1,7 @@
+# 0.1.17
+
+Use owner-observed Walmart primary, hover and header colours. Share synchronous rendering context, overlay positioning and diagnostic summary reads; consolidate listener registration/cleanup. Preserve fresh transaction checks. Synthetic regression and contrast validation; native acceptance pending.
+
 # 0.1.16
 
 Consolidate launcher, removal, settings and diagnostics in one bottom-right GC Wallet surface, shared Walmart-inspired semantic colors and progressive disclosure. Preserve inline Add GC and native navigation/financial safeguards. Synthetic responsive geometry, contrast and lifecycle checks; rendered/native acceptance pending.

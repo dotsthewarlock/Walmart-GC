@@ -30,5 +30,5 @@ eq(handler.indexOf('const initialCapacity=capacityFor')<handler.indexOf('await a
 eq(handler.indexOf('armCapacity(current)')<handler.indexOf('helperClick(add)'),true);
 eq(handler.indexOf('const finalCapacity=capacityFor')<handler.indexOf('save.click()'),true);
 eq(source.includes("GM_registerMenuCommand('Add / Paste and Save GC',()=>{void pasteButton.onclick();})"),true);
-eq(source.includes('aria-expanded="false"'),true);eq(source.includes("e.key==='Escape'"),true);eq(source.includes("host.remove()"),true);
+eq(source.includes('aria-expanded="false"'),true);eq(source.includes("e.key==='Escape'"),true);eq(source.includes("for(const node of [host,pasteHost,report,snack])node.remove()"),true);
 console.log(n+' capacity and launcher checks passed');
