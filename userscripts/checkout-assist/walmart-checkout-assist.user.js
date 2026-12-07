@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.0
+// @version      0.1.1
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -86,9 +86,11 @@
     <label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label>
     <button id="run"></button><button id="stop" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></section>`;
   const $ = id => shadow.getElementById(id);
+  function mount(node, root) { if(root && node.parentElement!==root) root.append(node); }
   function render() {
     const root = wallet(), count = scan(root, zero).length, all = scan(root, false).length;
-    if (!root || unsaved().length) { host.hidden = true; if (busy) stop = true; seen = false; manualExpanded = false; return; }
+    if (disposed || !root || unsaved().length) { host.hidden = true; if (busy && !unsaved().length) stop = true; if(!busy){seen = false; manualExpanded = false;} return; }
+    mount(host,root);
     if (!seen && all) { expanded = count > 0; seen = true; }
     if (!busy && !count && !status && !manualExpanded) expanded = false;
     host.hidden = !seen && !all && !busy;
@@ -108,13 +110,16 @@
   $('stop').onclick = () => { stop = true; status = 'Stopping after current action…'; render(); };
   $('run').onclick = async () => {
     if (disposed || busy || pasting || unsaved().length) return;
+    helperAt=performance.now();
     const root = wallet(), batch = scan(root, zero).map(label), mode = zero;
     if (!batch.length) return;
     if (batch.length > 5 && !window.confirm('Remove ' + batch.length + ' gift cards' + (mode ? ' with $0 balances' : ', including cards that may have funds') + '?')) return;
-    busy = true; stop = false; log('remove_start'); let done = 0;
+    busy = true; stop = false; interrupted=false; log('remove_start'); let done = 0;
     try {
       for (const id of batch) {
         if (stop) break;
+        await recoverBoundary(root, batch.slice(done));
+        if(stop) break;
         const current = wallet();
         if (!current) throw Error('Wallet closed.');
         const b = scan(current, mode).find(e => label(e) === id);
@@ -125,7 +130,7 @@
         status = 'Removing ' + (done + 1) + '/' + batch.length; render();
         b.click();
         const c = await waitFor(() => {
-          if (disposed || stop || unsaved().length) throw Error('Stopped before confirmation.');
+          if (disposed || stop || unsaved().length || interrupted) throw Error('Stopped before confirmation; pending action uncertain.');
           const fresh = dialogs().filter(d => !prior.has(d));
           if (fresh.length > 1) throw Error('Unexpected dialogs.');
           if (fresh.length !== 1) return null;
@@ -136,9 +141,10 @@
           if (mentioned.some(x => x !== id.slice(-4))) throw Error('Confirmation card mismatch.');
           return candidates[0];
         });
-        if (disposed || stop || !wallet() || !actionable(c)) throw Error('Stopped before confirmation; inspect open dialog.');
+        if (disposed || stop || interrupted || unsaved().length || !wallet() || !actionable(c)) throw Error('Stopped before confirmation; inspect open dialog.');
         c.click();
         await waitFor(() => {
+          if(disposed || interrupted || unsaved().length) throw Error('Interrupted after confirmation.');
           const w = wallet();
           if (!w) throw Error('Wallet closed before verification.');
           return ![...w.querySelectorAll(REMOVE)].some(e => label(e) === id) && !visible(c);
@@ -151,7 +157,7 @@
     finally { busy = false; render(); }
   };
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper']);
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {} };
   let mode = get('dialogMode','prompt');
@@ -179,25 +185,71 @@
   pasteButton.style.cssText='font:600 13px system-ui;border:0;border-radius:24px;background:#d7e3ff;color:#173c75;padding:0 12px;height:40px;cursor:pointer';
   ps.append(pasteButton);
   let pasting=false, epoch=0;
-  let seenDialogs=new WeakSet();
+  let seenDialogs=new WeakSet(), observedDialogs=new WeakSet();
+  let helperAt=-Infinity, navigationAt=-Infinity, interrupted=false;
   function unsaved() {
     return dialogs().filter(d=>[...d.querySelectorAll('h2')].some(h=>h.textContent.trim()==='Unsaved changes') && d.textContent.includes('Are you sure you want to leave?'));
   }
+  function dialogDecision(pref, helper, navigation, active) {
+    if(pref==='prompt')return 'pause';
+    if(pref==='stay')return 'stay';
+    if(pref==='leave' && navigation && !helper && !active)return 'leave';
+    return helper?'stay':'pause';
+  }
+  function protectPointer(root) {
+    root.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      helperAt=performance.now();navigationAt=-Infinity;log('helper_pointer');
+      e.preventDefault();e.stopPropagation();
+    });
+    root.addEventListener('mousedown',e=>{if(e.button===0){e.preventDefault();e.stopPropagation();}});
+    root.addEventListener('click',e=>{helperAt=performance.now();navigationAt=-Infinity;e.stopPropagation();});
+  }
+  function nativeNavigation(e){
+    if(!e.isTrusted || !e.target.closest || unsaved().length)return;
+    const target=e.target.closest('button');
+    if(target && target.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]') && visible(target)){
+      navigationAt=performance.now();helperAt=-Infinity;log('native_navigation');
+    }
+  }
+  function focusObserved(e){
+    const target=e.target;
+    if([host,pasteHost,settingsHost].includes(target))log('focus_helper');
+    else if(wallet()?.contains(target)||payment()===target)log('focus_native');
+  }
   function dialogTick() {
     const ds=unsaved();
-    if (!ds.length) {seenDialogs=new WeakSet();return;}
-    if (ds.length!==1) return;
+    if (!ds.length) {seenDialogs=new WeakSet();observedDialogs=new WeakSet();return;}
+    if (ds.length!==1) {interrupted=true;stop=true;return;}
     const d=ds[0]; if(seenDialogs.has(d)) return;
-    seenDialogs.add(d); stop=true; epoch++; log('dialog_seen');
-    if(mode==='prompt') return;
-    const aid=mode==='stay'?'B:FDB619F3D9':'B:A57259D2A0', text=mode==='stay'?'Go back':'Leave';
+    const now=performance.now(), helper=now-helperAt<2000, navigation=now-navigationAt<2000;
+    if(!observedDialogs.has(d)){
+      observedDialogs.add(d);interrupted=true;epoch++;log('dialog_seen');log('dialog_pause');
+    }
+    const decision=dialogDecision(mode,helper,navigation,busy||pasting);
+    if(decision==='pause')return;
+    const aid=decision==='stay'?'B:FDB619F3D9':'B:A57259D2A0', text=decision==='stay'?'Go back':'Leave';
     const buttons=[...d.querySelectorAll('button')].filter(e=>actionable(e)&&e.getAttribute('data-dca-aid')===aid&&e.textContent.trim()===text);
-    if(buttons.length===1){log(mode==='stay'?'dialog_stay':'dialog_leave');buttons[0].click();}
+    if(buttons.length!==1)return;
+    seenDialogs.add(d);
+    if(decision==='leave')stop=true;
+    log(decision==='stay'?'dialog_stay':'dialog_leave');buttons[0].click();
+  }
+  async function recoverBoundary(root,remaining){
+    if(!interrupted&&!unsaved().length)return;
+    status='Paused; resolving interruption…';
+    await waitFor(()=>!unsaved().length,6000);
+    if(disposed||stop||wallet()!==root||!remaining.every(id=>scan(root,zero).some(e=>label(e)===id))){
+      log('dialog_uncertain');throw Error('Context changed; inspect wallet.');
+    }
+    interrupted=false;log('dialog_recovered');
   }
   function layoutPaste() {
     const field=payment(), l=document.querySelector('label[for="cc-number"]');
     pasteHost.style.display='none';
-    if(!field||!l||!visible(l)||dialogs().some(d=>!d.contains(field))) return;
+    if(disposed||!field||!l||!visible(l)||dialogs().some(d=>!d.contains(field))) return;
+    const parent=field.closest('form')||field.closest('[role="dialog"]');
+    if(!parent)return;mount(pasteHost,parent);
     const a=l.getBoundingClientRect(), f=field.getBoundingClientRect();
     const required=[...document.querySelectorAll('span')].filter(e=>visible(e)&&e.textContent.trim()==='* Required field').map(e=>e.getBoundingClientRect()).filter(x=>x.bottom<=a.top+4&&a.top-x.top<65&&Math.abs(x.left-a.left)<20).sort((x,y)=>y.top-x.top)[0];
     if(!required) return;
@@ -243,10 +295,10 @@
   settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(290px,calc(100vw - 64px))}button{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:24px;padding:10px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible{outline:3px solid #2458a6}h2{font-size:16px;margin:0 0 12px}p{font-size:12px}fieldset{border:0;padding:0;margin:12px 0}label{display:block;margin:12px 0}</style><section role="region" aria-label="Checkout Assist settings"><h2>Checkout Assist settings</h2><fieldset><legend>Unsaved changes</legend><button data-mode="stay">Stay</button><button data-mode="prompt">Prompt</button><button data-mode="leave">Leave</button></fieldset><p id="modeHelp"></p><label><input id="clear" type="checkbox" disabled> Clear clipboard after verified addition (not yet available)</label><p>Diagnostics: local, sanitized, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button> <button id="close">Close</button></section>';
   function refreshSettings(){
     for(const e of settings.querySelectorAll('[data-mode]'))e.setAttribute('aria-pressed',String(e.dataset.mode===mode));
-    settings.getElementById('modeHelp').textContent=mode==='leave'?'Automatically discard unsaved changes.':mode==='stay'?'Automatically return to the form.':'Use Walmart confirmation.';
+    settings.getElementById('modeHelp').textContent=mode==='leave'?'Discard only after explicit native navigation.':mode==='stay'?'Automatically return to the form.':'Use Walmart confirmation.';
     settings.getElementById('clear').checked=clear;
   }
-  function openSettings(){if(disposed||busy||pasting)return;refreshSettings();settingsHost.hidden=false;settings.querySelector('button').focus();}
+  function openSettings(){if(disposed||busy||pasting)return;refreshSettings();const root=wallet()||payment()?.closest('form')||payment()?.closest('[role="dialog"]');if(!root)return;mount(settingsHost,root);settingsHost.hidden=false;}
   settings.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>{
     if(e.dataset.mode==='leave'&&mode!=='leave'&&!window.confirm('Automatically discard unsaved changes?'))return;
     mode=e.dataset.mode;put('dialogMode',mode);refreshSettings();
@@ -258,16 +310,16 @@
   settings.getElementById('clearLog').onclick=()=>{put('events',[]);settings.getElementById('clearLog').textContent='Cleared';};
   GM_registerMenuCommand('Checkout Assist settings',openSettings);
   $('settings').onclick=openSettings;
-  document.body.append(settingsHost);
-  document.body.append(pasteHost);
-  document.body.append(host);
+  protectPointer(shadow);protectPointer(ps);protectPointer(settings);
+  document.addEventListener('click',nativeNavigation,true);
+  document.addEventListener('focusin',focusObserved,true);
   let pending = false;
   const observer = new MutationObserver(records => {
     if (disposed || !records.some(r => r.target !== host && r.target !== pasteHost && r.target !== settingsHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutPaste(); } }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style']});
-  window.addEventListener('pagehide', () => { disposed = true; stop = true; observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); settingsHost.remove(); epoch++; }, {once:true});
+  window.addEventListener('pagehide', () => { disposed = true; stop = true; document.removeEventListener('click',nativeNavigation,true);document.removeEventListener('focusin',focusObserved,true);observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); settingsHost.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutPaste);
   window.addEventListener('scroll',layoutPaste,true);
   dialogTick(); render(); layoutPaste();
