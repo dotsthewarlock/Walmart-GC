@@ -1,7 +1,9 @@
-# Walmart Checkout Assist v0.1.10
+# Walmart Checkout Assist v0.1.11
 
 Standalone userscript; release requires independent review and mandatory CI. Install from the [stable userscript URL](https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js) after release. In Walmart Canada checkout, open Edit payment and use Add GC in the Gift cards heading gap, or Paste & Save GC in the payment form. Default removal targets explicit zero-balance warnings only. More than five requires confirmation. The explicit clipboard action activates the exact native Save card control once; Place order remains manual. An unconfirmed save fences further assisted additions in the current document. Inspect the wallet before reloading. Use the Tampermonkey menu or wallet settings button for preferences and sanitized diagnostic export. Unsaved changes defaults to Prompt; Leave is opt-in. Clipboard clearing is inactive until an attributable successful-add marker and safe clipboard comparison are verified; clipboard is never cleared by this candidate. No credential persistence, network requests or Wallet integration. Disable/uninstall to roll back.
 
 Run `node tests/eligibility.cjs` and `node tests/add-gc.cjs` from this directory. Native card association, PIN lifecycle, positioning and dialog behavior require user acceptance. No real credentials in tests. Package via `python3 package.py`.
 
 The Add GC shortcut recognizes the native review-order page and wallet panel; it prefers the semantic Gift cards heading gap, with collision-checked placement near the native Add payment control as fallback. If no safe placement or unique native context exists, use the existing Tampermonkey menu or manual controls. Native placement and save acknowledgement require owner verification.
+
+A shared strict heading matcher accepts the native optional numeric selection count. Placement uses the entire heading rectangle. Native acceptance remains separate.

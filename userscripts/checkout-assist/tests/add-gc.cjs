@@ -6,7 +6,7 @@ const source=fs.readFileSync(path.join(__dirname,'../walmart-checkout-assist.use
 const a=source.indexOf('  function addControl('),b=source.indexOf('  function cartContext(',a);
 assert(a>=0&&b>a);
 const expected='button[data-dca-aid="B:3CA9E1C2C6"][type="button"][aria-label="Add a new payment method"]';
-const {addControl,headingPlacement,headingRow,acquireGiftCard,resolveAddContext}=new Function('visible','actionable','navigator','parsePair',source.slice(a,b)+';return {addControl,headingPlacement,headingRow,acquireGiftCard,resolveAddContext};')(e=>e.visible!==false,e=>!e.disabled,{clipboard:{readText:async()=> 'synthetic'}},v=>({test:v}));
+const {addControl,headingPlacement,headingRow,acquireGiftCard,resolveAddContext,isGiftHeading,giftHeadings}=new Function('visible','actionable','navigator','parsePair',source.slice(a,b)+';return {addControl,headingPlacement,headingRow,acquireGiftCard,resolveAddContext,isGiftHeading,giftHeadings};')(e=>e.visible!==false,e=>!e.disabled,{clipboard:{readText:async()=> 'synthetic'}},v=>({test:v}));
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
 const btn={textContent:'Add a new payment method'};
 const root=buttons=>({querySelectorAll:s=>{assert.equal(s,expected);return buttons;}});
@@ -40,4 +40,36 @@ eq(resolveAddContext({...doc,querySelectorAll:s=>s===expected?[btn,{...btn}]:[h]
 eq(resolveAddContext({...doc,querySelectorAll:s=>s===expected?[btn]:[h,h]},null,'/checkout/review-order','main','synthetic'),{reason:'ADD_HEADING_AMBIGUOUS'});
 const newSection={...section};btn.parentElement=newSection;eq(resolveAddContext(doc,null,'/checkout/review-order','main','synthetic').root,newSection);btn.parentElement=section;
 eq(headingPlacement(row,{right:80,top:50,bottom:74},{left:250,top:80,bottom:100},78,28),null);
+// Native nested selection-count markup, represented by synthetic DOM objects:
+// <div class="flex flex-row justify-between"><h3>Gift cards<span>(4 selected)</span></h3><span data-qm-mask="true">$46.47</span></div>
+const close={parentElement:section};
+let paymentOpen=false,search='?wv=main',closeNodes=[close];
+const walletDoc={body:{},querySelectorAll:()=>closeNodes};
+section.parentElement=walletDoc.body;
+const wa=source.indexOf('  const wallet ='),wb=source.indexOf('  function scan(',wa);
+assert(wa>=0&&wb>wa);
+const wallet=new Function('document','location','payment','CLOSE','visible','giftHeadings','URLSearchParams',source.slice(wa,wb)+';return wallet;')(walletDoc,{get search(){return search;}},()=>paymentOpen?'field':null,'synthetic-close',e=>e.visible!==false,giftHeadings,URLSearchParams);
+for(const text of ['Gift cards','Gift cards(0 selected)','Gift cards(1 selected)','Gift cards (4 selected)','Gift cards\n(12 selected)']){
+  h.textContent=text;bal.textContent='$46.47';
+  eq(isGiftHeading(h),true);eq(wallet(),section);
+  eq(headingRow(section),{row:parent,heading:h,balance:bal});
+  eq(resolveAddContext(doc,wallet(),'/checkout/review-order','main','synthetic'),{root:section,add:btn});
+}
+for(const text of ['Gift cards available','Other Gift cards','Gift cards(4 selected) extra','Gift cards(-1 selected)','Gift cards(4.5 selected)','Gift cards(selected)','Gift cards(4 removed)']){
+  h.textContent=text;eq(isGiftHeading(h),false);eq(wallet(),null);
+}
+h.textContent='Gift cards(4 selected)';
+h.visible=false;eq(isGiftHeading(h),false);eq(wallet(),null);h.visible=true;
+paymentOpen=true;eq(wallet(),null);paymentOpen=false;
+search='?wv=single_add_payment_form';eq(wallet(),null);search='?wv=main';
+closeNodes=[close,{...close}];eq(wallet(),null);closeNodes=[close];
+const originalQuery=section.querySelectorAll;section.querySelectorAll=()=>[h,{...h}];eq(wallet(),null);section.querySelectorAll=originalQuery;
+const ra=source.indexOf('  function rectOverlap('),rb=source.indexOf('  function layoutPaste(',ra);
+const safeRect=new Function(source.slice(ra,rb)+';return safeRect;')();
+const fullHeading={left:0,right:140,top:50,bottom:74},balanceRect={left:250,right:300,top:50,bottom:74};
+const gap=headingPlacement(row,fullHeading,balanceRect,78,28);
+eq(gap.left>=fullHeading.right+8,true);eq(gap.right<=balanceRect.left-8,true);
+eq(safeRect(gap,[fullHeading,balanceRect],320,120),true);
+eq(safeRect(gap,[{left:175,right:200,top:45,bottom:80}],320,120),false);
+eq(headingPlacement(row,{...fullHeading,right:180},balanceRect,78,28),null);
 (async()=>{eq(await acquireGiftCard(),{test:'synthetic'});eq(await acquireGiftCard('wallet'),null);console.log(n+' Add GC fixtures passed');})().catch(e=>{console.error(e);process.exitCode=1;});

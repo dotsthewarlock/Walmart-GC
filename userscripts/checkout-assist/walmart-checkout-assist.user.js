@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.10
+// @version      0.1.11
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -41,7 +41,9 @@
     const close = [...document.querySelectorAll(CLOSE)].filter(visible);
     if (close.length !== 1) return null;
     for (let p = close[0].parentElement; p && p !== document.body; p = p.parentElement) {
-      if ([...p.querySelectorAll('h1,h2,h3,h4,[role="heading"],div,span')].some(e => e.childElementCount === 0 && e.textContent.trim() === 'Gift cards')) return p;
+      const heads=giftHeadings(p);
+      if(heads.length>1)return null;
+      if(heads.length===1)return p;
     }
     return null;
   };
@@ -324,7 +326,7 @@
     if(disposed||!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.10 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.11 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -427,11 +429,15 @@
     const a=[...root.querySelectorAll('button[data-dca-aid="B:3CA9E1C2C6"][type="button"][aria-label="Add a new payment method"]')].filter(visible);
     return a.length===1&&actionable(a[0])&&a[0].textContent.trim()==='Add a new payment method'?a[0]:null;
   }
+  function isGiftHeading(e){
+    // Native heading includes an optional nested, dynamic selection count.
+    return visible(e)&&/^Gift cards(?:\s*\(\s*\d+\s+selected\s*\))?$/.test(e.textContent.trim().replace(/\s+/g,' '));
+  }
   function giftHeadings(root){
     if(!root)return [];
-    const semantic=[...root.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')].filter(e=>visible(e)&&e.textContent.trim()==='Gift cards');
+    const semantic=[...root.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')].filter(isGiftHeading);
     if(semantic.length)return semantic;
-    return [...root.querySelectorAll('span,div')].filter(e=>e.childElementCount===0&&visible(e)&&e.textContent.trim()==='Gift cards');
+    return [...root.querySelectorAll('span,div')].filter(e=>e.childElementCount===0&&isGiftHeading(e));
   }
   function resolveAddContext(doc,knownWallet,path,view,cart){
     if(!cart)return {reason:'ADD_CONTEXT_MISSING'};

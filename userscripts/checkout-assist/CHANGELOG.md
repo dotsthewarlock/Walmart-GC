@@ -1,3 +1,7 @@
+# 0.1.11
+
+Recognize dynamic nested Gift cards selection counts in wallet context and Add GC placement. Reject ambiguous headings; preserve native action and acknowledgement safeguards. Synthetic DOM fixtures; native acceptance pending.
+
 # 0.1.10
 
 Semantic Gift cards heading discovery, independently validated review-page Add context, collision-checked fallback and explicit ambiguity diagnostics. Retains exact native controls, existing acknowledgement and retry fences. Native placement pending.
