@@ -4,6 +4,42 @@ Use this one cycle for the V0.3 product. No live credentials or merchant/Sheet
 requests are needed for synthetic tests. Native IndexedDB and page-restart checks
 already passed for the V0.3A.1 foundation; do not repeatedly rerun that old harness.
 
+## Standalone Checkout Assist release lane (Q1–Q10)
+
+The `validate / build-and-check` check and pull-request/main-push triggers retain
+their identities. Classify the exact checked-out revision against the event
+base with the already-reviewed base revision classifier. Quick is restricted to
+added or modified ordinary non-executable files in the explicit Checkout Assist
+allowlist; empty, missing, nonancestor, mixed, deleted, renamed, type-changed,
+unknown or untrusted-source diffs select full. Changes to classifiers, test
+contracts, workflows, dependencies and shared runtime always use full validation.
+
+Quick runs Node syntax, eligibility/parser fixtures, all standalone CJS tests,
+the maintained checkout safety contract, committed whitespace and conflict
+checks without npm install, browser provisioning or unrelated builds. Mixed
+changes with the standalone script present also run these tests. A focused
+independent exact-candidate review remains mandatory. Native submission,
+acknowledgement, privacy and credential-sensitive changes require affected
+acceptance; synthetic tests do not establish merchant acceptance.
+
+Deliver a commit-pinned installation URL after lightweight validation, clearly
+labelled candidate until approved publication. Record exact candidate, baseline,
+scope classification, test evidence, review, native acceptance disposition,
+publication authority and rollback in the existing PR. Reuse only applicable
+evidence. Promote using non-force expected-head protection and verify the raw
+production script identity. A rollback is a new guarded revision restoring the
+reviewed previous script, or removing the new script if no prior main artifact
+exists; it does not undo merchant actions. No automatic retry or transaction.
+
+Pages publication uses the same trusted-base classifier; quick changes skip
+Wallet and Companion rebuild/deployment. Manual dispatch and unknown scope use
+the existing full path. The Worker is not deployed by this lane. Bootstrap
+without a previously reviewed classifier defaults to full validation and full
+Pages publication. Do not activate altered validation/deployment semantics until
+actual required checks, branch/ruleset enforcement and release authority are
+verified; no required check is bypassed. Roll back governance by restoring
+the prior workflow and classifier/test blobs under the same release controls.
+
 ## Automated cycle
 
 F1 failure acceptance: shared extension/bookmarklet inert fixtures use ordinary
