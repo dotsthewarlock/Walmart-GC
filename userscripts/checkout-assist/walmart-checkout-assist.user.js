@@ -82,7 +82,7 @@
     #run,#stop{width:100%;margin-top:6px}#stop{background:#555e70}#status{font-size:12px;margin-top:8px;overflow-wrap:anywhere}
     [hidden]{display:none!important}
     </style><button id="fab" aria-label="Expand gift card assist"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h5M15 15h4"/></svg></button>
-    <section id="panel" aria-label="Gift card assist"><header>Gift card assist<button id="min" aria-label="Minimize">−</button></header>
+    <section id="panel" aria-label="Gift card assist"><header>Gift card assist<button id="settings" aria-label="Settings">⚙</button><button id="min" aria-label="Minimize">−</button></header>
     <label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label>
     <button id="run"></button><button id="stop" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></section>`;
   const $ = id => shadow.getElementById(id);
@@ -150,6 +150,7 @@
     } catch { log('remove_failed'); status = 'Removed ' + done + '. Stopped; inspect wallet before retrying.'; expanded = true; }
     finally { busy = false; render(); }
   };
+  let operation=0, started=0;
   const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed']);
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {} };
@@ -158,10 +159,11 @@
   let clear = get('clearClipboard',true) !== false;
   function safeEvents() {
     const now=Date.now(), previous=get('events',[]);
-    return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time})).slice(-500);
+    return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time,operation:Number.isSafeInteger(x.operation)&&x.operation>=0?x.operation:0,elapsed:Number.isFinite(x.elapsed)&&x.elapsed>=0?Math.min(x.elapsed,600000):0})).slice(-500);
   }
   function log(event) {
-    if (allowed.has(event)) put('events',[...safeEvents(),{event,time:Date.now()}].slice(-500));
+    if(event==='paste_start'||event==='remove_start'){operation=Math.floor(Math.random()*1000000000);started=performance.now();}
+    if (allowed.has(event)) put('events',[...safeEvents(),{event,time:Date.now(),operation,elapsed:Math.max(0,Math.round(performance.now()-started))}].slice(-500));
   }
   function parsePair(text) {
     if (typeof text!=='string' || text.length>160) return null;
@@ -234,26 +236,38 @@
     }catch{log('paste_failed');window.alert('Gift card fill incomplete. Inspect the form.');}
     finally{pasting=false;layoutPaste();}
   };
-  GM_registerMenuCommand('Unsaved changes preferences',()=>{
-    const v=window.prompt('Unsaved changes: stay, prompt, or leave',mode);
-    if(!['stay','prompt','leave'].includes(v))return;
-    if(v==='leave'&&!window.confirm('Automatically discard unsaved payment changes?'))return;
-    mode=v;put('dialogMode',mode);
+  const settingsHost=document.createElement('div');
+  settingsHost.style.cssText='position:fixed;right:16px;bottom:88px;z-index:2147483646';
+  settingsHost.hidden=true;
+  const settings=settingsHost.attachShadow({mode:'closed'});
+  settings.innerHTML='<style>:host{font:14px system-ui;color:#182033}section{padding:16px;background:#f4f7ff;border-radius:20px;box-shadow:0 3px 14px #0003;width:min(290px,calc(100vw - 64px))}button{font:inherit;border:1px solid #687281;background:transparent;color:#173c75;border-radius:24px;padding:10px;cursor:pointer}button[aria-pressed=true]{background:#d7e3ff}button:focus-visible,input:focus-visible{outline:3px solid #2458a6}h2{font-size:16px;margin:0 0 12px}p{font-size:12px}fieldset{border:0;padding:0;margin:12px 0}label{display:block;margin:12px 0}</style><section role="region" aria-label="Checkout Assist settings"><h2>Checkout Assist settings</h2><fieldset><legend>Unsaved changes</legend><button data-mode="stay">Stay</button><button data-mode="prompt">Prompt</button><button data-mode="leave">Leave</button></fieldset><p id="modeHelp"></p><label><input id="clear" type="checkbox" disabled> Clear clipboard after verified addition (not yet available)</label><p>Diagnostics: local, sanitized, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button> <button id="close">Close</button></section>';
+  function refreshSettings(){
+    for(const e of settings.querySelectorAll('[data-mode]'))e.setAttribute('aria-pressed',String(e.dataset.mode===mode));
+    settings.getElementById('modeHelp').textContent=mode==='leave'?'Automatically discard unsaved changes.':mode==='stay'?'Automatically return to the form.':'Use Walmart confirmation.';
+    settings.getElementById('clear').checked=clear;
+  }
+  function openSettings(){if(disposed||busy||pasting)return;refreshSettings();settingsHost.hidden=false;settings.querySelector('button').focus();}
+  settings.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>{
+    if(e.dataset.mode==='leave'&&mode!=='leave'&&!window.confirm('Automatically discard unsaved changes?'))return;
+    mode=e.dataset.mode;put('dialogMode',mode);refreshSettings();
   });
-  GM_registerMenuCommand('Toggle clear clipboard preference (not active)',()=>{clear=!clear;put('clearClipboard',clear);window.alert('Conditional clearing '+(clear?'enabled in preferences (awaiting verified success marker)':'disabled'));});
-  GM_registerMenuCommand('Export sanitized diagnostics',()=>{
+  settings.getElementById('close').onclick=()=>{settingsHost.hidden=true;};
+  settings.getElementById('export').onclick=()=>{
     const url=URL.createObjectURL(new Blob([JSON.stringify(safeEvents(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='checkout-assist-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  });
-  GM_registerMenuCommand('Clear diagnostics',()=>put('events',[]));
+  };
+  settings.getElementById('clearLog').onclick=()=>{put('events',[]);settings.getElementById('clearLog').textContent='Cleared';};
+  GM_registerMenuCommand('Checkout Assist settings',openSettings);
+  $('settings').onclick=openSettings;
+  document.body.append(settingsHost);
   document.body.append(pasteHost);
   document.body.append(host);
   let pending = false;
   const observer = new MutationObserver(records => {
-    if (disposed || !records.some(r => r.target !== host && r.target !== pasteHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
+    if (disposed || !records.some(r => r.target !== host && r.target !== pasteHost && r.target !== settingsHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); render(); layoutPaste(); } }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style']});
-  window.addEventListener('pagehide', () => { disposed = true; stop = true; observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); epoch++; }, {once:true});
+  window.addEventListener('pagehide', () => { disposed = true; stop = true; observer.disconnect(); clearTimeout(timer); window.removeEventListener('resize',layoutPaste); window.removeEventListener('scroll',layoutPaste,true); host.remove(); pasteHost.remove(); settingsHost.remove(); epoch++; }, {once:true});
   window.addEventListener('resize',layoutPaste);
   window.addEventListener('scroll',layoutPaste,true);
   dialogTick(); render(); layoutPaste();
