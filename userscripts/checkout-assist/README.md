@@ -1,4 +1,4 @@
-# Walmart Checkout Assist v0.1.12
+# Walmart Checkout Assist v0.1.13
 
 Standalone userscript; release requires independent review and mandatory CI. Install from the [stable userscript URL](https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js) after release. In Walmart Canada checkout, open Edit payment and use Add GC in the Gift cards heading gap, or Paste & Save GC in the payment form. Default removal targets explicit zero-balance warnings only. More than five requires confirmation. The explicit clipboard action activates the exact native Save card control once; Place order remains manual. An unconfirmed save fences further assisted additions in the current document. Inspect the wallet before reloading. Use the Tampermonkey menu or wallet settings button for preferences and sanitized diagnostic export. Unsaved changes defaults to Prompt; Leave is opt-in. Clipboard clearing is inactive until an attributable successful-add marker and safe clipboard comparison are verified; clipboard is never cleared by this candidate. No credential persistence, network requests or Wallet integration. Disable/uninstall to roll back.
 
@@ -9,3 +9,5 @@ The Add GC shortcut recognizes the native review-order page and wallet panel; it
 A shared strict heading matcher accepts the native optional numeric selection count. Placement uses the entire heading rectangle. Native acceptance remains separate.
 
 Bottom-left GC Wallet icon opens consolidated settings. Run `node tests/capacity.cjs` from this directory. Maximum active selected cards defaults to five (configurable 1–5). Assisted acquisition requires a reliable native count; Save requires a same-cart, same-field transition permit no older than 30 seconds. Unknown or changed counts block assistance. Open the form from a recognized wallet context or use manual controls. No server-wide or other-tab guarantee. Native launcher, capacity and save acceptance remain outstanding.
+
+Unified + Add GC uses the same compact button and native heading band in both supported views. If no collision-free heading position exists, use the existing Tampermonkey menu. Native placement acceptance remains outstanding. Run `node tests/unified-placement.cjs` from this directory.

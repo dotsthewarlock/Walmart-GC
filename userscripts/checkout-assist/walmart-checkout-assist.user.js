@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.12
+// @version      0.1.13
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -330,7 +330,7 @@
     if(!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.12 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.13 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -353,9 +353,10 @@
   pasteHost.style.cssText='position:fixed;z-index:10000;display:none';
   const ps=pasteHost.attachShadow({mode:'closed'});
   const pasteButton=document.createElement('button');
-  pasteButton.type='button'; pasteButton.textContent='Paste GC';
-  pasteButton.setAttribute('aria-label','Paste and save gift card');
-  pasteButton.style.cssText='font:600 13px system-ui;border:0;border-radius:24px;background:#d7e3ff;color:#173c75;padding:0 12px;height:40px;cursor:pointer';
+  const ADD_WIDTH=78,ADD_HEIGHT=28;
+  pasteButton.type='button';pasteButton.textContent='+ Add GC';
+  pasteButton.setAttribute('aria-label','Add and save gift card');
+  pasteButton.style.cssText='box-sizing:border-box;font:600 13px system-ui;border:0;border-radius:24px;background:#d7e3ff;color:#173c75;padding:0 8px;width:'+ADD_WIDTH+'px;height:'+ADD_HEIGHT+'px;cursor:pointer';
   ps.append(pasteButton);
   let pasting=false, epoch=0, walletBefore=null, walletSeen=null, snackTimer=0;
   let unresolvedSave=false;
@@ -461,9 +462,9 @@
     }
     return {reason:'ADD_CONTEXT_MISSING'};
   }
-  function addContext(){
+  function addContext(knownWallet=wallet()){
     if(payment()||new URLSearchParams(location.search).get('wv')==='single_add_payment_form')return {reason:'ADD_CONTEXT_MISSING'};
-    return resolveAddContext(document,wallet(),location.pathname,new URLSearchParams(location.search).get('wv'),cartContext());
+    return resolveAddContext(document,knownWallet,location.pathname,new URLSearchParams(location.search).get('wv'),cartContext());
   }
   function headingRow(root){
     const heads=giftHeadings(root);
@@ -564,55 +565,51 @@
   function safeRect(candidate,obstacles,vw,vh){
     return candidate.left>=4&&candidate.top>=4&&candidate.right<=vw-4&&candidate.bottom<=vh-4&&!obstacles.some(r=>rectOverlap(candidate,r));
   }
-  function layoutPaste() {
-    const field=payment(),context=field?null:addContext(),w=field?null:wallet();
-    if(!field&&w)observeWallet(w);
-    pasteHost.style.display='none';
-    fallbackReason='NONE';
-    capacityState=capacityFor(field,context);
-    if(disposed||(!field&&!context?.root)){fallbackReason=context?.reason||'PASTE_NO_CONTEXT';overlayState('PASTE_NO_CONTEXT');return;}
-    const parent=field?paymentContainer(field):context.root,add=field?null:context.add;
-    if(!parent){overlayState('PASTE_NO_CONTAINER');return;}
-    const anchor=field||add;
-    if(!anchor||unsaved().length||dialogs().some(d=>!d.contains(anchor))){overlayState('PASTE_BLOCKED');return;}
-    const a=anchor.getBoundingClientRect(),width=field?132:78,height=field?40:28;
-    const l=field?[...parent.querySelectorAll('label[for="cc-number"]')].filter(visible):[];
-    const labelRect=l.length===1?l[0].getBoundingClientRect():null;
-    // Only viewport-fixed placement, no native DOM layout insertion.
-    // Prefer label gap, then blank space at either side of the native control.
-    const points=[];
-    let preferred=null;
-    if(field){
-      if(labelRect)points.push([a.right-width,a.top-height-4],[labelRect.right+8,labelRect.top]);
-      points.push([a.right+8,a.top],[a.left-width-8,a.top],[a.right-width,a.bottom+8],[a.left,a.top-height-8]);
-    }else{
-      const heading=headingRow(parent);
-      if(heading.row){
-        const rect=headingPlacement(heading.row.getBoundingClientRect(),heading.heading.getBoundingClientRect(),heading.balance.getBoundingClientRect(),width,height);
-        if(rect){preferred=[rect.left,rect.top];points.push(preferred);}
-      }else fallbackReason=heading.reason;
-      if(!preferred&&fallbackReason==='NONE')fallbackReason='PASTE_NO_SAFE_SPACE';
-      points.push([a.right-width,a.top-height-8],[a.right+8,a.top],[a.left-width-8,a.top],[a.right-width,a.bottom+8],[a.left,a.bottom+8],[a.left,a.top-height-8]);
-    }
-    const candidates=points.map(([left,top])=>({left,top,right:left+width,bottom:top+height}));
+  function headingCandidates(row,heading,balance,width,height){
+    const preferred=headingPlacement(row,heading,balance||{left:row.right,top:heading.top,bottom:heading.bottom},width,height);
+    const y=(heading.top+heading.bottom-height)/2;
+    return [preferred,...[heading.right+8,row.right-width-8].filter(x=>x>=heading.right+8&&x>=row.left&&x+width<=row.right-4).map(left=>({left,top:y,right:left+width,bottom:y+height}))].filter(Boolean);
+  }
+  function placementControls(){
     const interactive='button,input,select,textarea,a,label,h1,h2,h3,h4,h5,h6,[role="heading"],[role="button"],[role="link"],[role="alert"],[tabindex]';
-    const obstacles=[...document.querySelectorAll(interactive+',p,span,div')].filter(e=>e!==pasteHost&&!pasteHost.contains(e)&&(e.matches(interactive)||(e.childElementCount===0&&e.textContent.trim()))).map(e=>({e,r:e.getBoundingClientRect()})).filter(({e,r})=>candidates.some(c=>rectOverlap(c,r))&&visible(e)).map(({r})=>r);
-    for(const helper of [host,settingsHost,snack,launcherHost])if(visible(helper))obstacles.push(helper.getBoundingClientRect());
+    return [...document.querySelectorAll(interactive+',p,span,div')].filter(e=>e.matches(interactive)||e.childElementCount===0&&e.textContent.trim()).map(e=>({e,r:e.getBoundingClientRect()}));
+  }
+  function placementObstacles(candidates,controls,helpers){
+    const obstacles=controls.filter(({e,r})=>candidates.some(c=>rectOverlap(c,r))&&visible(e)).map(({r})=>r);
+    for(const helper of helpers)if(visible(helper))obstacles.push(helper.getBoundingClientRect());
+    return obstacles;
+  }
+  function setChanged(obj,key,value){if(obj[key]!==value)obj[key]=value;}
+  function layoutPaste(controls=placementControls()) {
+    const field=payment(),w=field?null:wallet(),context=field?null:addContext(w);
+    if(w)observeWallet(w);
+    fallbackReason='NONE';capacityState=capacityFor(field,context);
+    const hide=code=>{setChanged(pasteHost.style,'display','none');overlayState(code);};
+    if(disposed||(!field&&!context?.root)){fallbackReason=context?.reason||'PASTE_NO_CONTEXT';return hide('PASTE_NO_CONTEXT');}
+    const parent=field?paymentContainer(field):context.root,anchor=field||context.add;
+    if(!parent)return hide('PASTE_NO_CONTAINER');
+    if(!anchor||unsaved().length||dialogs().some(d=>!d.contains(anchor)))return hide('PASTE_BLOCKED');
+    const group=field?null:headingRow(parent);
+    const heads=field?[...parent.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"],span,div')].filter(e=>e.childElementCount===0&&visible(e)&&e.textContent.trim()==='Add a payment method'):group.row?[group.heading]:giftHeadings(parent);
+    if(heads.length!==1){fallbackReason=heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_HEADING_MISSING';return hide('PASTE_NO_SAFE_SPACE');}
+    const heading=heads[0],h=heading.getBoundingClientRect(),candidates=[];
+    // Same heading band in both views; never fall back to unrelated inputs.
+    for(let row=group?.row||heading.parentElement,depth=0;row&&depth<4&&(row===parent||parent.contains(row));row=row.parentElement,depth++){
+      const rect=row.getBoundingClientRect(),band={left:rect.left,right:rect.right,top:h.top,bottom:h.bottom};
+      candidates.push(...headingCandidates(band,h,group?.balance?.getBoundingClientRect(),ADD_WIDTH,ADD_HEIGHT));
+      if(group?.row||row===parent)break;
+    }
+    const obstacles=placementObstacles(candidates,controls,[host,settingsHost,snack,launcherHost]);
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
-    if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
+    if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     mount(pasteHost,parent);
-    pasteButton.textContent=field?'Paste & Save GC':'Add GC';
-    pasteButton.setAttribute('aria-label',field?'Paste and save gift card':'Add gift card from clipboard');
-    pasteButton.style.width=width+'px';pasteButton.style.height=height+'px';pasteButton.style.padding=field?'0 12px':'0 8px';
-    pasteHost.style.cssText='position:fixed;z-index:10000;display:block;left:'+placement.left+'px;top:'+placement.top+'px';
+    setChanged(pasteHost.style,'left',placement.left+'px');setChanged(pasteHost.style,'top',placement.top+'px');setChanged(pasteHost.style,'display','block');
     const actual=pasteHost.getBoundingClientRect();
-    if(!safeRect(actual,obstacles,innerWidth,innerHeight)||Math.abs(actual.left-placement.left)>2||Math.abs(actual.top-placement.top)>2){pasteHost.style.display='none';fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
-    pasteButton.disabled=pasting||busy||tipping||unresolvedSave||capacityState!=='CAPACITY_READY';
+    if(!safeRect(actual,obstacles,innerWidth,innerHeight)||Math.abs(actual.left-placement.left)>2||Math.abs(actual.top-placement.top)>2){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+    setChanged(pasteButton,'disabled',pasting||busy||tipping||unresolvedSave||capacityState!=='CAPACITY_READY');
     const reason=unresolvedSave?'Previous save not confirmed. Inspect Walmart before reloading.':capacityState!=='CAPACITY_READY'?capacityMessage(capacityState):'';
-    pasteHost.title=reason;pasteButton.title=reason;pasteButton.style.opacity=pasteButton.disabled?'.5':'1';
-    const inHeading=preferred&&placement.left===preferred[0]&&placement.top===preferred[1];
-    if(field||inHeading)fallbackReason='NONE';else if(fallbackReason==='NONE')fallbackReason='PASTE_NO_SAFE_SPACE';
-    overlayState(field?'PASTE_PRIMARY':inHeading?'ADD_HEADING_READY':'ADD_FALLBACK_READY');
+    setChanged(pasteHost,'title',reason);setChanged(pasteButton,'title',reason);setChanged(pasteButton.style,'opacity',pasteButton.disabled?'0.5':'1');
+    overlayState(field?'PASTE_PRIMARY':group.row&&placement===candidates[0]?'ADD_HEADING_READY':'ADD_FALLBACK_READY');
   }
   function fill(e,value) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);
@@ -787,30 +784,28 @@
   const launcherHost=document.createElement('div');
   launcherHost.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483644;width:48px;height:48px';
   const launcherShadow=launcherHost.attachShadow({mode:'closed'});
-  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.12</span>`;
+  launcherShadow.innerHTML=`<style>:host{font:13px system-ui;color:#172333}button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;opacity:.58}button:hover,button:focus-visible,button[aria-expanded=true]{opacity:1;background:#dce5ef}button:focus-visible{outline:2px solid #2458a6;outline-offset:1px}button:disabled{cursor:default}#hint{display:none;position:absolute;bottom:52px;left:4px;max-width:min(240px,calc(100vw - 24px));width:max-content;background:#303033;color:white;padding:8px 10px;border-radius:8px;pointer-events:none;overflow-wrap:anywhere}button:hover+#hint,button:focus-visible+#hint{display:block}button[aria-expanded=true]+#hint{display:none}</style><button id="launch" type="button" aria-label="Checkout Assist settings" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="#0B7DFF" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="#FFFFFF" stroke-width="24" /> <path d="M128 220H384" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" /> <g fill="#FFFFFF"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.13</span>`;
   const launcher=launcherShadow.getElementById('launch'),hint=launcherShadow.getElementById('hint');
   function updateLauncher(){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.12 · '+state;
+    const summary='Checkout Assist v0.1.13 · '+state;
     if(hint.textContent!==summary)hint.textContent=summary;
     launcher.disabled=busy||pasting||tipping;
     const status=settings.getElementById('runtime'),message=summary+' · '+overlay+' · '+(lastSummary()||'No recorded operation');
     if(status.textContent!==message)status.textContent=message;
   }
-  function layoutLauncher(){
+  function layoutLauncher(controls=placementControls()){
     if(disposed)return;
     mount(launcherHost,document.body);
-    const controls=[...document.querySelectorAll('button,input,select,textarea,a,[role="button"],[role="link"],[tabindex],h1,h2,h3,h4,p,span')].filter(e=>e.matches('button,input,select,textarea,a,[role="button"],[role="link"],[tabindex]')||e.childElementCount===0&&e.textContent.trim());
     const candidates=[8,64,120,176].map(bottom=>({left:8,right:56,top:innerHeight-bottom-48,bottom:innerHeight-bottom}));
-    const obstacles=controls.map(e=>({e,r:e.getBoundingClientRect()})).filter(({e,r})=>candidates.some(c=>rectOverlap(c,r))&&visible(e)).map(({r})=>r);
-    for(const helper of [host,pasteHost,snack])if(visible(helper))obstacles.push(helper.getBoundingClientRect());
+    const obstacles=placementObstacles(candidates,controls,[host,pasteHost,snack]);
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
     launcherHost.hidden=!placement;
     if(placement)launcherHost.style.bottom=(innerHeight-placement.bottom)+'px';
     settingsHost.style.bottom=(placement?innerHeight-placement.top+8:8)+'px';
     if(unsaved().length||busy||pasting)closeSettings(false);
   }
-  function layoutHelpers(){layoutLauncher();layoutPaste();updateLauncher();}
+  function layoutHelpers(){const controls=placementControls();layoutLauncher(controls);layoutPaste(controls);updateLauncher();}
   const settingsHost=document.createElement('div');
   settingsHost.style.cssText='position:fixed;left:8px;bottom:64px;z-index:2147483646';
   settingsHost.hidden=true;

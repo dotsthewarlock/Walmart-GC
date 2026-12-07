@@ -1,3 +1,7 @@
+# 0.1.13
+
+Unified + Add GC styling and heading-band placement. Reuse one native obstacle query per combined layout pass; avoid redundant static button mutations. Preserve acquisition, capacity and native submission contracts. Synthetic placement tests; native acceptance pending.
+
 # 0.1.12
 
 Persistent GC Wallet settings launcher with canonical local logo, consolidated nonmodal preferences and diagnostics. Selected-card capacity 1–5 (default five), guarded before acquisition, Add and Save. Stale/ambiguous count rejection; native manual controls unchanged. Native acceptance pending.
