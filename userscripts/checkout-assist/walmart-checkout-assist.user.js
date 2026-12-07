@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.8
+// @version      0.1.9
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -195,7 +195,7 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
@@ -217,7 +217,7 @@
   // Diagnostic records contain only enumerated codes and bounded numbers.
   // No DOM text, attributes, input values, URLs, card identities or error messages.
   const diagnosticKinds=new Set(['STATE','CONTROL','MUTATION','CLICK','FOCUSIN','FOCUSOUT','INPUT','CHANGE','POLL','EXCEPTION','STORAGE','START','END','CHECK']);
-  const diagnosticTargets=new Set(['WALLET_CLOSE','REMOVE','CONFIRM','BACK','CARD','PIN','CARD_LABEL','CUSTOM_TIP','TIP_OPTION','TIP_INPUT','STAY','LEAVE','SAVE','OTHER_INPUT','OTHER_BUTTON','HELPER','DIALOG','NONE']);
+  const diagnosticTargets=new Set(['ADD','WALLET_CLOSE','REMOVE','CONFIRM','BACK','CARD','PIN','CARD_LABEL','CUSTOM_TIP','TIP_OPTION','TIP_INPUT','STAY','LEAVE','SAVE','OTHER_INPUT','OTHER_BUTTON','HELPER','DIALOG','NONE']);
   const diagnosticCodes=new Set([...allowed,'IDLE','READY','DISABLED','BLOCKED','MISSING','AMBIGUOUS','ATTEMPT_EXISTS','MANUAL','LOCK_UNAVAILABLE','LOCK_BUSY','CONTEXT_CHANGED','NO_CART','NO_CRYPTO','NO_AMOUNT','NO_CONTROL','PENDING','OK','FAIL','TIMEOUT','SCRIPT','NATIVE','BOOT','PAGEHIDE','ERROR','REJECTION','REMOVED','ADDED','REPLACED','ATTR','CHILD','TEXT','START','FINISHED']);
   const diagnosticProfiles=new Set(['Standard','Enhanced','Trace']);
   let profile=get('diagnosticProfile','Enhanced');if(!diagnosticProfiles.has(profile))profile='Enhanced';
@@ -250,7 +250,7 @@
   }
   function tipEvidence(reason){tipReason=reason;}
   const diagnosticSelectors=[
-    ['WALLET_CLOSE',CLOSE],['REMOVE',REMOVE],['CONFIRM',CONFIRM],
+    ['ADD','button[data-dca-aid="B:3CA9E1C2C6"][aria-label="Add a new payment method"]'],['WALLET_CLOSE',CLOSE],['REMOVE',REMOVE],['CONFIRM',CONFIRM],
     ['BACK','button[aria-label="Back to wallet"]'],['CARD','input#cc-number[autocomplete="cc-number"]'],
     ['PIN','[data-automation-id="cvv"] input[name="cvv"][maxlength="4"]'],['CARD_LABEL','label[for="cc-number"]'],
     ['CUSTOM_TIP','button[data-testid="tipping-option-custom"],button[aria-label^="Custom tip"]'],
@@ -324,7 +324,7 @@
     if(disposed||!expose){report.remove();return;}
     const context=payment()?'PAYMENT':wallet()?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.8 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.9 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | last '+lastSummary()+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -352,6 +352,7 @@
   pasteButton.style.cssText='font:600 13px system-ui;border:0;border-radius:24px;background:#d7e3ff;color:#173c75;padding:0 12px;height:40px;cursor:pointer';
   ps.append(pasteButton);
   let pasting=false, epoch=0, walletBefore=null, walletSeen=null, snackTimer=0;
+  let unresolvedSave=false;
   const snack=document.createElement('div');snack.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;z-index:2147483645;pointer-events:none;background:#303033;color:white;padding:12px 16px;border-radius:8px;font:14px system-ui;box-shadow:0 2px 6px #0003;display:none';snack.setAttribute('role','status');
   let seenDialogs=new WeakSet(), observedDialogs=new WeakSet();
   let helperAt=-Infinity, navigationAt=-Infinity, interrupted=false;
@@ -423,8 +424,28 @@
   }
   function addControl(root){
     if(!root)return null;
-    const a=[...root.querySelectorAll('button')].filter(e=>actionable(e)&&e.textContent.trim()==='Add a payment method');
-    return a.length===1?a[0]:null;
+    const a=[...root.querySelectorAll('button[data-dca-aid="B:3CA9E1C2C6"][type="button"][aria-label="Add a new payment method"]')].filter(visible);
+    return a.length===1&&actionable(a[0])&&a[0].textContent.trim()==='Add a new payment method'?a[0]:null;
+  }
+  function headingRow(root){
+    if(!root)return null;
+    const heads=[...root.querySelectorAll('div.flex.flex-row.justify-between > h3')].filter(e=>visible(e)&&e.textContent.trim()==='Gift cards');
+    if(heads.length!==1)return null;
+    const heading=heads[0],row=heading.parentElement;
+    const balances=[...row.children].filter(e=>e.matches('span[data-qm-mask="true"]')&&visible(e)&&/^\$\s*\d[\d,]*\.\d{2}$/.test(e.textContent.trim()));
+    return balances.length===1?{row,heading,balance:balances[0]}:null;
+  }
+  function headingPlacement(row,heading,balance,width,height){
+    const left=Math.max(row.left,heading.right+8),right=Math.min(row.right,balance.left-8);
+    if(right-left<width||row.bottom<=row.top)return null;
+    const x=(left+right-width)/2,y=(row.top+row.bottom-height)/2;
+    return {left:x,top:y,right:x+width,bottom:y+height};
+  }
+  async function acquireGiftCard(source='clipboard'){
+    // No cross-origin or background acquisition. Credentials stay in the
+    // current explicit operation; future sources require separate authorization.
+    if(source!=='clipboard')return null;
+    return parsePair(await navigator.clipboard.readText());
   }
   function cartContext(){return new URLSearchParams(location.search).get('cartId');}
   function inventoryEvidence(root){
@@ -460,26 +481,33 @@
     if(!parent){overlayState('PASTE_NO_CONTAINER');return;}
     const anchor=field||add;
     if(!anchor||unsaved().length||dialogs().some(d=>!d.contains(anchor))){overlayState('PASTE_BLOCKED');return;}
-    const a=anchor.getBoundingClientRect(),width=field?132:86,height=40;
+    const a=anchor.getBoundingClientRect(),width=field?132:78,height=field?40:28;
     const l=field?[...parent.querySelectorAll('label[for="cc-number"]')].filter(visible):[];
     const labelRect=l.length===1?l[0].getBoundingClientRect():null;
     // Only viewport-fixed placement, no native DOM layout insertion.
     // Prefer label gap, then blank space at either side of the native control.
     const points=[];
-    if(labelRect)points.push([a.right-width,a.top-height-4],[labelRect.right+8,labelRect.top]);
-    points.push([a.right+8,a.top],[a.left-width-8,a.top],[a.right-width,a.bottom+8],[a.left,a.top-height-8]);
+    if(field){
+      if(labelRect)points.push([a.right-width,a.top-height-4],[labelRect.right+8,labelRect.top]);
+      points.push([a.right+8,a.top],[a.left-width-8,a.top],[a.right-width,a.bottom+8],[a.left,a.top-height-8]);
+    }else{
+      const heading=headingRow(w);
+      if(!heading){fallbackReason='ADD_HEADING_MISSING';overlayState('ADD_HEADING_MISSING');return;}
+      const rect=headingPlacement(heading.row.getBoundingClientRect(),heading.heading.getBoundingClientRect(),heading.balance.getBoundingClientRect(),width,height);
+      if(rect)points.push([rect.left,rect.top]);
+    }
     const obstacles=[...parent.querySelectorAll('button,input,select,textarea,a,label,h1,h2,h3,h4,[role="button"],[role="link"],[role="alert"],p,span,div')].filter(e=>e!==pasteHost&&visible(e)&&(e.matches('button,input,select,textarea,a,label,h1,h2,h3,h4,[role="button"],[role="link"],[role="alert"]')||(e.childElementCount===0&&e.textContent.trim()))).map(e=>e.getBoundingClientRect());
     const placement=points.map(([left,top])=>({left,top,right:left+width,bottom:top+height})).find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
     if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
     mount(pasteHost,parent);
     pasteButton.textContent=field?'Paste & Save GC':'Add GC';
     pasteButton.setAttribute('aria-label',field?'Paste and save gift card':'Add gift card from clipboard');
-    pasteButton.style.width=width+'px';pasteButton.style.height=height+'px';
+    pasteButton.style.width=width+'px';pasteButton.style.height=height+'px';pasteButton.style.padding=field?'0 12px':'0 8px';
     pasteHost.style.cssText='position:fixed;z-index:10000;display:block;left:'+placement.left+'px;top:'+placement.top+'px';
     const actual=pasteHost.getBoundingClientRect();
     if(!safeRect(actual,obstacles,innerWidth,innerHeight)){pasteHost.style.display='none';fallbackReason='PASTE_NO_SAFE_SPACE';overlayState('PASTE_NO_SAFE_SPACE');return;}
-    pasteButton.disabled=pasting||busy||tipping;
-    fallbackReason='NONE';overlayState(field?'PASTE_PRIMARY':'ADD_CONTROL_READY');
+    pasteButton.disabled=pasting||busy||tipping||unresolvedSave;
+    fallbackReason='NONE';overlayState(field?'PASTE_PRIMARY':'ADD_HEADING_READY');
   }
   function fill(e,value) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);
@@ -493,9 +521,11 @@
   }
   pasteButton.onclick=async()=>{
     if(disposed||pasting||busy||tipping||unsaved().length)return;
+    if(unresolvedSave){log('SAVE_FENCED');notify('Previous save not confirmed. Inspect Walmart before reloading.');return;}
     const initialField=payment(),initialWallet=initialField?null:wallet(),add=addControl(initialWallet);
     if(!initialField&&!add)return;
     const cart=cartContext();
+    if(!cart)return;
     const cached=walletBefore&&walletBefore.cart===cart&&performance.now()-walletBefore.at<30000?walletBefore.ids:null;
     const before=initialWallet?inventoryEvidence(initialWallet):cached;
     pasting=true;pasteOutcome='paste_failed';const token=++epoch;log('paste_start');layoutPaste();
@@ -503,9 +533,10 @@
     const check=()=>!disposed&&token===epoch&&cartContext()===cart&&!unsaved().length;
     const fail=code=>{pasteOutcome=code;log(code);throw Error(code);};
     try{
-      const raw=await navigator.clipboard.readText(),pair=parsePair(raw);
+      const pair=await acquireGiftCard();
       if(!pair){pasteOutcome='paste_invalid';log('paste_invalid');notify('Clipboard does not contain a recognized gift card.');return;}
       if(!check())fail('SAVE_CONTEXT_CHANGED');
+      if(before?.includes(pair.card.slice(-4))){pasteOutcome='SAVE_DUPLICATE';log(pasteOutcome);notify('Card ending already present. Inspect the wallet.');return;}
       if(!initialField){
         if(wallet()!==initialWallet||addControl(initialWallet)!==add)fail('ADD_OPEN_FAILED');
         add.click();log('ADD_OPENED');
@@ -525,7 +556,7 @@
       const validFields=()=>check()&&payment()===field&&field.value.replace(/\D/g,'')===pair.card&&pin.value===pair.pin&&actionable(field)&&actionable(pin)&&!dialogs().some(d=>!d.contains(field));
       const save=await waitFor(()=>{if(!validFields())fail('SAVE_FIELDS_CHANGED');return exactSave(field,pin);},3000).catch(e=>{if(pasteOutcome==='paste_failed')fail('SAVE_NOT_READY');throw e;});
       if(!validFields()||exactSave(field,pin)!==save)fail('SAVE_CONTEXT_CHANGED');
-      log('SAVE_READY');submitted=true;log('SAVE_CLICK');save.click();
+      log('SAVE_READY');submitted=true;unresolvedSave=true;log('SAVE_CLICK');save.click();
       // No retry. Success requires a new unique matching wallet identity and
       // preserved pre-submit inventory, stable across two observations.
       if(!before||before.includes(pair.card.slice(-4))){pasteOutcome='SAVE_BASELINE_MISSING';log(pasteOutcome);notify('Save requested. Check Walmart to confirm addition.');return;}
@@ -539,7 +570,7 @@
           return performance.now()-since>=500;
         },6500);
       }catch{pasteOutcome='SAVE_UNCERTAIN';log(pasteOutcome);notify('Save not confirmed. Inspect the wallet before retrying.');return;}
-      pasteOutcome='SAVE_VERIFIED';log(pasteOutcome);
+      unresolvedSave=false;pasteOutcome='SAVE_VERIFIED';log(pasteOutcome);
       // Clipboard read/compare/write is not atomic; do not erase a newer copy.
       // Retain clipboard until ownership and native acknowledgement are proven.
       log('CLIPBOARD_RETAINED');notify('Gift card added.');
