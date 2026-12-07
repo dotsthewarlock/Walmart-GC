@@ -46,7 +46,7 @@ jobs:
         run: node .github/scripts/classify-release.cjs --self-test
 
       - name: Standalone Checkout Assist validation
-        if: hashFiles('userscripts/checkout-assist/walmart-checkout-assist.user.js') != ''
+        if: steps.scope.outputs.lane == 'quick' || hashFiles('userscripts/checkout-assist/walmart-checkout-assist.user.js') != ''
         run: |
           node --check userscripts/checkout-assist/walmart-checkout-assist.user.js
           test -f userscripts/checkout-assist/tests/eligibility.cjs
