@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.21
+// @version      0.1.22
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -109,7 +109,7 @@
     .policy{border:0;padding:0;margin:0;display:flex;justify-content:flex-end;align-items:center;gap:0;min-height:48px}.policy legend{float:left;font-size:12px;margin-right:auto;padding:0}.policy label{flex:none}@media(max-width:360px){.policy{flex-wrap:wrap}.policy legend{width:100%;margin:0}.policy span{padding:0 6px}}.policy label{min-height:48px;position:relative;gap:0}.policy input{position:absolute;width:1px;height:1px;opacity:0}.policy span{display:grid;place-items:center;border:1px solid var(--gc-outline);padding:0 7px;height:40px;font-size:12px;cursor:pointer}.policy label+label span{border-left:0}.policy label:first-of-type span{border-radius:20px 0 0 20px}.policy label:last-of-type span{border-radius:0 20px 20px 0}.policy input:checked+span{background:var(--gc-tonal);color:var(--gc-on-tonal);font-weight:700}.policy input:focus-visible+span{outline:3px solid var(--gc-primary);outline-offset:2px}.policy input:disabled+span{opacity:.48}
     #close{width:48px;padding:0;border:0;background:transparent;color:inherit}#close:focus-visible{outline-color:var(--gc-on-primary)}#run:not(:disabled):hover,#run:not(:disabled):active{background:var(--gc-hover)}#run,#stop{width:100%;margin:6px 0}#run{background:var(--gc-primary);color:var(--gc-on-primary);border:0}#stop{background:var(--gc-tonal);color:var(--gc-on-tonal)}
     details{border-top:1px solid var(--gc-outline);margin-top:8px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary:after{content:'▾'}details[open]>summary:after{content:'▴'}
-    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.21</span>
+    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.22</span>
     <section id="pane" role="region" aria-label="GC Wallet" hidden><header><h2>GC Wallet</h2><button id="close" type="button" aria-label="Close GC Wallet">×</button></header>
     <div id="removal" hidden><label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label><button id="run" type="button"></button><button id="stop" type="button" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></div>
     <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><label for="uxEnabled">UX enhancement<input id="uxEnabled" type="checkbox" role="switch"></label><div id="uxOptions" hidden><label for="uxKey">Popup keystroke<input id="uxKey" type="checkbox" role="switch"></label><label for="uxSilent">Popup silence<input id="uxSilent" type="checkbox" role="switch" aria-describedby="uxDiscard"></label><p id="uxDiscard">Leave discards unsaved changes.</p><div id="uxPolicies" hidden><fieldset class="policy"><legend>Unfocus</legend><label><input type="radio" name="policy0" value="Native"><span>Native</span></label><label><input type="radio" name="policy0" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy0" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Back</legend><label><input type="radio" name="policy1" value="Native"><span>Native</span></label><label><input type="radio" name="policy1" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy1" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Close</legend><label><input type="radio" name="policy2" value="Native"><span>Native</span></label><label><input type="radio" name="policy2" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy2" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Escape</legend><label><input type="radio" name="policy3" value="Native"><span>Native</span></label><label><input type="radio" name="policy3" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy3" value="Stay"><span>Stay</span></label></fieldset></div></div><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
@@ -196,7 +196,7 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT','PLACE_COLLISION_CONTROL','PLACE_COLLISION_TEXT','PLACE_COLLISION_HELPER','UX_POINTER_DOWN','UX_POINTER_UP','UX_POINTER_CANCEL','UX_POINTER_CLICK','UX_FOCUS_OUT','UX_FOCUS_IN','UX_POINTER_TIMEOUT','UX_POINTER_SUPERSEDED','UX_POINTER_CLICK_REJECTED']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT','PLACE_COLLISION_CONTROL','PLACE_COLLISION_TEXT','PLACE_COLLISION_HELPER','UX_POINTER_DOWN','UX_POINTER_UP','UX_POINTER_CANCEL','UX_POINTER_CLICK','UX_FOCUS_OUT','UX_FOCUS_IN','UX_POINTER_TIMEOUT','UX_POINTER_SUPERSEDED','UX_POINTER_CLICK_REJECTED','UX_STAY_PREVENTED','UX_CLEAN','UX_NO_TRANSITION','UX_CANCELLED','UX_CONTEXT_LOST','UX_POLICY_CHANGED','UX_CONFIRMATION','UX_PANEL_RETAINED','UX_PANEL_CHANGED']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
@@ -351,21 +351,31 @@
     const field=frame?frame.field:payment(),w=frame?frame.wallet:wallet(field);
     const context=field?'PAYMENT':w?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.21 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.22 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
   function reportCheck(code){if(debug.check!==code){debug.check=code;log(code);}else publishDebug();}
-  function safeEvents() {
+  function storedEvents() {
     const now=Date.now(), previous=get('events',[]);
     return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time,operation:Number.isSafeInteger(x.operation)&&x.operation>=0?x.operation:0,elapsed:x.operation&&Number.isFinite(x.elapsed)&&x.elapsed>=0?Math.min(x.elapsed,600000):0})).slice(-500);
+  }
+  // Legacy event history is buffered; no storage round-trip or report rebuild
+  // on the dismissal critical path. Preserve the existing export contract.
+  let eventBuffer=storedEvents(),eventDirty=false,eventTimer=0;
+  function safeEvents(){
+    const now=Date.now();return eventBuffer.filter(x=>x.time<=now&&x.time>now-604800000).slice(-500);
+  }
+  function flushEvents(){
+    if(eventTimer){clearTimeout(eventTimer);eventTimer=0;}
+    if(eventDirty){eventDirty=false;eventBuffer=safeEvents();put('events',eventBuffer);}
   }
   function log(event) {
     if(event==='paste_start'||event==='remove_start'||event==='TIP_ATTEMPTED'){operation=Math.floor(Math.random()*1000000000);started=performance.now();}
     if (allowed.has(event)) {
       const active=busy||pasting||tipping||['paste_start','remove_start','TIP_ATTEMPTED'].includes(event);
       const elapsed=active?Math.min(600000,Math.max(0,Math.round(performance.now()-started))):0;
-      record('CHECK','NONE',event,0,elapsed);scheduleSnapshot();put('events',[...safeEvents(),{event,time:Date.now(),operation:active?operation:0,elapsed}].slice(-500));publishDebug();
+      record('CHECK','NONE',event,0,elapsed);eventBuffer.push({event,time:Date.now(),operation:active?operation:0,elapsed});if(eventBuffer.length>500)eventBuffer.shift();eventDirty=true;if(!eventTimer)eventTimer=setTimeout(flushEvents,1000);scheduleSnapshot();
     }
   }
   function parsePair(text) {
@@ -393,7 +403,7 @@
   let pasting=false, epoch=0, walletBefore=null, walletSeen=null, snackTimer=0;
   let unresolvedSave=false;
   const snack=document.createElement('div');snack.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;z-index:2147483645;pointer-events:none;background:var(--gc-inverse);color:var(--gc-on-inverse);padding:12px 16px;border-radius:8px;font:14px system-ui;box-shadow:0 2px 6px #0003;display:none;'+palette;snack.setAttribute('role','status');
-  let observedDialogs=new WeakSet(),actedDialogs=new WeakSet(),fencedDialogs=new WeakSet(),pendingIntent=null,intentSerial=0;
+  let observedDialogs=new WeakSet(),actedDialogs=new WeakSet(),fencedDialogs=new WeakSet(),pendingIntent=null,intentSerial=0,stayGesture=null;
   let navigationAt=-Infinity, interrupted=false, nativeIntent=0;
   function unsaved(ds=dialogs()) {
     return ds.filter(d=>[...d.querySelectorAll('h2')].some(h=>h.textContent.trim()==='Unsaved changes') && d.textContent.includes('Are you sure you want to leave?'));
@@ -415,95 +425,156 @@
     root.addEventListener('click',e=>e.stopPropagation());
   }
   function uxFenced(){return disposed||busy||pasting||tipping||unresolvedSave;}
-  function uxTrigger(e,root){
-    if(!root||e.defaultPrevented)return -1;
-    if(e.type==='keydown')return e.key==='Escape'&&!e.repeat&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&root.contains(e.target)?3:-1;
-    if(e.type!=='click'||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return -1;
-    const target=e.target.closest?.('button');
-    if(target&&root.contains(target)&&actionable(target)){
-      if(target.matches('button[aria-label="Back to wallet"]'))return 1;
-      if(target.matches(CLOSE))return 2;
+  const pointerActionable='button,a,input,textarea,select,label,[role="button"],[role="link"],[contenteditable],[tabindex]';
+  const intentCodes=['UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE'];
+  // Exact, current native panel identity. A generic launcher root is not
+  // sufficient authority to intercept a dismissal.
+  function dismissalContext(){
+    const frame=renderContext(),root=frame.root;
+    if(!root||root===document.body||frame.unsaved.length)return null;
+    const panel=root.closest('[data-testid="dialog-panel"]');
+    if(!panel||!visible(panel))return null;
+    const surfaces=[...panel.querySelectorAll('[role="dialog"]')].filter(visible);
+    if(surfaces.length!==1||frame.dialogs.length!==1)return null;
+    const surface=surfaces[0];
+    if(frame.dialogs[0]!==surface||!surface.contains(root)&&!root.contains(surface))return null;
+    return {root,panel,surface,view:new URLSearchParams(location.search).get('wv')};
+  }
+  function backdropIntent(e,context){
+    if(!context||e.defaultPrevented||e.button!==0||e.isPrimary===false||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return false;
+    const {panel,surface}=context,target=e.target;
+    if(!target?.closest||surface.contains(target)||target.closest(pointerActionable)||target.closest('[data-focus-guard]')||!panel.contains(target))return false;
+    const b=surface.getBoundingClientRect();
+    return b.width>0&&b.height>0&&(e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom);
+  }
+  function uxTrigger(e,context){
+    if(!context||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return -1;
+    const {surface}=context,target=e.target;
+    if(e.type==='keydown')return e.key==='Escape'&&!e.repeat&&!e.isComposing&&surface.contains(target)?3:-1;
+    if(e.type!=='click'||e.button!==0)return -1;
+    const button=target.closest?.('button');
+    if(button&&surface.contains(button)&&actionable(button)){
+      if(button.matches('button[aria-label="Back to wallet"]'))return 1;
+      if(button.matches(CLOSE))return 2;
     }
-    return !root.contains(e.target)&&!e.target.closest?.('button,a,input,textarea,select,label,[role="button"],[role="link"],[contenteditable],[tabindex]')?0:-1;
+    return backdropIntent(e,context)?0:-1;
   }
   function uxPolicy(config,index,valid,fenced){
     return config.enabled&&config.silent&&valid&&!fenced&&index>=0&&index<4?config.policies[index]:'Native';
   }
-  const pointerActionable='button,a,input,textarea,select,label,[role="button"],[role="link"],[contenteditable],[tabindex]';
-  function backdropIntent(e,root){
-    if(!root||root===document.body||e.defaultPrevented||e.button!==0||e.isPrimary===false||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return false;
-    const panel=root.closest('[data-testid="dialog-panel"]');
-    if(!panel||!visible(panel))return false;
-    const surfaces=[...panel.querySelectorAll('[role="dialog"]')].filter(visible);
-    if(surfaces.length!==1)return false;
-    const surface=surfaces[0],target=e.target;
-    if(!surface.contains(root)&&!root.contains(surface)||!target?.closest||surface.contains(target)||target.closest(pointerActionable)||target.closest('[data-focus-guard]'))return false;
-    if(!panel.contains(target))return false;
-    const b=surface.getBoundingClientRect();
-    return b.width>0&&b.height>0&&(e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom);
-  }
   function samePointer(proof,e){
-    // click can be re-targeted to a common ancestor when a portal hides the
-    // down target. Its isPrimary/pointerId metadata is not release proof.
-    // The trusted pointerup already established the primary pointer identity.
-    const click=e.type==='click';
-    const target=e.target===document?document.documentElement:e.target;
+    const click=e.type==='click',target=e.target===document?document.documentElement:e.target;
     return !!proof?.pointer&&e.isTrusted&&e.button===0&&
       (click?proof.pointer.released&&e.detail>0:e.isPrimary!==false&&e.pointerId===proof.pointer.id)&&
       Math.abs(e.clientX-proof.pointer.x)<=12&&Math.abs(e.clientY-proof.pointer.y)<=12&&
       !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!!target?.closest&&!target.closest(pointerActionable+' ,[data-focus-guard]');
   }
+  function panelRetained(proof){
+    return !!proof.context&&visible(proof.context.panel)&&visible(proof.context.surface)&&
+      new URLSearchParams(location.search).get('wv')===proof.context.view;
+  }
+  function finishIntent(proof,code){
+    if(!proof||proof.done)return;
+    proof.done=true;if(pendingIntent===proof)pendingIntent=null;
+    record('OUTCOME','DIALOG',code,proof.id,performance.now()-proof.at);
+    record('OUTCOME','DIALOG',panelRetained(proof)?'UX_PANEL_RETAINED':'UX_PANEL_CHANGED',proof.id,performance.now()-proof.at);
+    scheduleSnapshot();
+  }
   function pointerExpiry(proof){
     if(disposed||pendingIntent!==proof)return;
-    record('OUTCOME','DIALOG','UX_POINTER_TIMEOUT',proof.id);pendingIntent=null;dialogTick();
+    const fresh=unsaved().filter(d=>!proof.prior.has(d));
+    finishIntent(proof,fresh.length?'UX_POINTER_TIMEOUT':panelRetained(proof)?'UX_NO_TRANSITION':'UX_CLEAN');
+    dialogTick();
+  }
+  function startIntent(context,trigger,policy,e){
+    const id=++intentSerial;
+    navigationAt=performance.now();stopInterrupted();
+    const proof={id,trigger,policy,context,cart:cartContext(),path:location.pathname,epoch,intent:nativeIntent,at:performance.now(),prior:new Set(dialogs()),done:false};
+    if(e.type==='pointerdown')proof.pointer={id:e.pointerId,x:e.clientX,y:e.clientY,target:e.target,released:false,complete:false};
+    record('INTENT','DIALOG',intentCodes[trigger],id);
+    pendingIntent=proof;
+    setTimeout(()=>pointerExpiry(proof),410);
+    return proof;
+  }
+  function cancelIntent(code='UX_CANCELLED'){
+    if(pendingIntent)finishIntent(pendingIntent,code);
+  }
+  function consumeDismissal(e){
+    if(!e.cancelable)return false;
+    e.preventDefault();e.stopImmediatePropagation();return true;
+  }
+  function stayPreempt(proof,e){
+    if(!consumeDismissal(e))return false;
+    record('DECISION','DIALOG','UX_STAY_PREVENTED',proof.id,performance.now()-proof.at);
+    if(proof.pointer){stayGesture=proof;setTimeout(()=>{if(stayGesture===proof)stayGesture=null;},410);}
+    finishIntent(proof,'UX_RESOLVED');
+    return true;
   }
   function pointerStart(e){
     if(!e.isTrusted)return;
-    nativeIntent++;pendingIntent=null;
+    stayGesture=null;cancelIntent();nativeIntent++;
     if(!ux.enabled||!ux.silent||uxFenced()||document.visibilityState!=='visible'||[host,pasteHost].includes(e.target)||!e.target?.closest?.('[data-testid="dialog-panel"]')||unsaved().length||!cartContext())return;
-    const root=launcherRoot();
-    if(!backdropIntent(e,root))return;
-    const id=++intentSerial;
-    navigationAt=performance.now();stopInterrupted();
-    pendingIntent={id,trigger:0,cart:cartContext(),path:location.pathname,epoch,intent:nativeIntent,at:performance.now(),prior:new Set(dialogs()),pointer:{id:e.pointerId,x:e.clientX,y:e.clientY,target:e.target,released:false,readyAt:Infinity}};
-    record('INTENT','DIALOG','UX_UNFOCUS',id);record('INTENT','DIALOG','UX_POINTER_DOWN',id);
-    const proof=pendingIntent;setTimeout(()=>pointerExpiry(proof),410);
+    const context=dismissalContext();
+    if(!backdropIntent(e,context))return;
+    const policy=uxPolicy(ux,0,true,false);
+    const proof=startIntent(context,0,policy,e);
+    record('INTENT','DIALOG','UX_POINTER_DOWN',proof.id);
+    // Only mouse backdrop down is preempted. Touch/pen scroll gestures are
+    // never blocked on down; completed verified clicks may still be handled.
+    if(policy==='Stay'&&e.pointerType==='mouse')stayPreempt(proof,e);
   }
   function pointerEnd(e){
-    const proof=pendingIntent;
-    if(!proof?.pointer||!e.isTrusted)return;
-    if(e.type==='pointercancel'||!samePointer(proof,e)){
-      pendingIntent=null;record('OUTCOME','DIALOG','UX_POINTER_CANCEL',proof.id);dialogTick();return;
+    if(!e.isTrusted)return;
+    if(stayGesture){
+      if(e.type==='pointercancel'||!samePointer(stayGesture,e)){stayGesture=null;return;}
+      stayGesture.pointer.released=true;return;
     }
-    // Require a completed primary gesture. A subsequent native click gets priority.
-    proof.pointer.released=true;proof.pointer.readyAt=performance.now()+40;
+    const proof=pendingIntent;
+    if(!proof?.pointer)return;
+    if(e.type==='pointercancel'||!samePointer(proof,e)){finishIntent(proof,'UX_POINTER_CANCEL');dialogTick();return;}
+    proof.pointer.released=true;
     record('INTENT','DIALOG','UX_POINTER_UP',proof.id);
-    setTimeout(()=>{if(!disposed&&pendingIntent===proof)dialogTick();},50);
+    // Wait for the matching trusted click, not a fixed post-release timer.
+    // A portal that opened on down remains native until gesture completion.
   }
   function pointerMotion(e){
+    if(stayGesture?.pointer.id===e.pointerId&&(Math.abs(e.clientX-stayGesture.pointer.x)>12||Math.abs(e.clientY-stayGesture.pointer.y)>12))stayGesture=null;
     const proof=pendingIntent;
     if(!proof?.pointer||!e.isTrusted||e.pointerId!==proof.pointer.id)return;
-    if(Math.abs(e.clientX-proof.pointer.x)>12||Math.abs(e.clientY-proof.pointer.y)>12){pendingIntent=null;record('OUTCOME','DIALOG','UX_POINTER_CANCEL',proof.id);dialogTick();}
+    if(Math.abs(e.clientX-proof.pointer.x)>12||Math.abs(e.clientY-proof.pointer.y)>12){finishIntent(proof,'UX_POINTER_CANCEL');dialogTick();}
   }
   function pointerFocus(e){
-    if(!e.isTrusted||!pendingIntent?.pointer)return;
-    record('INTENT','DIALOG',e.type==='focusout'?'UX_FOCUS_OUT':'UX_FOCUS_IN',pendingIntent.id);
+    if(!e.isTrusted||!pendingIntent)return;
+    record('INTENT','DIALOG',e.type==='focusout'?'UX_FOCUS_OUT':'UX_FOCUS_IN',pendingIntent.id,performance.now()-pendingIntent.at);
+  }
+  function matchingBackdropClick(proof,e){
+    if(!samePointer(proof,e))return false;
+    const target=e.target===document?document.documentElement:e.target;
+    const sameTarget=target===proof.pointer.target||proof.pointer.target.contains(target);
+    const fresh=unsaved().filter(d=>!proof.prior.has(d));
+    return sameTarget||fresh.some(d=>d.contains(target))||
+      fresh.length===1&&!visible(proof.pointer.target)&&!target.closest('[role="dialog"],[role="alertdialog"]');
   }
   function nativeNavigation(e){
     if(!e.isTrusted)return;
-    if([host,pasteHost].includes(e.target)){pendingIntent=null;return;}
-    if(e.type==='click'&&pendingIntent?.pointer&&pendingIntent.pointer.released){
-      const proof=pendingIntent,target=e.target===document?document.documentElement:e.target;
-      if(samePointer(proof,e)){
-        const sameTarget=target===proof.pointer.target||proof.pointer.target.contains(target);
-        const fresh=unsaved().filter(d=>!proof.prior.has(d));
-        const freshPopup=fresh.some(d=>d.contains(target));
-        const replacedTarget=fresh.length===1&&!visible(proof.pointer.target)&&!target.closest('[role="dialog"],[role="alertdialog"]');
-        if(sameTarget||freshPopup||replacedTarget){record('INTENT','DIALOG','UX_POINTER_CLICK',proof.id);return;}
+    if([host,pasteHost].includes(e.target)){cancelIntent();stayGesture=null;return;}
+    if(e.type==='click'&&stayGesture){
+      const proof=stayGesture;stayGesture=null;
+      if(ux.enabled&&ux.silent&&ux.policies[0]==='Stay'&&!uxFenced()&&panelRetained(proof)&&performance.now()-proof.at<=400&&matchingBackdropClick(proof,e)){consumeDismissal(e);return;}
+    }
+    if(e.type==='click'&&pendingIntent?.pointer){
+      const proof=pendingIntent;
+      if(matchingBackdropClick(proof,e)){
+        proof.pointer.complete=true;record('INTENT','DIALOG','UX_POINTER_CLICK',proof.id,performance.now()-proof.at);
+        if(proof.policy==='Stay'&&!unsaved().length&&panelRetained(proof)&&!uxFenced()&&uxPolicy(ux,0,true,false)==='Stay'){
+          if(stayPreempt(proof,e)){stayGesture=null;return;}
+        }
+        // Process after native click handlers; do not synthesize or replay navigation.
+        queueMicrotask(()=>{if(!disposed)dialogTick();});return;
       }
-      record('OUTCOME','DIALOG','UX_POINTER_CLICK_REJECTED',proof.id);
-    }else if(pendingIntent?.pointer)record('OUTCOME','DIALOG','UX_POINTER_SUPERSEDED',pendingIntent.id);
-    nativeIntent++;pendingIntent=null;
+      finishIntent(proof,'UX_POINTER_CLICK_REJECTED');
+    }else cancelIntent();
+    stayGesture=null;nativeIntent++;
     if(e.type!=='click'&&e.type!=='keydown')return;
     const ds=unsaved();
     if(ds.length){
@@ -511,19 +582,19 @@
       else if(ds.some(d=>d.contains(e.target))){navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');}
       return;
     }
-    const target=e.target.closest?.('button');
-    const navigation=e.type==='click'&&target&&target.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]')&&visible(target);
-    const root=(ux.enabled&&ux.silent)?launcherRoot():null;
-    const trigger=root&&root!==document.body?uxTrigger(e,root):-1;
-    const fenced=uxFenced();
-    if(navigation||trigger>=0){navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');}
-    if(trigger<0)return;
-    const id=++intentSerial;
-    record('INTENT','DIALOG',['UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE'][trigger],id);
-    if(fenced||!cartContext()||document.visibilityState!=='visible'){record('DECISION','DIALOG','UX_FENCED',id);return;}
-    pendingIntent={id,trigger,cart:cartContext(),path:location.pathname,epoch,intent:nativeIntent,at:performance.now(),prior:new Set(dialogs())};
+    const button=e.target.closest?.('button');
+    const navigation=e.type==='click'&&button&&button.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]')&&visible(button);
+    const context=ux.enabled&&ux.silent&&!e.composedPath().includes(host)&&!e.composedPath().includes(pasteHost)?dismissalContext():null;
+    const trigger=uxTrigger(e,context),fenced=uxFenced();
+    if(trigger<0||fenced||!cartContext()||document.visibilityState!=='visible'){
+      if(navigation||trigger>=0&&fenced){navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');}
+      return;
+    }
+    const policy=uxPolicy(ux,trigger,true,false),proof=startIntent(context,trigger,policy,e);
+    if(policy==='Stay'&&stayPreempt(proof,e))return;
+    queueMicrotask(()=>{if(!disposed)dialogTick();});
   }
-  function historyNavigation(){pendingIntent=null;nativeIntent++;navigationAt=performance.now();stopInterrupted();log('DIALOG_NATIVE_PRIORITY');}
+  function historyNavigation(){cancelIntent('UX_CONTEXT_LOST');stayGesture=null;nativeIntent++;navigationAt=performance.now();stopInterrupted();log('DIALOG_NATIVE_PRIORITY');}
   function uxIntentValid(proof,d,now){
     return !!proof&&!!proof.cart&&proof.cart===cartContext()&&proof.path===location.pathname&&proof.epoch===epoch&&proof.intent===nativeIntent&&now>=proof.at&&now-proof.at<=400&&!proof.prior.has(d)&&document.visibilityState==='visible';
   }
@@ -534,13 +605,13 @@
     const leave=buttons.filter(b=>b.getAttribute('data-dca-aid')==='B:A57259D2A0'&&b.textContent.trim()==='Leave');
     return stay.length===1&&leave.length===1?{Stay:stay[0],Leave:leave[0]}:null;
   }
-  function resolvePopup(d,policy,id){
+  function resolvePopup(d,policy,id,proof=null){
     const controls=popupControls(d);
     if(uxFenced()||fencedDialogs.has(d)||actedDialogs.has(d)||!controls||!controls[policy]){record('DECISION','DIALOG','UX_FENCED',id);return false;}
     actedDialogs.add(d);pendingIntent=null;
-    record('DECISION','DIALOG',policy==='Stay'?'UX_STAY':'UX_LEAVE',id);
+    record('DECISION','DIALOG',policy==='Stay'?'UX_STAY':'UX_LEAVE',id,proof?performance.now()-proof.at:0);
     controls[policy].click();
-    setTimeout(()=>{if(!disposed)record('OUTCOME','DIALOG',unsaved().length?'UX_UNCONFIRMED':'UX_RESOLVED',id);},400);
+    setTimeout(()=>{if(!disposed){const code=unsaved().length?'UX_UNCONFIRMED':'UX_RESOLVED';if(proof)finishIntent(proof,code);else record('OUTCOME','DIALOG',code,id);scheduleSnapshot();}},400);
     return true;
   }
   function popupKey(e,ds){
@@ -558,18 +629,27 @@
   }
   function dialogTick(){
     const ds=unsaved();
-    if(!ds.length){observedDialogs=new WeakSet();actedDialogs=new WeakSet();fencedDialogs=new WeakSet();return;}
-    if(ds.length!==1){pendingIntent=null;for(const d of ds)fencedDialogs.add(d);if(busy||pasting||tipping)stopInterrupted();return;}
+    if(!ds.length){
+      observedDialogs=new WeakSet();actedDialogs=new WeakSet();fencedDialogs=new WeakSet();
+      return;
+    }
+    if(ds.length!==1){cancelIntent();for(const d of ds)fencedDialogs.add(d);if(busy||pasting||tipping)stopInterrupted();return;}
     const d=ds[0];if(observedDialogs.has(d))return;
     const proof=pendingIntent,now=performance.now(),fenced=uxFenced();
-    const valid=uxIntentValid(proof,d,now);
-    if(valid&&!fenced&&proof.pointer&&(!proof.pointer.released||now<proof.pointer.readyAt))return;
+    const valid=uxIntentValid(proof,d,now)&&!!proof?.context&&!!d.closest('[data-testid="dialog-modal"]')&&
+      uxPolicy(ux,proof.trigger,true,fenced)===proof.policy;
+    if(valid&&!fenced&&proof.pointer&&!proof.pointer.complete)return;
     pendingIntent=null;
     const policy=uxPolicy(ux,proof?.trigger??-1,valid,fenced);
-    observedDialogs.add(d);if(fenced)fencedDialogs.add(d);stopInterrupted();log('dialog_seen');log('dialog_pause');
-    if(policy!=='Native'&&resolvePopup(d,policy,proof.id))return;
-    record('DECISION','DIALOG',fenced?'UX_FENCED':valid?'UX_NATIVE':'UX_UNATTRIBUTED',proof?.id||0);
-    log('DIALOG_NATIVE_PROMPT');
+    observedDialogs.add(d);if(fenced)fencedDialogs.add(d);stopInterrupted();
+    if(proof)record('INTENT','DIALOG','UX_CONFIRMATION',proof.id,now-proof.at);
+    // Resolve before scheduling any expensive layout or diagnostics work.
+    if(policy==='Native'||!resolvePopup(d,policy,proof.id,proof)){
+      record('DECISION','DIALOG',fenced?'UX_FENCED':valid?'UX_NATIVE':'UX_UNATTRIBUTED',proof?.id||0);
+      if(proof)finishIntent(proof,'UX_NO_TRANSITION');
+      log('DIALOG_NATIVE_PROMPT');
+    }
+    log('dialog_seen');log('dialog_pause');
   }
   async function recoverBoundary(root,remaining){
     if(!interrupted&&!unsaved().length)return;
@@ -1012,7 +1092,7 @@
   const preferenceControls=[...$('prefs').querySelectorAll('input,select,button')];
   function updateLauncher(previous){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.21 · '+state;
+    const summary='Checkout Assist v0.1.22 · '+state;
     setChanged(hint,'textContent',summary);
     setChanged($('runtime'),'textContent',summary+' · '+overlay+' · '+(previous||'No recorded operation'));
     // Keep removal Stop reachable while the native context is safe.
@@ -1105,7 +1185,7 @@
     $('uxOptions').hidden=!ux.enabled;$('uxPolicies').hidden=!ux.silent;
     for(let i=0;i<4;i++)for(const input of shadow.querySelectorAll('input[name="policy'+i+'"]'))input.checked=input.value===ux.policies[i];
   }
-  function saveUX(){pendingIntent=null;put('uxEnhancementV1',ux);refreshUX();scheduleSnapshot();}
+  function saveUX(){cancelIntent('UX_POLICY_CHANGED');stayGesture=null;put('uxEnhancementV1',ux);refreshUX();scheduleSnapshot();}
   $('uxEnabled').onchange=e=>{ux.enabled=e.target.checked;saveUX();};
   $('uxKey').onchange=e=>{ux.key=e.target.checked;saveUX();};
   $('uxSilent').onchange=e=>{
@@ -1119,7 +1199,7 @@
   $('export').onclick=()=>{
     const url=URL.createObjectURL(new Blob([JSON.stringify({events:safeEvents(),timeline,snapshot:snapshotText,profile},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='checkout-assist-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  $('clearLog').onclick=()=>{put('events',[]);put('lastSummary',null);timeline=[];diagnosticDropped=0;diagnosticDirty=true;flushTimeline();scheduleSnapshot();publishDebug();$('clearLog').textContent='Cleared';};
+  $('clearLog').onclick=()=>{eventBuffer=[];eventDirty=true;flushEvents();put('lastSummary',null);timeline=[];diagnosticDropped=0;diagnosticDirty=true;flushTimeline();scheduleSnapshot();publishDebug();$('clearLog').textContent='Cleared';};
   GM_registerMenuCommand('Checkout Assist settings',openSettings);
   for(const name of diagnosticProfiles)GM_registerMenuCommand('Diagnostics: '+name,()=>chooseProfile(name));
   protectPointer(ps);
@@ -1130,7 +1210,7 @@
   const listeners=[
     [document,['pointerdown'],settingsOutside,true],[document,['keydown'],settingsEscape,true],
     [document,['click','input','change'],capacityNative,true],[document,['click','input'],tipManual,true],
-    [window,['pointerdown'],pointerStart,true],[window,['pointerup','pointercancel'],pointerEnd,true],[window,['pointermove'],pointerMotion,true],[document,['focusin','focusout'],pointerFocus,true],[window,['blur'],()=>{pendingIntent=null;},false],[document,['keydown','click','input','change'],nativeNavigation,true],[document,['visibilitychange'],()=>{pendingIntent=null;},false],[window,['popstate'],historyNavigation,false],
+    [window,['pointerdown'],pointerStart,true],[window,['pointerup','pointercancel'],pointerEnd,true],[window,['pointermove'],pointerMotion,true],[document,['focusin','focusout'],pointerFocus,true],[window,['blur'],()=>{cancelIntent('UX_CONTEXT_LOST');stayGesture=null;},false],[window,['keydown','click','input','change'],nativeNavigation,true],[document,['visibilitychange'],()=>{cancelIntent('UX_CONTEXT_LOST');stayGesture=null;},false],[window,['popstate'],historyNavigation,false],
     [document,['focusin'],focusObserved,true],[document,['click','focusin','focusout','input','change'],diagnosticInteraction,true],
     [window,['error','unhandledrejection'],diagnosticError,false],[window,['resize'],layoutHelpers,false],[window,['scroll'],layoutHelpers,true]
   ];
@@ -1140,13 +1220,16 @@
     observerCalls++;observerRecords+=records.length;
     if (disposed || !records.some(r => r.target !== report && !report.contains(r.target) && r.target !== snack && !snack.contains(r.target) && r.target !== host && r.target !== pasteHost && !host.contains(r.target) && !pasteHost.contains(r.target))) return;
     observerRelevant++;
+    // MutationObserver runs before the next rendering opportunity. Restrict
+    // resolution to recognized fresh dialogs and retain native fallback.
+    if(pendingIntent)dialogTick();
     if(profile==='Trace'&&Date.now()<traceUntil){for(const change of records.slice(0,20)){const kind=targetKind(change.target);if(kind!=='NONE')record('MUTATION',kind,change.type==='attributes'?'ATTR':change.type==='childList'?'CHILD':'TEXT',change.addedNodes.length+change.removedNodes.length);}}
     scheduleSnapshot();
     if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!disposed) { dialogTick(); layoutHelpers(); void tipTick(); } }); }
   });
   observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','aria-disabled','aria-hidden','hidden','class','style','aria-pressed','inert','aria-label','data-testid','data-dca-aid','data-qm-mask','type','role']});
   window.addEventListener('pagehide',()=>{
-    record('END','NONE','PAGEHIDE');flushTimeline();clearTimeout(snapshotTimer);
+    record('END','NONE','PAGEHIDE');flushEvents();flushTimeline();clearTimeout(snapshotTimer);
     disposed=true;stop=true;bindListeners(false);observer.disconnect();clearTimeout(timer);clearTimeout(snackTimer);
     capacityPermit=null;epoch++;for(const node of [host,pasteHost,report,snack])node.remove();
   },{once:true});

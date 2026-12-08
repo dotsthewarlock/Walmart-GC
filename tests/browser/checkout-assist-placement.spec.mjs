@@ -79,24 +79,24 @@ test('Checkout Assist standalone placement and affected safeguard fixtures',()=>
 
 async function popupFixture(page,config,{delay=0,competing=false}={}){
  const url=fixture;
- await page.route('**/*',route=>route.request().url()===url?route.fulfill({contentType:'text/html',body:html.replace('<main id="panel">','<div id="outside" style="position:fixed;left:0;top:0;width:24px;height:100px"></div><main id="panel">')}):route.abort());
+ await page.route('**/*',route=>route.request().url()===url?route.fulfill({contentType:'text/html',body:html.replace('<main id="panel">','<div data-testid="dialog-panel" style="position:fixed;inset:0"><div id="outside" style="position:fixed;left:0;top:0;width:24px;height:100px"></div><main id="panel" role="dialog">').replace('</main>','</main></div>')}):route.abort());
  await page.setViewportSize({width:800,height:923});await page.goto(url);
  await page.evaluate(({config,delay,competing})=>{
   window.choices=[];
   window.GM_getValue=(k,f)=>k==='autoTipZero'?false:k==='uxEnhancementV1'?config:f;
   window.GM_setValue=()=>{};window.GM_registerMenuCommand=()=>{};
   const open=()=>setTimeout(()=>{
-   const d=document.createElement('div');d.setAttribute('role','dialog');d.tabIndex=-1;
+   const d=document.createElement('div');d.dataset.testid='dialog-modal';d.setAttribute('role','dialog');d.tabIndex=-1;
    d.style.cssText='position:fixed;left:100px;top:100px;background:white;z-index:20000;padding:20px';
    d.innerHTML='<h2>Unsaved changes</h2><p>Are you sure you want to leave?</p><button data-dca-aid="B:FDB619F3D9">Go back</button><button data-dca-aid="B:A57259D2A0">Leave</button>';
-   for(const b of d.querySelectorAll('button'))b.onclick=()=>{window.choices.push(b.textContent);d.remove();};
+   for(const b of d.querySelectorAll('button'))b.onclick=()=>{window.choices.push(b.textContent);d.remove();if(b.textContent==='Go back'){const p=document.querySelector('[data-testid=dialog-panel]');p.style.display='';p.removeAttribute('aria-hidden');}};
    if(competing){const other=document.createElement('div');other.setAttribute('role','dialog');other.textContent='Other dialog';document.body.append(other);}
-   document.body.append(d);d.focus();
+   const panel=document.querySelector('[data-testid=dialog-panel]');panel.style.display='none';panel.setAttribute('aria-hidden','true');document.body.append(d);d.focus();
   },delay);
   document.querySelector('#outside').onclick=open;
   document.querySelector('[aria-label="Back to wallet"]').onclick=open;
   document.querySelector('[aria-label="close wallet panel"]').onclick=open;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('[role=dialog]'))open();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('[data-testid=dialog-modal]'))open();});
  },{config,delay,competing});
  await page.addScriptTag({content:source});
 }
@@ -107,7 +107,8 @@ for(let i=0;i<4;i++)for(const policy of ['Native','Leave','Stay']){
   if(i===3){await page.locator('#cc-number').focus();await page.keyboard.press('Escape');}
   else await page.locator(['#outside','[aria-label="Back to wallet"]','[aria-label="close wallet panel"]'][i]).click();
   if(policy==='Native'){await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();await expect(page.locator('#checkout-assist-debug')).toContainText('UX_NATIVE');expect(await page.evaluate(()=>window.choices)).toEqual([]);}
-  else await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual([policy==='Stay'?'Go back':'Leave']);
+  else if(policy==='Stay'){await expect(page.locator('#panel')).toBeVisible();await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');expect(await page.evaluate(()=>window.choices)).toEqual([]);}
+  else await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual(['Leave']);
  });
 }
 test('keystroke and global off preserve native choices',async({page})=>{
@@ -117,7 +118,7 @@ test('keystroke and global off preserve native choices',async({page})=>{
  await page.locator('#outside').click();await page.getByRole('button',{name:'Leave',exact:true}).focus();await page.keyboard.press('Space');await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual(['Go back','Leave']);
 });
 test('expired or competing popup attribution stays native',async({page})=>{
- await popupFixture(page,{...defaults,silent:true},{delay:550});
+ await popupFixture(page,{...defaults,silent:true,policies:['Leave','Leave','Leave','Leave']},{delay:550});
  await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();expect(await page.evaluate(()=>window.choices)).toEqual([]);
 });
 test('global off prevents silent and keystroke resolution',async({page})=>{
@@ -125,7 +126,7 @@ test('global off prevents silent and keystroke resolution',async({page})=>{
  await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();await page.keyboard.press('Enter');expect(await page.evaluate(()=>window.choices)).toEqual([]);
 });
 test('competing dialog prevents automatic choice',async({page})=>{
- await popupFixture(page,{...defaults,silent:true},{competing:true});
+ await popupFixture(page,{...defaults,silent:true,policies:['Leave','Leave','Leave','Leave']},{competing:true});
  await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();await page.keyboard.press('Enter');expect(await page.evaluate(()=>window.choices)).toEqual([]);
 });
 
@@ -155,7 +156,7 @@ test('settings controls, persistence and diagnostic timestamps',async({page})=>{
  await key.uncheck();await master.uncheck();await expect(page.locator('#uxOptions')).toBeHidden();await master.check();await expect(key).not.toBeChecked();await expect(silent).toBeChecked();
  expect(await page.evaluate(()=>window.store.uxEnhancementV1)).toEqual({...defaults,key:false,silent:true});
  const metrics=await page.locator('#checkout-assist-debug').textContent();
- expect(metrics).toContain('v0.1.21');expect(metrics).not.toContain('synthetic-secret');
+ expect(metrics).toContain('v0.1.22');expect(metrics).not.toContain('synthetic-secret');
  await expect.poll(()=>page.evaluate(()=>window.store.diagnosticTimeline?.length||0)).toBeGreaterThan(0);
  const evidence=await page.evaluate(()=>({rows:window.store.diagnosticTimeline,now:Date.now()}));
  expect(evidence.rows.every(x=>x.time<=evidence.now&&x.time>evidence.now-604800000)).toBe(true);
@@ -205,11 +206,12 @@ for(const policy of ['Native','Stay','Leave']){
   await nativeBackdropFixture(page,policy);
   await page.locator('#cc-number').focus();
   await page.mouse.move(20,80);await page.mouse.down();
-  await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
+  if(policy!=='Stay')await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
   expect(await page.evaluate(()=>window.choices)).toEqual([]);
   await page.mouse.up();
   if(policy==='Native'){await expect(page.locator('#checkout-assist-debug')).toContainText('UX_NATIVE');expect(await page.evaluate(()=>window.choices)).toEqual([]);}
-  else await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual([policy==='Stay'?'Go back':'Leave']);
+  else if(policy==='Stay'){await expect(page.locator('#panel')).toBeVisible();await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');expect(await page.evaluate(()=>window.choices)).toEqual([]);}
+  else await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual(['Leave']);
  });
 }
 test('drag from native backdrop does not silently discard',async({page})=>{
@@ -222,4 +224,93 @@ test('ordinary focus dismissal without pointer proof stays native',async({page})
  await page.locator('#cc-number').focus();await page.keyboard.press('Tab');
  await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
  await expect(page.locator('#checkout-assist-debug')).toContainText('UX_UNATTRIBUTED');expect(await page.evaluate(()=>window.choices)).toEqual([]);
+});
+
+const baselineSource=readFileSync(new URL('tests/fixtures/v0.1.21-baseline.txt',root),'utf8');
+async function lifecycleFixture(page,script,index,policy,dirty){
+ const native=html.replace('<main id="panel">','<div data-testid="dialog-panel" style="position:fixed;inset:0"><div id="outside" style="position:absolute;inset:0"></div><main id="panel" role="dialog">').replace('</main>','</main></div>');
+ await page.setViewportSize({width:800,height:923});
+ await page.route('**/*',route=>route.request().url()===fixture?route.fulfill({contentType:'text/html',body:native}):route.abort());
+ await page.goto(fixture);
+ await page.evaluate(({index,policy,dirty})=>{
+  const panel=document.querySelector('[data-testid=dialog-panel]'),field=document.querySelector('#cc-number');
+  window.measure={starts:0,choices:[],frames:0,focus:0,popupFocus:0,opened:0,closed:0,started:0,action:0,remounts:0};
+  const m=window.measure;let running=false;
+  const tick=()=>{if(running&&document.querySelector('[data-testid=dialog-modal]'))m.frames++;requestAnimationFrame(tick);};requestAnimationFrame(tick);
+  document.addEventListener('focusin',e=>{if(running){m.focus++;if(e.target.closest('[data-testid=dialog-modal]'))m.popupFocus++;}},true);
+  window.GM_getValue=(k,f)=>k==='autoTipZero'?false:k==='uxEnhancementV1'?{enabled:true,key:true,silent:true,policies:['Stay','Leave','Leave','Leave'].map((p,i)=>i===index?policy:p)}:f;
+  window.GM_setValue=()=>{};window.GM_registerMenuCommand=()=>{};
+  const dismiss=()=>{
+   m.starts++;m.started=performance.now();panel.style.display='none';panel.setAttribute('aria-hidden','true');
+   if(!dirty){m.closed++;m.action=performance.now();return;}
+   const p=document.createElement('div');p.dataset.testid='dialog-modal';p.innerHTML='<div role="dialog" tabindex="-1" style="position:fixed;left:300px;top:100px;background:white;z-index:20000;padding:20px"><h2>Unsaved changes</h2><p>Are you sure you want to leave?</p><button data-dca-aid="B:FDB619F3D9">Go back</button><button data-dca-aid="B:A57259D2A0">Leave</button></div>';
+   document.body.append(p);m.opened++;p.querySelector('[role=dialog]').focus();
+   for(const b of p.querySelectorAll('button'))b.onclick=()=>{m.action=performance.now();m.choices.push(b.textContent);p.remove();if(b.textContent==='Go back'){panel.style.display='';panel.removeAttribute('aria-hidden');field.focus();m.remounts++;}else m.closed++;};
+  };
+  document.querySelector('#outside').onclick=dismiss;
+  document.querySelector('[aria-label="Back to wallet"]').onclick=dismiss;
+  document.querySelector('[aria-label="close wallet panel"]').onclick=dismiss;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('[data-testid=dialog-modal]'))dismiss();});
+  field.focus();window.beginMeasure=()=>{running=true;};window.endMeasure=()=>{running=false;return {...m,latency:m.action&&m.started?m.action-m.started:0,retained:panel.style.display!=='none',pending:!!document.querySelector('[data-testid=dialog-modal]')};};
+ },{index,policy,dirty});
+ await page.addScriptTag({content:script});
+ await page.evaluate(()=>window.beginMeasure());
+}
+async function exercise(page,index){
+ if(index===3)await page.keyboard.press('Escape');
+ else if(index===0)await page.mouse.click(20,80);
+ else await page.locator(index===1?'[aria-label="Back to wallet"]':'[aria-label="close wallet panel"]').click();
+}
+for(let i=0;i<4;i++)for(const policy of ['Native','Stay','Leave'])for(const dirty of [false,true]){
+ test('dismissal lifecycle '+i+' '+policy+' '+(dirty?'dirty':'clean'),async({page})=>{
+  await lifecycleFixture(page,source,i,policy,dirty);await exercise(page,i);
+  if(policy==='Stay')await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');
+  else if(dirty&&policy==='Native')await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
+  else await expect.poll(()=>page.evaluate(()=>window.measure.closed)).toBe(1);
+  // Count rendering opportunities over the actual post-intent transition.
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const m=await page.evaluate(()=>window.endMeasure());
+  if(policy==='Stay'){expect(m.starts).toBe(0);expect(m.retained).toBe(true);expect(m.frames).toBe(0);expect(m.popupFocus).toBe(0);expect(m.remounts).toBe(0);}
+  else if(policy==='Native'&&dirty){expect(m.pending).toBe(true);expect(m.choices).toEqual([]);}
+  else{expect(m.retained).toBe(false);expect(m.closed).toBe(1);expect(m.frames).toBe(0);expect(m.remounts).toBe(0);expect(m.choices).toEqual(dirty?['Leave']:[]);}
+  if(!dirty&&policy!=='Stay')await expect(page.locator('#checkout-assist-debug')).toContainText('UX_CLEAN');
+  console.log('dismissal metrics',JSON.stringify({trigger:i,policy,dirty,...m}));
+ });
+}
+for(const policy of ['Stay','Leave']){
+ test('matched v0.1.21 visual continuity '+policy,async({page})=>{
+  await lifecycleFixture(page,baselineSource,0,policy,true);await exercise(page,0);
+  await expect.poll(()=>page.evaluate(()=>window.measure.choices.length)).toBe(1);
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const baseline=await page.evaluate(()=>window.endMeasure());
+  await page.unrouteAll();
+  await lifecycleFixture(page,source,0,policy,true);await exercise(page,0);
+  if(policy==='Stay')await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');
+  else await expect.poll(()=>page.evaluate(()=>window.measure.closed)).toBe(1);
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const candidate=await page.evaluate(()=>window.endMeasure());
+  expect(candidate.frames).toBe(0);expect(candidate.frames).toBeLessThanOrEqual(baseline.frames);
+  expect(candidate.popupFocus).toBeLessThanOrEqual(baseline.popupFocus);expect(candidate.remounts).toBeLessThanOrEqual(baseline.remounts);
+  expect(candidate.latency).toBeLessThanOrEqual(baseline.latency+16);
+  console.log('matched dismissal evidence',JSON.stringify({policy,baseline,candidate}));
+ });
+}
+
+test('active or uncertain transaction fences retain native dismissal',async({page})=>{
+ for(const state of ['busy','pasting','tipping','unresolvedSave']){
+  await page.unrouteAll();
+  const instrumented=source.replace("  record('START','NONE','BOOT');",state+"=true;\n  record('START','NONE','BOOT');");
+  await lifecycleFixture(page,instrumented,0,'Leave',true);
+  await exercise(page,0);
+  await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(()=>window.measure.choices)).toEqual([]);
+ }
+});
+test('unverified outside target remains native',async({page})=>{
+ await lifecycleFixture(page,source,0,'Stay',true);
+ await page.locator('[data-testid=dialog-panel]').evaluate(el=>el.removeAttribute('data-testid'));
+ await exercise(page,0);
+ await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
+ expect(await page.evaluate(()=>window.measure.choices)).toEqual([]);
 });

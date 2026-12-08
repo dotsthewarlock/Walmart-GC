@@ -35,3 +35,7 @@ Fresh installs: UX enhancement and Popup keystroke on, Popup silence off. Explic
 ## v0.1.21 — bounded corrective refinement
 
 Native dialog-panel backdrop pointer capture correlates a completed primary gesture with a fresh confirmation, including early pointerdown and focus transitions. Pointer mismatch, expiry, competing dialogs, unrelated focus changes and transaction fences preserve native fallback. The silence switch remains explicit opt-in; its inline disclaimer replaces the blocking confirmation. Card-number positioning measures the exact required-field note's painted text, retains interactive collision and hit-test checks, and reports sanitized collision categories. Native operational acceptance remains separate.
+
+## v0.1.22 — intent lifecycle
+
+Silent policies apply to verified native dismissal attempts (clean or dirty). Stay preempts the exact scoped native gesture; mouse backdrop down is intercepted only on the verified noninteractive backdrop, touch/pen down is not blocked. Leave follows native navigation and resolves a uniquely attributed confirmation in the mutation microtask after a completed gesture. Early pointerdown confirmation can remain visible until click proof; cancellation/ambiguity retains native confirmation. No CSS hiding or navigation replay. Event storage and diagnostic report updates are deferred. Exact v0.1.21 historical script is retained only as a synthetic matched test fixture; no merchant data. Native operational acceptance remains separate.

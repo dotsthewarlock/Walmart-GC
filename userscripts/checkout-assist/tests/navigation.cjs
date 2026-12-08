@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const source=fs.readFileSync(path.join(__dirname,'../walmart-checkout-assist.user.js'),'utf8');
 const extract=(a,b)=>{const x=source.indexOf(a),y=source.indexOf(b,x);assert(x>=0&&y>x);return source.slice(x,y);};
-const {uxPreference,uxPolicy}=new Function(extract('  function uxPreference(','  let ux=')+extract('  function uxPolicy(','  function nativeNavigation(')+';return {uxPreference,uxPolicy};')();
+const {uxPreference,uxPolicy}=new Function(extract('  function uxPreference(','  let ux=')+extract('  function uxPolicy(','  function samePointer(')+';return {uxPreference,uxPolicy};')();
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
 const defaults={enabled:true,key:true,silent:false,policies:['Stay','Leave','Leave','Leave']};
 eq(uxPreference(null,null,null),defaults);
@@ -32,12 +32,12 @@ const check=new Function(extract('  function uxIntentValid(','  function popupCo
 const d={},proof={cart:'cart',path:'/checkout/review-order',epoch:8,intent:4,at:100,prior:new Set()};
 eq(check().valid(proof,d,500),true);eq(check().valid(proof,d,501),false);eq(check().valid({...proof,prior:new Set([d])},d,101),false);
 for(const key of ['cart','epoch','intent','visibility','path']){const c=check();c.change(key);eq(c.valid(proof,d,101),false);}
-const fence=new Function(extract('  function uxFenced(','  function uxTrigger(')+
+const fence=new Function(extract('  function uxFenced(','  const pointerActionable=')+
  'let disposed=false,busy=false,pasting=false,tipping=false,unresolvedSave=false;return {fenced:uxFenced,set:(k)=>{if(k==="disposed")disposed=true;if(k==="busy")busy=true;if(k==="pasting")pasting=true;if(k==="tipping")tipping=true;if(k==="unresolvedSave")unresolvedSave=true;}};');
 eq(fence().fenced(),false);for(const key of ['disposed','busy','pasting','tipping','unresolvedSave']){const f=fence();f.set(key);eq(f.fenced(),true);}
 eq(source.includes('if(fenced)fencedDialogs.add(d)'),true);eq(source.includes('fencedDialogs.has(d)'),true);
-const pointer=new Function(extract('  const pointerActionable=','  function pointerExpiry(')+
- 'const document={documentElement:{closest:()=>null}};return {samePointer,document};')();
+const pointer=new Function(extract('  function samePointer(','  function panelRetained(')+
+ 'const pointerActionable="button,a,input";const document={documentElement:{closest:()=>null}};return {samePointer,document};')();
 const point={pointer:{id:7,x:20,y:80,released:true}};
 const click={type:'click',isTrusted:true,button:0,isPrimary:false,pointerId:-1,detail:1,clientX:20,clientY:80,target:pointer.document};
 eq(pointer.samePointer(point,click),true);
@@ -49,4 +49,5 @@ eq(pointer.samePointer({pointer:{...point.pointer,released:false}},click),false)
 eq(pointer.samePointer(point,{...click,type:'pointerup',isPrimary:true,pointerId:7}),true);
 eq(pointer.samePointer(point,{...click,type:'pointerup',isPrimary:false,pointerId:7}),false);
 eq(pointer.samePointer(point,{...click,type:'pointerup',isPrimary:true,pointerId:8}),false);
+eq(source.includes('readyAt'),false);eq(source.includes('if(pendingIntent)dialogTick();\n    if(profile'),true);eq(source.includes('UX_STAY_PREVENTED'),true);
 console.log(n+' navigation, migration, policy, diagnostic and interruption checks passed');

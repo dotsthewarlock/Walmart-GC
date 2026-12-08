@@ -1,3 +1,7 @@
+# 0.1.22
+
+Consolidate scoped dismissal intent, preempt verified Stay, resolve eligible Leave before paint, buffer diagnostic writes, and measure clean/dirty visual and focus outcomes against the immutable v0.1.21 fixture.
+
 # 0.1.21
 
 Correct native backdrop attribution and required-field row collision; replace silence-enable confirmation with supporting text; add bounded pointer and collision evidence.
