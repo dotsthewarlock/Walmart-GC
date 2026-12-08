@@ -351,10 +351,16 @@ for(const width of [412,1280]){
     const summary=document.createElement('aside');summary.id='native-summary';summary.style.cssText='position:absolute;right:16px;top:34px;width:min(290px,75vw);background:white;border:1px solid #ddd;border-radius:8px;padding:14px;z-index:0';
     summary.innerHTML='<div data-testid="mobile-sticky-footer"><button data-testid="place-order-button" style="width:100%;height:42px">Place order</button></div><div data-testid="purchase-order-summary" style="height:360px"><p>Subtotal</p><p>Savings</p><p>Estimated taxes</p><h2>Estimated total</h2><button type="button">Have a promo code?</button></div>';
     document.body.append(summary);document.body.style.minHeight='1300px';document.body.style.overflow='hidden';
-    const panel=document.querySelector('[data-testid=dialog-panel]');panel.style.background='rgba(0,0,0,.35)';
+    const panel=document.querySelector('[data-testid=dialog-panel]');
+    // Native modal owns the foreground; a checkout summary behind it must
+    // never intercept the native close control (including script-disabled).
+    panel.style.zIndex='100';panel.style.background='rgba(0,0,0,.35)';
     const nativeClose=document.querySelector('[aria-label="close wallet panel"]'),close=nativeClose.onclick;
     nativeClose.onclick=()=>{close();const p=document.querySelector('[data-testid=dialog-modal]');if(p){for(const b of p.querySelectorAll('button')){const fn=b.onclick;b.onclick=()=>{fn();if(b.textContent==='Leave'){document.body.style.overflow='';panel.style.background='';}};}}};
    });
+   const nativeClose=page.locator('[aria-label="close wallet panel"]');
+   await expect(nativeClose).toBeVisible();
+   expect(await nativeClose.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
    await exercise(page,2);
    if(name==='disabled')await page.getByRole('button',{name:'Leave',exact:true}).click();
    await expect.poll(()=>page.evaluate(()=>window.measure.closed)).toBe(1);
@@ -365,6 +371,13 @@ for(const width of [412,1280]){
    });
    const image=await page.locator('#native-summary').screenshot();
    const edge=await page.screenshot({clip:{x:width-12,y:0,width:12,height:923}});
+   const rail=await page.screenshot({clip:{x:width-330,y:0,width:330,height:923}});
+   // Existing CI does not upload Playwright attachments. Emit bounded,
+   // synthetic-only PNG chunks for independent inspection of exact run output.
+   const encoded=rail.toString('base64'),chunks=encoded.match(/.{1,3000}/g)||[];
+   expect(encoded.length).toBeLessThan(120000);
+   for(let i=0;i<chunks.length;i++)console.log('ISOLATION_PNG '+width+' '+name+' '+(i+1)+'/'+chunks.length+' '+chunks[i]);
+   await testInfo.attach(name+'-right-rail-'+width,{body:rail,contentType:'image/png'});
    await testInfo.attach(name+'-summary-'+width,{body:image,contentType:'image/png'});
    await testInfo.attach(name+'-right-edge-'+width,{body:edge,contentType:'image/png'});
    results.push({name,state,image,edge});
