@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.19
+// @version      0.1.20
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -102,12 +102,16 @@
     #pane{position:absolute;right:0;bottom:56px;padding:16px;background:var(--gc-surface);border:1px solid var(--gc-outline);border-radius:20px;box-shadow:0 3px 14px #0003;width:320px;overflow:auto;overscroll-behavior:contain}
     header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--gc-header);color:var(--gc-on-primary);margin:-16px -16px 8px;padding:4px 12px 4px 16px}h2{font-size:16px;margin:0}h3{font-size:13px;margin:12px 0 4px}p,#status{font-size:12px;overflow-wrap:anywhere;margin:6px 0}
     label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none;accent-color:var(--gc-primary)}select{max-width:120px}
+    label input[type=checkbox]{appearance:none;width:52px;height:32px;border:2px solid var(--gc-outline);border-radius:20px;background:var(--gc-surface);position:relative;margin:0;cursor:pointer}
+    label input[type=checkbox]:before{content:'';position:absolute;width:16px;height:16px;top:6px;left:6px;border-radius:50%;background:var(--gc-outline)}
+    label input[type=checkbox]:checked{background:var(--gc-primary);border-color:var(--gc-primary)}label input[type=checkbox]:checked:before{width:24px;height:24px;top:2px;left:22px;background:var(--gc-on-primary)}
+    .policy{border:0;padding:0;margin:0;display:flex;justify-content:flex-end;align-items:center;gap:0;min-height:48px}.policy legend{float:left;font-size:12px;margin-right:auto;padding:0}.policy label{flex:none}@media(max-width:360px){.policy{flex-wrap:wrap}.policy legend{width:100%;margin:0}.policy span{padding:0 6px}}.policy label{min-height:48px;position:relative;gap:0}.policy input{position:absolute;width:1px;height:1px;opacity:0}.policy span{display:grid;place-items:center;border:1px solid var(--gc-outline);padding:0 7px;height:40px;font-size:12px;cursor:pointer}.policy label+label span{border-left:0}.policy label:first-of-type span{border-radius:20px 0 0 20px}.policy label:last-of-type span{border-radius:0 20px 20px 0}.policy input:checked+span{background:var(--gc-tonal);color:var(--gc-on-tonal);font-weight:700}.policy input:focus-visible+span{outline:3px solid var(--gc-primary);outline-offset:2px}.policy input:disabled+span{opacity:.48}
     #close{width:48px;padding:0;border:0;background:transparent;color:inherit}#close:focus-visible{outline-color:var(--gc-on-primary)}#run:not(:disabled):hover,#run:not(:disabled):active{background:var(--gc-hover)}#run,#stop{width:100%;margin:6px 0}#run{background:var(--gc-primary);color:var(--gc-on-primary);border:0}#stop{background:var(--gc-tonal);color:var(--gc-on-tonal)}
     details{border-top:1px solid var(--gc-outline);margin-top:8px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary:after{content:'▾'}details[open]>summary:after{content:'▴'}
-    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.19</span>
+    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.20</span>
     <section id="pane" role="region" aria-label="GC Wallet" hidden><header><h2>GC Wallet</h2><button id="close" type="button" aria-label="Close GC Wallet">×</button></header>
     <div id="removal" hidden><label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label><button id="run" type="button"></button><button id="stop" type="button" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></div>
-    <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
+    <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><label for="uxEnabled">UX enhancement<input id="uxEnabled" type="checkbox" role="switch"></label><div id="uxOptions" hidden><label for="uxKey">Popup keystroke<input id="uxKey" type="checkbox" role="switch"></label><label for="uxSilent">Popup silence<input id="uxSilent" type="checkbox" role="switch"></label><div id="uxPolicies" hidden><fieldset class="policy"><legend>Unfocus</legend><label><input type="radio" name="policy0" value="Native"><span>Native</span></label><label><input type="radio" name="policy0" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy0" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Back</legend><label><input type="radio" name="policy1" value="Native"><span>Native</span></label><label><input type="radio" name="policy1" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy1" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Close</legend><label><input type="radio" name="policy2" value="Native"><span>Native</span></label><label><input type="radio" name="policy2" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy2" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Escape</legend><label><input type="radio" name="policy3" value="Native"><span>Native</span></label><label><input type="radio" name="policy3" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy3" value="Stay"><span>Stay</span></label></fieldset></div></div><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
   const $=id=>shadow.getElementById(id),launcher=$('launch'),pane=$('pane'),hint=$('hint');
   function mount(node,root){if(root&&node.parentElement!==root)root.append(node);}
   let phase='IDLE';
@@ -191,17 +195,17 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
-  function recoveryPreference(value,legacy){
-    if(typeof value==='boolean')return value;
-    // Existing Prompt/Leave users retain native confirmation. Keep legacy
-    // preference for rollback, but never use it to authorize automatic Leave.
-    return legacy===null||legacy==='stay';
+  function uxPreference(value,legacy,mode){
+    const defaults={enabled:typeof legacy==='boolean'?legacy:mode===null||mode==='stay',key:true,silent:false,policies:['Stay','Leave','Leave','Leave']};
+    if(!value||typeof value!=='object')return defaults;
+    const valid=typeof value.enabled==='boolean'&&typeof value.key==='boolean'&&typeof value.silent==='boolean'&&Array.isArray(value.policies)&&value.policies.length===4&&value.policies.every(p=>['Native','Leave','Stay'].includes(p));
+    return valid?{enabled:value.enabled,key:value.key,silent:value.silent,policies:[...value.policies]}:{...defaults,silent:false};
   }
-  let autoRecover=recoveryPreference(get('autoRecoverHelper',null),get('dialogMode',null));
+  let ux=uxPreference(get('uxEnhancementV1',null),get('autoRecoverHelper',null),get('dialogMode',null));
   let clear = get('clearClipboard',true) !== false;
   let expose=get('exposeDiagnostics',true)!==false;
   let maxActive=normalizeLimit(get('maxActiveGC',5)),capacityPermit=null,capacityState='CAPACITY_UNKNOWN';
@@ -218,9 +222,9 @@
   let pasteOutcome='paste_failed';
   // Diagnostic records contain only enumerated codes and bounded numbers.
   // No DOM text, attributes, input values, URLs, card identities or error messages.
-  const diagnosticKinds=new Set(['STATE','CONTROL','MUTATION','CLICK','FOCUSIN','FOCUSOUT','INPUT','CHANGE','POLL','EXCEPTION','STORAGE','START','END','CHECK']);
+  const diagnosticKinds=new Set(['STATE','CONTROL','MUTATION','CLICK','FOCUSIN','FOCUSOUT','INPUT','CHANGE','POLL','EXCEPTION','STORAGE','START','END','CHECK','INTENT','DECISION','OUTCOME','PLACEMENT']);
   const diagnosticTargets=new Set(['ADD','WALLET_CLOSE','REMOVE','CONFIRM','BACK','CARD','PIN','CARD_LABEL','CUSTOM_TIP','TIP_OPTION','TIP_INPUT','STAY','LEAVE','SAVE','OTHER_INPUT','OTHER_BUTTON','HELPER','DIALOG','NONE']);
-  const diagnosticCodes=new Set([...allowed,'IDLE','READY','DISABLED','BLOCKED','MISSING','AMBIGUOUS','ATTEMPT_EXISTS','MANUAL','LOCK_UNAVAILABLE','LOCK_BUSY','CONTEXT_CHANGED','NO_CART','NO_CRYPTO','NO_AMOUNT','NO_CONTROL','PENDING','OK','FAIL','TIMEOUT','SCRIPT','NATIVE','BOOT','PAGEHIDE','ERROR','REJECTION','REMOVED','ADDED','REPLACED','ATTR','CHILD','TEXT','START','FINISHED']);
+  const diagnosticCodes=new Set([...allowed,'IDLE','READY','DISABLED','BLOCKED','MISSING','AMBIGUOUS','ATTEMPT_EXISTS','MANUAL','LOCK_UNAVAILABLE','LOCK_BUSY','CONTEXT_CHANGED','NO_CART','NO_CRYPTO','NO_AMOUNT','NO_CONTROL','PENDING','OK','FAIL','TIMEOUT','SCRIPT','NATIVE','BOOT','PAGEHIDE','ERROR','REJECTION','REMOVED','ADDED','REPLACED','ATTR','CHILD','TEXT','START','FINISHED','VISIBILITY','ACTIONABILITY','COUNT']);
   const diagnosticProfiles=new Set(['Standard','Enhanced','Trace']);
   let profile=get('diagnosticProfile','Enhanced');if(!diagnosticProfiles.has(profile))profile='Enhanced';
   let traceUntil=profile==='Trace'?Date.now()+120000:0;
@@ -231,7 +235,7 @@
   const bounded=n=>Number.isFinite(n)?Math.max(0,Math.min(1e12,Math.round(n))):0;
   function sanitizeRecord(x,now){
     if(!x||!diagnosticKinds.has(x.kind)||!diagnosticTargets.has(x.target)||!diagnosticCodes.has(x.code)||!Number.isFinite(x.time)||x.time>now||x.time<now-604800000)return null;
-    return {kind:x.kind,target:x.target,code:x.code,time:bounded(x.time),session:bounded(x.session),seq:bounded(x.seq),op:bounded(x.op),n:bounded(x.n),ms:bounded(x.ms)};
+    return {kind:x.kind,target:x.target,code:x.code,time:Math.round(x.time),session:bounded(x.session),seq:bounded(x.seq),op:bounded(x.op),n:bounded(x.n),ms:bounded(x.ms)};
   }
   function loadTimeline(){
     const raw=get('diagnosticTimeline',[]);
@@ -243,11 +247,17 @@
     if(diagnosticDirty){diagnosticDirty=false;put('diagnosticTimeline',timeline);}
   }
   function record(kind,target,code,n=0,ms=0){
-    const row=sanitizeRecord({kind,target,code,time:Date.now(),session:diagnosticSession,seq:++diagnosticSeq,op:operation,n,ms},Date.now());
+    const row=sanitizeRecord({kind,target,code,time:Date.now(),session:diagnosticSession,seq:++diagnosticSeq,op:busy||pasting||tipping?operation:0,n,ms},Date.now());
     if(!row)return;
     const prior=timeline[timeline.length-1];
     if(prior&&prior.session===row.session&&prior.kind===kind&&prior.target===target&&prior.code===code&&prior.op===row.op&&prior.n===row.n&&row.time-prior.time<200){diagnosticDropped++;return;}
-    timeline.push(row);if(timeline.length>500){timeline.shift();diagnosticDropped++;}
+    const cutoff=row.time-604800000;
+    while(timeline.length&&timeline[0].time<cutoff)timeline.shift();
+    timeline.push(row);
+    if(timeline.length>500){
+      const noise=timeline.findIndex(x=>!['INTENT','DECISION','OUTCOME','PLACEMENT','CHECK','START','END'].includes(x.kind));
+      timeline.splice(noise<0?0:noise,1);diagnosticDropped++;
+    }
     diagnosticDirty=true;if(!diagnosticTimer)diagnosticTimer=setTimeout(flushTimeline,1000);
   }
   function tipEvidence(reason){tipReason=reason;}
@@ -285,10 +295,11 @@
       if(profile==='Trace'&&Date.now()>traceUntil){profile='Enhanced';put('diagnosticProfile',profile);}
       const w=wallet(),p=payment(),ds=dialogs(),tc=tipContext(),u=unsaved();
       const exact=(text)=>[...document.querySelectorAll('h1,h2,h3,h4,span,div,p,label')].filter(e=>e.childElementCount===0&&visible(e)&&e.textContent.trim()===text).length;
-      const counts=diagnosticSelectors.map(([name,selector])=>{
+      const evidence=diagnosticSelectors.map(([name,selector])=>{
         const nodes=[...document.querySelectorAll(selector)],shown=nodes.filter(visible),ready=nodes.filter(actionable);
-        return name+':'+nodes.length+'/'+shown.length+'/'+ready.length+(profile==='Standard'?'':' ids='+shown.slice(0,6).map(anonymousElement).join(','));
+        return {name,total:nodes.length,visible:shown.length,ready:ready.length,ids:nodes.slice(0,12).map(anonymousElement).join(','),shown:shown.slice(0,6).map(anonymousElement).join(',')};
       });
+      const counts=evidence.map(x=>x.name+':'+x.total+'/'+x.visible+'/'+x.ready+(profile==='Standard'?'':' ids='+x.shown));
       const candidateInputs=tc?[...tc.root.querySelectorAll('input')].filter(visible):[];
       const inputMeta=candidateInputs.slice(0,8).map(e=>({id:anonymousElement(e),type:['number','text','tel','checkbox','radio'].includes(e.type)?e.type:'other',label:[...e.labels||[]].some(l=>/^(custom tip|tip amount|custom tip amount)$/i.test(l.textContent.trim())),ready:actionable(e),focused:document.activeElement===e}));
       const state=[
@@ -296,13 +307,23 @@
         'review='+exact('Review order')+' delivery='+exact('Delivery from store')+' tipHeading='+exact('Driver tip (optional):'),
         'wallet='+Boolean(w)+' eligible='+scan(w,zero).length+' eligibleAny='+scan(w,false).length+' zeroOnly='+zero+' helperVisible='+visible(host),
         'payment='+Boolean(p)+' container='+Boolean(paymentContainer(p))+' pasteVisible='+visible(pasteHost)+' clipboardAPI='+Boolean(navigator.clipboard?.readText)+' overlay='+overlay+'/'+fallbackReason,
-        'dialogs='+ds.length+' deleteContract='+ds.filter(deleteContract).length+' unsaved='+u.length+' recovery='+autoRecover+' interrupted='+interrupted+' stop='+stop,
+        'dialogs='+ds.length+' deleteContract='+ds.filter(deleteContract).length+' unsaved='+u.length+' ux='+ux.enabled+'/'+ux.key+'/'+ux.silent+' interrupted='+interrupted+' stop='+stop,
         'tip enabled='+autoTip+' context='+Boolean(tc)+' amountKnown='+Boolean(tc&&tipAmount(tc))+' zero='+Boolean(tc&&tipAmount(tc)==='$0.00')+' customReady='+Boolean(tc&&actionable(tc.custom))+' manual='+manualTip+' running='+tipping+' reason='+tipReason+' marker='+tipMarker+' lock='+tipLock+' cartPresent='+Boolean(new URLSearchParams(location.search).get('cartId'))+' crypto='+Boolean(crypto.subtle)+' locks='+Boolean(navigator.locks),
         'operation='+operation+' phase='+phase+' removal='+debug.done+'/'+debug.total+' check='+debug.check+' pasteActive='+pasting+' tipState='+tipState,
         'controls total/visible/actionable: '+counts.join(' ; '),
         'tip input structure: '+JSON.stringify(inputMeta)
       ].join('\n');
-      if(state!==snapshotSignature){snapshotSignature=state;record('STATE','NONE','OK');for(let i=0;i<counts.length;i++){if(previousControls[i]!==counts[i])record('CONTROL',diagnosticSelectors[i][0],previousControls[i]===undefined?'ADDED':'REPLACED');}previousControls=counts;}
+      if(state!==snapshotSignature||evidence.some((b,i)=>b.ids!==previousControls[i]?.ids)){
+        snapshotSignature=state;
+        for(let i=0;i<evidence.length;i++){
+          const a=previousControls[i],b=evidence[i];if(!a){if(b.total)record('CONTROL',b.name,'ADDED',b.total);continue;}
+          if(a.total!==b.total)record('CONTROL',b.name,'COUNT',b.total);
+          else if(a.ids!==b.ids)record('CONTROL',b.name,'REPLACED',b.total);
+          if(a.visible!==b.visible)record('CONTROL',b.name,'VISIBILITY',b.visible);
+          if(a.ready!==b.ready)record('CONTROL',b.name,'ACTIONABILITY',b.ready);
+        }
+        previousControls=evidence;
+      }
       snapshotText=state;
     }catch{record('EXCEPTION','NONE','ERROR');snapshotText='SNAPSHOT_FAILED';}
     finally{const ms=performance.now()-begin;diagnosticMs+=ms;diagnosticMax=Math.max(diagnosticMax,ms);snapshotAt=performance.now();}
@@ -329,18 +350,22 @@
     const field=frame?frame.field:payment(),w=frame?frame.wallet:wallet(field);
     const context=field?'PAYMENT':w?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.19 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.20 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
   function reportCheck(code){if(debug.check!==code){debug.check=code;log(code);}else publishDebug();}
   function safeEvents() {
     const now=Date.now(), previous=get('events',[]);
-    return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time,operation:Number.isSafeInteger(x.operation)&&x.operation>=0?x.operation:0,elapsed:Number.isFinite(x.elapsed)&&x.elapsed>=0?Math.min(x.elapsed,600000):0})).slice(-500);
+    return (Array.isArray(previous)?previous:[]).filter(x=>x && allowed.has(x.event) && Number.isFinite(x.time) && x.time>now-604800000 && x.time<=now).map(x=>({event:x.event,time:x.time,operation:Number.isSafeInteger(x.operation)&&x.operation>=0?x.operation:0,elapsed:x.operation&&Number.isFinite(x.elapsed)&&x.elapsed>=0?Math.min(x.elapsed,600000):0})).slice(-500);
   }
   function log(event) {
     if(event==='paste_start'||event==='remove_start'||event==='TIP_ATTEMPTED'){operation=Math.floor(Math.random()*1000000000);started=performance.now();}
-    if (allowed.has(event)) {record('CHECK','NONE',event,0,performance.now()-started);scheduleSnapshot();put('events',[...safeEvents(),{event,time:Date.now(),operation,elapsed:Math.min(600000,Math.max(0,Math.round(performance.now()-started)))}].slice(-500));publishDebug();}
+    if (allowed.has(event)) {
+      const active=busy||pasting||tipping||['paste_start','remove_start','TIP_ATTEMPTED'].includes(event);
+      const elapsed=active?Math.min(600000,Math.max(0,Math.round(performance.now()-started))):0;
+      record('CHECK','NONE',event,0,elapsed);scheduleSnapshot();put('events',[...safeEvents(),{event,time:Date.now(),operation:active?operation:0,elapsed}].slice(-500));publishDebug();
+    }
   }
   function parsePair(text) {
     if (typeof text!=='string' || text.length>160) return null;
@@ -367,7 +392,7 @@
   let pasting=false, epoch=0, walletBefore=null, walletSeen=null, snackTimer=0;
   let unresolvedSave=false;
   const snack=document.createElement('div');snack.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;z-index:2147483645;pointer-events:none;background:var(--gc-inverse);color:var(--gc-on-inverse);padding:12px 16px;border-radius:8px;font:14px system-ui;box-shadow:0 2px 6px #0003;display:none;'+palette;snack.setAttribute('role','status');
-  let observedDialogs=new WeakSet();
+  let observedDialogs=new WeakSet(),actedDialogs=new WeakSet(),fencedDialogs=new WeakSet(),pendingIntent=null,intentSerial=0;
   let navigationAt=-Infinity, interrupted=false, nativeIntent=0;
   function unsaved(ds=dialogs()) {
     return ds.filter(d=>[...d.querySelectorAll('h2')].some(h=>h.textContent.trim()==='Unsaved changes') && d.textContent.includes('Are you sure you want to leave?'));
@@ -376,14 +401,9 @@
     interrupted=true;stop=true;epoch++;capacityPermit=null;
   }
   function helperClick(button){
-    // Only exact, already validated non-submission helper actions call here.
-    // Attribute only a fresh dialog created during this synchronous click.
     if(disposed||(!busy&&!pasting)||unsaved().length||!actionable(button))throw Error('Helper context changed');
-    const prior=new Set(dialogs()),proof={operation,epoch,cart:cartContext(),intent:nativeIntent};
-    button.click();
-    const fresh=dialogs().filter(d=>!prior.has(d)),u=unsaved();
-    if(fresh.length===1&&u.length===1&&fresh[0]===u[0])dialogTick({...proof,dialog:u[0]});
-    else if(u.length)dialogTick();
+    pendingIntent=null;button.click();
+    if(unsaved().length)dialogTick();
   }
   function protectPointer(root) {
     root.addEventListener('pointerdown',e=>{
@@ -393,35 +413,89 @@
     root.addEventListener('mousedown',e=>{if(e.button===0){e.preventDefault();e.stopPropagation();}});
     root.addEventListener('click',e=>e.stopPropagation());
   }
-  function nativeNavigation(e){
-    if(!e.isTrusted||[host,pasteHost].includes(e.target))return;
-    nativeIntent++;
-    if(e.type!=='click')return;
+  function uxFenced(){return disposed||busy||pasting||tipping||unresolvedSave;}
+  function uxTrigger(e,root){
+    if(!root||e.defaultPrevented)return -1;
+    if(e.type==='keydown')return e.key==='Escape'&&!e.repeat&&!e.isComposing&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&root.contains(e.target)?3:-1;
+    if(e.type!=='click'||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return -1;
     const target=e.target.closest?.('button');
-    const navigation=target&&target.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]')&&visible(target);
-    const choice=unsaved().some(d=>d.contains(e.target));
-    if(navigation||choice){
-      navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');
+    if(target&&root.contains(target)&&actionable(target)){
+      if(target.matches('button[aria-label="Back to wallet"]'))return 1;
+      if(target.matches(CLOSE))return 2;
     }
+    return !root.contains(e.target)&&!e.target.closest?.('button,a,input,textarea,select,label,[role="button"],[role="link"],[contenteditable],[tabindex]')?0:-1;
   }
-  function historyNavigation(){nativeIntent++;navigationAt=performance.now();stopInterrupted();log('DIALOG_NATIVE_PRIORITY');}
+  function uxPolicy(config,index,valid,fenced){
+    return config.enabled&&config.silent&&valid&&!fenced&&index>=0&&index<4?config.policies[index]:'Native';
+  }
+  function nativeNavigation(e){
+    if(!e.isTrusted)return;
+    if([host,pasteHost].includes(e.target)){pendingIntent=null;return;}
+    nativeIntent++;pendingIntent=null;
+    if(e.type!=='click'&&e.type!=='keydown')return;
+    const ds=unsaved();
+    if(ds.length){
+      if(e.type==='keydown')popupKey(e,ds);
+      else if(ds.some(d=>d.contains(e.target))){navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');}
+      return;
+    }
+    const target=e.target.closest?.('button');
+    const navigation=e.type==='click'&&target&&target.matches('button[aria-label="Back to wallet"],button[aria-label="close wallet panel"]')&&visible(target);
+    const root=(ux.enabled&&ux.silent)?launcherRoot():null;
+    const trigger=root&&root!==document.body?uxTrigger(e,root):-1;
+    const fenced=uxFenced();
+    if(navigation||trigger>=0){navigationAt=performance.now();stopInterrupted();log('native_navigation');log('DIALOG_NATIVE_PRIORITY');}
+    if(trigger<0)return;
+    const id=++intentSerial;
+    record('INTENT','DIALOG',['UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE'][trigger],id);
+    if(fenced||!cartContext()||document.visibilityState!=='visible'){record('DECISION','DIALOG','UX_FENCED',id);return;}
+    pendingIntent={id,trigger,cart:cartContext(),path:location.pathname,epoch,intent:nativeIntent,at:performance.now(),prior:new Set(dialogs())};
+  }
+  function historyNavigation(){pendingIntent=null;nativeIntent++;navigationAt=performance.now();stopInterrupted();log('DIALOG_NATIVE_PRIORITY');}
+  function uxIntentValid(proof,d,now){
+    return !!proof&&!!proof.cart&&proof.cart===cartContext()&&proof.path===location.pathname&&proof.epoch===epoch&&proof.intent===nativeIntent&&now>=proof.at&&now-proof.at<=400&&!proof.prior.has(d)&&document.visibilityState==='visible';
+  }
+  function popupControls(d){
+    if(unsaved().length!==1||unsaved()[0]!==d||dialogs().some(x=>x!==d&&!x.contains(d)))return null;
+    const buttons=[...d.querySelectorAll('button')].filter(actionable);
+    const stay=buttons.filter(b=>b.getAttribute('data-dca-aid')==='B:FDB619F3D9'&&b.textContent.trim()==='Go back');
+    const leave=buttons.filter(b=>b.getAttribute('data-dca-aid')==='B:A57259D2A0'&&b.textContent.trim()==='Leave');
+    return stay.length===1&&leave.length===1?{Stay:stay[0],Leave:leave[0]}:null;
+  }
+  function resolvePopup(d,policy,id){
+    const controls=popupControls(d);
+    if(uxFenced()||fencedDialogs.has(d)||actedDialogs.has(d)||!controls||!controls[policy]){record('DECISION','DIALOG','UX_FENCED',id);return false;}
+    actedDialogs.add(d);pendingIntent=null;
+    record('DECISION','DIALOG',policy==='Stay'?'UX_STAY':'UX_LEAVE',id);
+    controls[policy].click();
+    setTimeout(()=>{if(!disposed)record('OUTCOME','DIALOG',unsaved().length?'UX_UNCONFIRMED':'UX_RESOLVED',id);},400);
+    return true;
+  }
+  function popupKey(e,ds){
+    if(!ux.enabled||!ux.key||uxFenced()||ds.length!==1||e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['Enter',' '].includes(e.key))return;
+    const d=ds[0],focus=document.activeElement;
+    if(!d.contains(focus)||focus.closest?.('button,a,input,textarea,select,[contenteditable],[role="button"],[role="link"]'))return;
+    if(!popupControls(d)||fencedDialogs.has(d)||actedDialogs.has(d))return;
+    const id=++intentSerial;record('INTENT','DIALOG','UX_KEY',id);
+    e.preventDefault();e.stopImmediatePropagation();resolvePopup(d,'Stay',id);
+  }
   function focusObserved(e){
     const target=e.target;
     if([host,pasteHost].includes(target))log('focus_helper');
     else if(wallet()?.contains(target)||payment()===target)log('focus_native');
   }
-  function dialogTick(proof=null) {
+  function dialogTick(){
     const ds=unsaved();
-    if(!ds.length){observedDialogs=new WeakSet();return;}
-    if(ds.length!==1){if(busy||pasting||tipping)stopInterrupted();return;}
+    if(!ds.length){observedDialogs=new WeakSet();actedDialogs=new WeakSet();fencedDialogs=new WeakSet();return;}
+    if(ds.length!==1){pendingIntent=null;for(const d of ds)fencedDialogs.add(d);if(busy||pasting||tipping)stopInterrupted();return;}
     const d=ds[0];if(observedDialogs.has(d))return;
-    const attributable=!!proof&&proof.dialog===d&&!!proof.cart&&proof.cart===cartContext()&&proof.operation===operation&&proof.epoch===epoch&&proof.intent===nativeIntent&&(busy||pasting)&&!disposed;
-    observedDialogs.add(d);stopInterrupted();log('dialog_seen');log('dialog_pause');
-    if(!autoRecover||!attributable){log('DIALOG_NATIVE_PROMPT');return;}
-    const buttons=[...d.querySelectorAll('button')].filter(e=>actionable(e)&&e.getAttribute('data-dca-aid')==='B:FDB619F3D9'&&e.textContent.trim()==='Go back');
-    // Never click Leave. Recovery returns control to the user, not the batch.
-    if(buttons.length!==1||unsaved().length!==1||unsaved()[0]!==d||nativeIntent!==proof.intent){log('DIALOG_NATIVE_PROMPT');return;}
-    log('DIALOG_HELPER_RECOVERY');log('dialog_stay');buttons[0].click();
+    const proof=pendingIntent;pendingIntent=null;
+    const valid=uxIntentValid(proof,d,performance.now()),fenced=uxFenced();
+    const policy=uxPolicy(ux,proof?.trigger??-1,valid,fenced);
+    observedDialogs.add(d);if(fenced)fencedDialogs.add(d);stopInterrupted();log('dialog_seen');log('dialog_pause');
+    if(policy!=='Native'&&resolvePopup(d,policy,proof.id))return;
+    record('DECISION','DIALOG',fenced?'UX_FENCED':valid?'UX_NATIVE':'UX_UNATTRIBUTED',proof?.id||0);
+    log('DIALOG_NATIVE_PROMPT');
   }
   async function recoverBoundary(root,remaining){
     if(!interrupted&&!unsaved().length)return;
@@ -577,19 +651,34 @@
     const y=(heading.top+heading.bottom-height)/2;
     return [preferred,...[heading.right+8,row.right-width-8].filter(x=>x>=heading.right+8&&x>=row.left&&x+width<=row.right-4).map(left=>({left,top:y,right:left+width,bottom:y+height}))].filter(Boolean);
   }
+  function renderedText(element){
+    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT),rects=[];
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+      if(!node.textContent.trim()||!visible(node.parentElement))continue;
+      const range=document.createRange();range.selectNodeContents(node);
+      for(const r of range.getClientRects())if(r.width>0&&r.height>0)rects.push(r);
+    }
+    return rects.length?{left:Math.min(...rects.map(r=>r.left)),right:Math.max(...rects.map(r=>r.right)),top:Math.min(...rects.map(r=>r.top)),bottom:Math.max(...rects.map(r=>r.bottom))}:null;
+  }
   function cardNumberPlacement(parent,field,width,height){
     const labels=[...field.labels||[]].filter(visible);
-    if(labels.length!==1)return null;
+    if(labels.length!==1)return {reason:labels.length?'PLACE_LABEL_AMBIGUOUS':'PLACE_LABEL_MISSING'};
     const label=labels[0];
-    if(!parent.contains(label)||label.control!==field||!/^Card number\s*\*?$/.test(label.textContent.trim().replace(/\s+/g,' ')))return null;
-    // Use the rendered text rather than a potentially full-width label box.
-    const range=document.createRange();range.selectNodeContents(label);
-    const text=range.getBoundingClientRect(),input=field.getBoundingClientRect(),bounds=parent.getBoundingClientRect();
-    if(text.width<=0||text.height<=0||input.width<=0||input.height<=0||text.bottom>input.top)return null;
+    if(!parent.contains(label)||label.control!==field||!/^Card number\s*\*?$/.test(label.textContent.trim().replace(/\s+/g,' ')))return {reason:'PLACE_LABEL_CONTRACT'};
+    const text=renderedText(label),input=field.getBoundingClientRect(),bounds=parent.getBoundingClientRect();
+    if(!text||input.width<=0||input.height<=0||text.bottom>input.top)return {reason:'PLACE_GEOMETRY'};
     const right=Math.min(input.right,bounds.right-4,innerWidth-4),left=right-width;
-    const top=Math.min((text.top+text.bottom-height)/2,input.top-height-4),bottom=top+height;
-    if(left<Math.max(text.right+8,input.left,bounds.left+4)||top<bounds.top+4||bottom<=text.top||top>=text.bottom)return null;
+    const top=Math.floor(Math.min((text.top+text.bottom-height)/2,input.top-height-4)),bottom=top+height;
+    if(left<Math.max(text.right+8,input.left,bounds.left+4)||top<bounds.top+4||bottom<=text.top||top>=text.bottom)return {reason:'PLACE_GEOMETRY'};
     return {label,text,candidate:{left,right,top,bottom}};
+  }
+  function clippedPlacement(node,r){
+    for(let p=node.parentElement;p;p=p.parentElement){
+      const css=getComputedStyle(p),b=p.getBoundingClientRect();
+      if(/hidden|clip|auto|scroll/.test(css.overflowX)&&(r.left<b.left||r.right>b.right))return true;
+      if(/hidden|clip|auto|scroll/.test(css.overflowY)&&(r.top<b.top||r.bottom>b.bottom))return true;
+    }
+    return false;
   }
   function placementControls(){
     const interactive='button,input,select,textarea,a,label,h1,h2,h3,h4,h5,h6,[role="heading"],[role="button"],[role="link"],[role="alert"],[tabindex]';
@@ -606,12 +695,13 @@
     const actual=node.getBoundingClientRect();
     return safeRect(actual,obstacles,innerWidth,innerHeight)&&Math.abs(actual.left-placement.left)<=2&&Math.abs(actual.top-placement.top)<=2;
   }
+  let lastPlacementReason='NONE';
   function layoutPaste(controls=placementControls(),frame=renderContext()) {
     const {field,wallet:w,context,form,unsaved:blocked,dialogs:modals}=frame;
     if(w)observeWallet(w,blocked.length);
     fallbackReason='NONE';capacityState=capacityFor(field,context,form);
-    const hide=code=>{setChanged(pasteHost.style,'display','none');overlayState(code);};
-    if(disposed||(!field&&!context?.root)){fallbackReason=context?.reason||'PASTE_NO_CONTEXT';return hide('PASTE_NO_CONTEXT');}
+    const hide=code=>{setChanged(pasteHost.style,'display','none');if(field&&fallbackReason.startsWith('PLACE_')&&fallbackReason!==lastPlacementReason){record('PLACEMENT','CARD_LABEL',fallbackReason);lastPlacementReason=fallbackReason;}overlayState(code);};
+    if(disposed||(!field&&!context?.root)){lastPlacementReason='NONE';fallbackReason=context?.reason||'PASTE_NO_CONTEXT';return hide('PASTE_NO_CONTEXT');}
     const parent=field?form:context.root,anchor=field||context.add;
     if(!parent)return hide('PASTE_NO_CONTAINER');
     if(!anchor||blocked.length||modals.some(d=>!d.contains(anchor)))return hide('PASTE_BLOCKED');
@@ -619,10 +709,10 @@
     let relevantControls=controls;
     if(field){
       const target=cardNumberPlacement(parent,field,ADD_WIDTH,ADD_HEIGHT);
-      if(!target){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+      if(!target.candidate){fallbackReason=target.reason;return hide('PASTE_NO_SAFE_SPACE');}
       candidates.push(target.candidate);
       // The helper occupies only unused label-row space; text and all other controls stay protected.
-      relevantControls=controls.map(item=>item.e===target.label?{e:item.e,r:target.text}:item);
+      relevantControls=controls.map(item=>{if(item.e===target.label)return {e:item.e,r:target.text};if(target.label.contains(item.e)&&!item.e.matches('button,a,input,textarea,select,[role="button"],[role="link"],[tabindex]'))return {e:item.e,r:renderedText(item.e)||item.r};return item;});
     }else{
       const heads=group.row?[group.heading]:giftHeadings(parent);
       if(heads.length!==1){fallbackReason=heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_HEADING_MISSING';return hide('PASTE_NO_SAFE_SPACE');}
@@ -635,18 +725,20 @@
     }
     const obstacles=placementObstacles(candidates,relevantControls,[host,snack,...(!host.hidden&&!pane.hidden?[pane]:[])]);
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
-    if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+    if(!placement){fallbackReason=field?(candidates.some(r=>safeRect(r,[],innerWidth,innerHeight))?'PLACE_COLLISION':'PLACE_VIEWPORT'):'PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     mount(pasteHost,parent);
     // In the payment form, remove the inline baseline's extra line-box height.
     // Restore the existing inline layout in all other contexts.
     setChanged(pasteButton.style,'display',field?'block':'');
     setChanged(pasteHost.style,'display','block');
-    if(!positionOverlay(pasteHost,placement,obstacles)){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+    if(!positionOverlay(pasteHost,placement,obstacles)){fallbackReason=field?'PLACE_RENDER':'PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     if(field){
       const actual=pasteHost.getBoundingClientRect(),input=field.getBoundingClientRect();
-      const hit=document.elementFromPoint((actual.left+actual.right)/2,(actual.top+actual.bottom)/2);
-      if(input.top-actual.bottom<4||Math.abs(actual.width-ADD_WIDTH)>0.1||Math.abs(actual.height-ADD_HEIGHT)>0.1||
-        (hit!==pasteHost&&!pasteHost.contains(hit))){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+      if(input.top-actual.bottom<4||Math.abs(actual.width-ADD_WIDTH)>0.1||Math.abs(actual.height-ADD_HEIGHT)>0.1){fallbackReason='PLACE_RENDER';return hide('PASTE_NO_SAFE_SPACE');}
+      if(clippedPlacement(pasteHost,actual)){fallbackReason='PLACE_CLIPPED';return hide('PASTE_NO_SAFE_SPACE');}
+      const points=[[.5,.5],[.2,.5],[.8,.5]];
+      if(points.some(([x,y])=>{const hit=document.elementFromPoint(actual.left+x*actual.width,actual.top+y*actual.height);return hit!==pasteHost&&!pasteHost.contains(hit);})){fallbackReason='PLACE_HIT';return hide('PASTE_NO_SAFE_SPACE');}
+      lastPlacementReason='NONE';
     }
     setChanged(pasteButton,'disabled',pasting||busy||tipping||unresolvedSave||capacityState!=='CAPACITY_READY');
     const reason=unresolvedSave?'Previous save not confirmed. Inspect Walmart before reloading.':capacityState!=='CAPACITY_READY'?capacityMessage(capacityState):'';
@@ -826,7 +918,7 @@
   const preferenceControls=[...$('prefs').querySelectorAll('input,select,button')];
   function updateLauncher(previous){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.19 · '+state;
+    const summary='Checkout Assist v0.1.20 · '+state;
     setChanged(hint,'textContent',summary);
     setChanged($('runtime'),'textContent',summary+' · '+overlay+' · '+(previous||'No recorded operation'));
     // Keep removal Stop reachable while the native context is safe.
@@ -892,7 +984,7 @@
     if(event)updateLauncher(lastSummary());else publishDebug(frame);
   }
   function refreshSettings(){
-    $('autoRecover').checked=autoRecover;$('autoTip').checked=autoTip;$('expose').checked=expose;
+    refreshUX();$('autoTip').checked=autoTip;$('expose').checked=expose;
     $('maxActive').value=String(maxActive);$('profile').value=profile;updateLauncher(lastSummary());
   }
   function openSettings(){
@@ -914,7 +1006,20 @@
   $('maxActive').onchange=e=>{maxActive=normalizeLimit(Number(e.target.value));put('maxActiveGC',maxActive);capacityPermit=null;layoutHelpers();};
   function chooseProfile(name){if(!diagnosticProfiles.has(name))return;profile=name;traceUntil=name==='Trace'?Date.now()+120000:0;put('diagnosticProfile',name);$('profile').value=name;scheduleSnapshot();}
   $('profile').onchange=e=>chooseProfile(e.target.value);
-  $('autoRecover').onchange=e=>{autoRecover=e.target.checked;put('autoRecoverHelper',autoRecover);scheduleSnapshot();};
+  function refreshUX(){
+    $('uxEnabled').checked=ux.enabled;$('uxKey').checked=ux.key;$('uxSilent').checked=ux.silent;
+    $('uxOptions').hidden=!ux.enabled;$('uxPolicies').hidden=!ux.silent;
+    for(let i=0;i<4;i++)for(const input of shadow.querySelectorAll('input[name="policy'+i+'"]'))input.checked=input.value===ux.policies[i];
+  }
+  function saveUX(){pendingIntent=null;put('uxEnhancementV1',ux);refreshUX();scheduleSnapshot();}
+  $('uxEnabled').onchange=e=>{ux.enabled=e.target.checked;saveUX();};
+  $('uxKey').onchange=e=>{ux.key=e.target.checked;saveUX();};
+  $('uxSilent').onchange=e=>{
+    if(e.target.checked&&!ux.silent&&!window.confirm('Popup silence may discard unsaved input. Enable?')){refreshUX();return;}
+    ux.silent=e.target.checked;saveUX();
+  };
+  for(let i=0;i<4;i++)for(const input of shadow.querySelectorAll('input[name="policy'+i+'"]'))input.onchange=()=>{if(input.checked){ux.policies[i]=input.value;saveUX();}};
+
   $('autoTip').onchange=e=>{autoTip=e.target.checked;put('autoTipZero',autoTip);if(autoTip)void tipTick();};
   $('expose').onchange=e=>{expose=e.target.checked;put('exposeDiagnostics',expose);publishDebug();};
   $('close').onclick=()=>closeSettings(true);
@@ -932,7 +1037,7 @@
   const listeners=[
     [document,['pointerdown'],settingsOutside,true],[document,['keydown'],settingsEscape,true],
     [document,['click','input','change'],capacityNative,true],[document,['click','input'],tipManual,true],
-    [document,['pointerdown','keydown','click'],nativeNavigation,true],[window,['popstate'],historyNavigation,false],
+    [document,['pointerdown','keydown','click','input','change'],nativeNavigation,true],[document,['visibilitychange'],()=>{pendingIntent=null;},false],[window,['popstate'],historyNavigation,false],
     [document,['focusin'],focusObserved,true],[document,['click','focusin','focusout','input','change'],diagnosticInteraction,true],
     [window,['error','unhandledrejection'],diagnosticError,false],[window,['resize'],layoutHelpers,false],[window,['scroll'],layoutHelpers,true]
   ];

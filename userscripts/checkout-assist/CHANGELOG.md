@@ -1,3 +1,7 @@
+# 0.1.20
+
+Consolidate UX settings, explicit opt-in intent-specific popup policies and keyboard handling; maintain transaction and ambiguity fences. Correct nested label placement and diagnostic timestamps, control classification and decision tracing. Hosted acceptance required; native acceptance separate.
+
 # 0.1.19
 
 Move only the payment-form Add GC shortcut to the unused space right of the associated Card number label and above the input; retain collision and context fences and hide when unsafe. Other views and transaction logic unchanged. Hosted synthetic placement evidence and native acceptance are tracked separately.

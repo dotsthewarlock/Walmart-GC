@@ -68,3 +68,100 @@ test('Checkout Assist standalone placement and affected safeguard fixtures',()=>
     expect(output).toMatch(/passed/);
   }
 });
+
+ test('nested full-width label remains usable',async({page})=>{
+ const helper=await mount(page,412);await expect(helper).toBeVisible();
+ await page.locator('label[for="cc-number"]').evaluate(el=>{el.innerHTML='<span style="display:block;width:100%">Card number *</span>'});
+ await expect(helper).toBeVisible();
+ const rect=await helper.boundingBox(),field=await page.locator('#cc-number').boundingBox();
+ expect(field.y-rect.y-rect.height).toBeGreaterThanOrEqual(4);
+});
+
+async function popupFixture(page,config,{delay=0,competing=false}={}){
+ const url=fixture;
+ await page.route('**/*',route=>route.request().url()===url?route.fulfill({contentType:'text/html',body:html.replace('<main id="panel">','<div id="outside" style="position:fixed;left:0;top:0;width:24px;height:100px"></div><main id="panel">')}):route.abort());
+ await page.setViewportSize({width:800,height:923});await page.goto(url);
+ await page.evaluate(({config,delay,competing})=>{
+  window.choices=[];
+  window.GM_getValue=(k,f)=>k==='autoTipZero'?false:k==='uxEnhancementV1'?config:f;
+  window.GM_setValue=()=>{};window.GM_registerMenuCommand=()=>{};
+  const open=()=>setTimeout(()=>{
+   const d=document.createElement('div');d.setAttribute('role','dialog');d.tabIndex=-1;
+   d.style.cssText='position:fixed;left:100px;top:100px;background:white;z-index:20000;padding:20px';
+   d.innerHTML='<h2>Unsaved changes</h2><p>Are you sure you want to leave?</p><button data-dca-aid="B:FDB619F3D9">Go back</button><button data-dca-aid="B:A57259D2A0">Leave</button>';
+   for(const b of d.querySelectorAll('button'))b.onclick=()=>{window.choices.push(b.textContent);d.remove();};
+   if(competing){const other=document.createElement('div');other.setAttribute('role','dialog');other.textContent='Other dialog';document.body.append(other);}
+   document.body.append(d);d.focus();
+  },delay);
+  document.querySelector('#outside').onclick=open;
+  document.querySelector('[aria-label="Back to wallet"]').onclick=open;
+  document.querySelector('[aria-label="close wallet panel"]').onclick=open;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('[role=dialog]'))open();});
+ },{config,delay,competing});
+ await page.addScriptTag({content:source});
+}
+const defaults={enabled:true,key:true,silent:false,policies:['Stay','Leave','Leave','Leave']};
+for(let i=0;i<4;i++)for(const policy of ['Native','Leave','Stay']){
+ test('popup policy '+i+' '+policy,async({page})=>{
+  await popupFixture(page,{...defaults,silent:true,policies:defaults.policies.map((p,j)=>j===i?policy:p)});
+  if(i===3){await page.locator('#cc-number').focus();await page.keyboard.press('Escape');}
+  else await page.locator(['#outside','[aria-label="Back to wallet"]','[aria-label="close wallet panel"]'][i]).click();
+  if(policy==='Native'){await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();await expect(page.locator('#checkout-assist-debug')).toContainText('UX_NATIVE');expect(await page.evaluate(()=>window.choices)).toEqual([]);}
+  else await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual([policy==='Stay'?'Go back':'Leave']);
+ });
+}
+test('keystroke and global off preserve native choices',async({page})=>{
+ await popupFixture(page,defaults);
+ await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
+ await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual(['Go back']);
+ await page.locator('#outside').click();await page.getByRole('button',{name:'Leave',exact:true}).focus();await page.keyboard.press('Space');await expect.poll(()=>page.evaluate(()=>window.choices)).toEqual(['Go back','Leave']);
+});
+test('expired or competing popup attribution stays native',async({page})=>{
+ await popupFixture(page,{...defaults,silent:true},{delay:550});
+ await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();expect(await page.evaluate(()=>window.choices)).toEqual([]);
+});
+test('global off prevents silent and keystroke resolution',async({page})=>{
+ await popupFixture(page,{...defaults,enabled:false,silent:true});
+ await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();await page.keyboard.press('Enter');expect(await page.evaluate(()=>window.choices)).toEqual([]);
+});
+test('competing dialog prevents automatic choice',async({page})=>{
+ await popupFixture(page,{...defaults,silent:true},{competing:true});
+ await page.locator('#outside').click();await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();await page.keyboard.press('Enter');expect(await page.evaluate(()=>window.choices)).toEqual([]);
+});
+
+test('settings controls, persistence and diagnostic timestamps',async({page})=>{
+ await page.setViewportSize({width:412,height:923});
+ await page.route('**/*',route=>route.request().url()===fixture?route.fulfill({contentType:'text/html',body:html}):route.abort());
+ await page.goto(fixture);
+ await page.evaluate(()=>{
+  const attach=Element.prototype.attachShadow;
+  Element.prototype.attachShadow=function(options){return attach.call(this,{...options,mode:'open'});};
+  window.store={};
+  window.GM_getValue=(k,f)=>k==='autoTipZero'?false:window.store[k]??f;
+  window.GM_setValue=(k,v)=>{window.store[k]=structuredClone(v);};window.GM_registerMenuCommand=()=>{};
+  window.confirm=()=>true;
+ });
+ await page.addScriptTag({content:source});
+ await page.getByRole('button',{name:'GC Wallet controls'}).click();
+ await page.getByText('Settings',{exact:true}).click();
+ const master=page.locator('#uxEnabled'),key=page.locator('#uxKey'),silent=page.locator('#uxSilent');
+ await expect(master).toBeChecked();await expect(key).toBeChecked();await expect(silent).not.toBeChecked();await expect(page.locator('#uxPolicies')).toBeHidden();
+ await silent.check();await expect(page.locator('#uxPolicies')).toBeVisible();
+ expect(await page.locator('.policy input:checked').evaluateAll(xs=>xs.map(x=>x.value))).toEqual(['Stay','Leave','Leave','Leave']);
+ for(const id of ['uxEnabled','uxKey','uxSilent']){
+  const r=await page.locator('#'+id).evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return {width:a.width,height:a.height,right:b.right-a.right,row:b.height};});
+  expect(r.width).toBe(52);expect(r.height).toBe(32);expect(r.right).toBeLessThanOrEqual(1);expect(r.row).toBeGreaterThanOrEqual(48);
+ }
+ await key.uncheck();await master.uncheck();await expect(page.locator('#uxOptions')).toBeHidden();await master.check();await expect(key).not.toBeChecked();await expect(silent).toBeChecked();
+ expect(await page.evaluate(()=>window.store.uxEnhancementV1)).toEqual({...defaults,key:false,silent:true});
+ const metrics=await page.locator('#checkout-assist-debug').textContent();
+ expect(metrics).toContain('v0.1.20');expect(metrics).not.toContain('synthetic-secret');
+ await expect.poll(()=>page.evaluate(()=>window.store.diagnosticTimeline?.length||0)).toBeGreaterThan(0);
+ const evidence=await page.evaluate(()=>({rows:window.store.diagnosticTimeline,now:Date.now()}));
+ expect(evidence.rows.every(x=>x.time<=evidence.now&&x.time>evidence.now-604800000)).toBe(true);
+ expect(evidence.rows.length).toBeLessThanOrEqual(500);
+ const summary=await page.locator('#checkout-assist-debug').textContent();
+ const measured=/metrics snapshots=(\d+) totalMs=(\d+) maxMs=(\d+)/.exec(summary);
+ expect(measured).not.toBeNull();console.log('Checkout Assist synthetic snapshot overhead:',measured?.[0]);
+ expect(Number(measured[3])).toBeLessThan(1000);
+});
