@@ -637,11 +637,16 @@
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
     if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     mount(pasteHost,parent);
+    // In the payment form, remove the inline baseline's extra line-box height.
+    // Restore the existing inline layout in all other contexts.
+    setChanged(pasteButton.style,'display',field?'block':'');
     setChanged(pasteHost.style,'display','block');
     if(!positionOverlay(pasteHost,placement,obstacles)){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     if(field){
-      const hit=document.elementFromPoint((placement.left+placement.right)/2,(placement.top+placement.bottom)/2);
-      if(hit!==pasteHost&&!pasteHost.contains(hit)){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+      const actual=pasteHost.getBoundingClientRect(),input=field.getBoundingClientRect();
+      const hit=document.elementFromPoint((actual.left+actual.right)/2,(actual.top+actual.bottom)/2);
+      if(input.top-actual.bottom<4||Math.abs(actual.width-ADD_WIDTH)>0.1||Math.abs(actual.height-ADD_HEIGHT)>0.1||
+        (hit!==pasteHost&&!pasteHost.contains(hit))){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     }
     setChanged(pasteButton,'disabled',pasting||busy||tipping||unresolvedSave||capacityState!=='CAPACITY_READY');
     const reason=unresolvedSave?'Previous save not confirmed. Inspect Walmart before reloading.':capacityState!=='CAPACITY_READY'?capacityMessage(capacityState):'';
