@@ -369,6 +369,12 @@ for(const width of [412,1280]){
     const el=document.querySelector('#native-summary'),b=el.getBoundingClientRect(),btn=el.querySelector('button'),r=btn.getBoundingClientRect();
     return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,overflow:getComputedStyle(document.body).overflowY,scrollY,summary:[b.x,b.y,b.width,b.height],buttonHit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===btn,backdrop:getComputedStyle(document.querySelector('[data-testid=dialog-panel]')).display,modal:!!document.querySelector('[data-testid=dialog-modal]')};
    });
+   // Compare equal interaction states: manual Leave and automated Leave
+   // leave the pointer at different coordinates. Preserve the unmodified
+   // native geometry/hit-test measurement above; normalize hover only.
+   await page.mouse.move(2,920);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   expect(await page.locator('#native-summary').evaluate(e=>e.matches(':hover')||!!e.querySelector(':hover'))).toBe(false);
    const image=await page.locator('#native-summary').screenshot();
    const edge=await page.screenshot({clip:{x:width-12,y:0,width:12,height:923}});
    const rail=await page.screenshot({clip:{x:width-330,y:0,width:330,height:923}});
