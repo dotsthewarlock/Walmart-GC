@@ -19,5 +19,6 @@ setChanged(obj,'x','same');eq(writes,0);setChanged(obj,'x','different');eq(write
 eq(source.includes("pasteButton.textContent='+ Add GC'"),true);
 eq((source.match(/pasteButton\.textContent\s*=/g)||[]).length,1);
 eq(source.includes('layoutLauncher(controls,frame);layoutPaste(controls,frame)'),true);
-eq(!extract('  function layoutPaste','  function fill').includes('label[for='),true);
+eq(extract('  function layoutPaste','  function fill').includes('cardNumberPlacement(parent,field,ADD_WIDTH,ADD_HEIGHT)'),true);
+eq(extract('  function layoutPaste','  function fill').includes('headingCandidates(band,h,group?.balance?.getBoundingClientRect(),ADD_WIDTH,ADD_HEIGHT)'),true);
 console.log(n+' unified placement fixtures passed');

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.18
+// @version      0.1.19
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -104,7 +104,7 @@
     label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}label input{width:20px;height:20px;flex:none;accent-color:var(--gc-primary)}select{max-width:120px}
     #close{width:48px;padding:0;border:0;background:transparent;color:inherit}#close:focus-visible{outline-color:var(--gc-on-primary)}#run:not(:disabled):hover,#run:not(:disabled):active{background:var(--gc-hover)}#run,#stop{width:100%;margin:6px 0}#run{background:var(--gc-primary);color:var(--gc-on-primary);border:0}#stop{background:var(--gc-tonal);color:var(--gc-on-tonal)}
     details{border-top:1px solid var(--gc-outline);margin-top:8px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary:after{content:'▾'}details[open]>summary:after{content:'▴'}
-    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.18</span>
+    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.19</span>
     <section id="pane" role="region" aria-label="GC Wallet" hidden><header><h2>GC Wallet</h2><button id="close" type="button" aria-label="Close GC Wallet">×</button></header>
     <div id="removal" hidden><label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label><button id="run" type="button"></button><button id="stop" type="button" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></div>
     <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><h3>Behaviour</h3><label for="autoRecover">Recover helper-induced interruptions<input id="autoRecover" type="checkbox"></label><p>Only positively attributed helper interruptions. Native exits and confirmations remain yours.</p><p>Clipboard retained after addition.</p><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
@@ -329,7 +329,7 @@
     const field=frame?frame.field:payment(),w=frame?frame.wallet:wallet(field);
     const context=field?'PAYMENT':w?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.18 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.19 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -577,6 +577,20 @@
     const y=(heading.top+heading.bottom-height)/2;
     return [preferred,...[heading.right+8,row.right-width-8].filter(x=>x>=heading.right+8&&x>=row.left&&x+width<=row.right-4).map(left=>({left,top:y,right:left+width,bottom:y+height}))].filter(Boolean);
   }
+  function cardNumberPlacement(parent,field,width,height){
+    const labels=[...field.labels||[]].filter(visible);
+    if(labels.length!==1)return null;
+    const label=labels[0];
+    if(!parent.contains(label)||label.control!==field||!/^Card number\s*\*?$/.test(label.textContent.trim().replace(/\s+/g,' ')))return null;
+    // Use the rendered text rather than a potentially full-width label box.
+    const range=document.createRange();range.selectNodeContents(label);
+    const text=range.getBoundingClientRect(),input=field.getBoundingClientRect(),bounds=parent.getBoundingClientRect();
+    if(text.width<=0||text.height<=0||input.width<=0||input.height<=0||text.bottom>input.top)return null;
+    const right=Math.min(input.right,bounds.right-4,innerWidth-4),left=right-width;
+    const top=Math.min((text.top+text.bottom-height)/2,input.top-height-4),bottom=top+height;
+    if(left<Math.max(text.right+8,input.left,bounds.left+4)||top<bounds.top+4||bottom<=text.top||top>=text.bottom)return null;
+    return {label,text,candidate:{left,right,top,bottom}};
+  }
   function placementControls(){
     const interactive='button,input,select,textarea,a,label,h1,h2,h3,h4,h5,h6,[role="heading"],[role="button"],[role="link"],[role="alert"],[tabindex]';
     return [...document.querySelectorAll(interactive+',p,span,div')].filter(e=>e.matches(interactive)||e.childElementCount===0&&e.textContent.trim()).map(e=>({e,r:e.getBoundingClientRect()}));
@@ -601,22 +615,34 @@
     const parent=field?form:context.root,anchor=field||context.add;
     if(!parent)return hide('PASTE_NO_CONTAINER');
     if(!anchor||blocked.length||modals.some(d=>!d.contains(anchor)))return hide('PASTE_BLOCKED');
-    const group=field?null:headingRow(parent);
-    const heads=field?[...parent.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"],span,div')].filter(e=>e.childElementCount===0&&visible(e)&&e.textContent.trim()==='Add a payment method'):group.row?[group.heading]:giftHeadings(parent);
-    if(heads.length!==1){fallbackReason=heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_HEADING_MISSING';return hide('PASTE_NO_SAFE_SPACE');}
-    const heading=heads[0],h=heading.getBoundingClientRect(),candidates=[];
-    // Same heading band in both views; never fall back to unrelated inputs.
-    for(let row=group?.row||heading.parentElement,depth=0;row&&depth<4&&(row===parent||parent.contains(row));row=row.parentElement,depth++){
-      const rect=row.getBoundingClientRect(),band={left:rect.left,right:rect.right,top:h.top,bottom:h.bottom};
-      candidates.push(...headingCandidates(band,h,group?.balance?.getBoundingClientRect(),ADD_WIDTH,ADD_HEIGHT));
-      if(group?.row||row===parent)break;
+    const group=field?null:headingRow(parent),candidates=[];
+    let relevantControls=controls;
+    if(field){
+      const target=cardNumberPlacement(parent,field,ADD_WIDTH,ADD_HEIGHT);
+      if(!target){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+      candidates.push(target.candidate);
+      // The helper occupies only unused label-row space; text and all other controls stay protected.
+      relevantControls=controls.map(item=>item.e===target.label?{e:item.e,r:target.text}:item);
+    }else{
+      const heads=group.row?[group.heading]:giftHeadings(parent);
+      if(heads.length!==1){fallbackReason=heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_HEADING_MISSING';return hide('PASTE_NO_SAFE_SPACE');}
+      const heading=heads[0],h=heading.getBoundingClientRect();
+      for(let row=group?.row||heading.parentElement,depth=0;row&&depth<4&&(row===parent||parent.contains(row));row=row.parentElement,depth++){
+        const rect=row.getBoundingClientRect(),band={left:rect.left,right:rect.right,top:h.top,bottom:h.bottom};
+        candidates.push(...headingCandidates(band,h,group?.balance?.getBoundingClientRect(),ADD_WIDTH,ADD_HEIGHT));
+        if(group?.row||row===parent)break;
+      }
     }
-    const obstacles=placementObstacles(candidates,controls,[host,snack,...(!host.hidden&&!pane.hidden?[pane]:[])]);
+    const obstacles=placementObstacles(candidates,relevantControls,[host,snack,...(!host.hidden&&!pane.hidden?[pane]:[])]);
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
     if(!placement){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
     mount(pasteHost,parent);
     setChanged(pasteHost.style,'display','block');
     if(!positionOverlay(pasteHost,placement,obstacles)){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+    if(field){
+      const hit=document.elementFromPoint((placement.left+placement.right)/2,(placement.top+placement.bottom)/2);
+      if(hit!==pasteHost&&!pasteHost.contains(hit)){fallbackReason='PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+    }
     setChanged(pasteButton,'disabled',pasting||busy||tipping||unresolvedSave||capacityState!=='CAPACITY_READY');
     const reason=unresolvedSave?'Previous save not confirmed. Inspect Walmart before reloading.':capacityState!=='CAPACITY_READY'?capacityMessage(capacityState):'';
     setChanged(pasteHost,'title',reason);setChanged(pasteButton,'title',reason);setChanged(pasteButton.style,'opacity',pasteButton.disabled?'0.5':'1');
@@ -795,7 +821,7 @@
   const preferenceControls=[...$('prefs').querySelectorAll('input,select,button')];
   function updateLauncher(previous){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.18 · '+state;
+    const summary='Checkout Assist v0.1.19 · '+state;
     setChanged(hint,'textContent',summary);
     setChanged($('runtime'),'textContent',summary+' · '+overlay+' · '+(previous||'No recorded operation'));
     // Keep removal Stop reachable while the native context is safe.

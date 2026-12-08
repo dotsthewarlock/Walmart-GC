@@ -1,3 +1,7 @@
+# 0.1.19
+
+Move only the payment-form Add GC shortcut to the unused space right of the associated Card number label and above the input; retain collision and context fences and hide when unsafe. Other views and transaction logic unchanged. Hosted synthetic placement evidence and native acceptance are tracked separately.
+
 # 0.1.18
 
 Partial reference-aware acquisition: accept one exact Batch v1 request packet alongside legacy clipboard pairs. Ref is transient; no identity association, zero-result cache, packet generation or PWA import. A2–A6 HOLD pending defensible native account/card attribution. Existing transaction logic unchanged; affected synthetic fixtures passed.
