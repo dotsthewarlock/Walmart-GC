@@ -156,7 +156,7 @@ test('settings controls, persistence and diagnostic timestamps',async({page})=>{
  await key.uncheck();await master.uncheck();await expect(page.locator('#uxOptions')).toBeHidden();await master.check();await expect(key).not.toBeChecked();await expect(silent).toBeChecked();
  expect(await page.evaluate(()=>window.store.uxEnhancementV1)).toEqual({...defaults,key:false,silent:true});
  const metrics=await page.locator('#checkout-assist-debug').textContent();
- expect(metrics).toContain('v0.1.22');expect(metrics).not.toContain('synthetic-secret');
+ expect(metrics).toContain('v0.1.23');expect(metrics).not.toContain('synthetic-secret');
  await expect.poll(()=>page.evaluate(()=>window.store.diagnosticTimeline?.length||0)).toBeGreaterThan(0);
  const evidence=await page.evaluate(()=>({rows:window.store.diagnosticTimeline,now:Date.now()}));
  expect(evidence.rows.every(x=>x.time<=evidence.now&&x.time>evidence.now-604800000)).toBe(true);
@@ -253,7 +253,7 @@ async function lifecycleFixture(page,script,index,policy,dirty){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('[data-testid=dialog-modal]'))dismiss();});
   field.focus();window.beginMeasure=()=>{running=true;};window.endMeasure=()=>{running=false;return {...m,latency:m.action&&m.started?m.action-m.started:0,retained:panel.style.display!=='none',pending:!!document.querySelector('[data-testid=dialog-modal]')};};
  },{index,policy,dirty});
- await page.addScriptTag({content:script});
+ if(script)await page.addScriptTag({content:script});
  await page.evaluate(()=>window.beginMeasure());
 }
 async function exercise(page,index){
@@ -314,3 +314,83 @@ test('unverified outside target remains native',async({page})=>{
  await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
  expect(await page.evaluate(()=>window.measure.choices)).toEqual([]);
 });
+
+const baseline22=readFileSync(new URL('tests/fixtures/v0.1.22-baseline.txt',root),'utf8');
+test('prevented dismissal preserves existing capacity permit',async({page})=>{
+ // Instrument only the trusted synthetic fixture's initial permit; no provider interaction.
+ const instrumented=source.replace("  record('START','NONE','BOOT');","  capacityPermit={cart:cartContext(),count:2,at:performance.now(),field:payment()};\n  record('START','NONE','BOOT');");
+ await lifecycleFixture(page,instrumented,1,'Stay',true);
+ await expect(page.locator('#checkout-assist-debug')).toContainText('CAPACITY_READY');
+ await exercise(page,1);
+ await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');
+ await expect(page.locator('#checkout-assist-debug')).toContainText('CAPACITY_READY');
+ expect(await page.evaluate(()=>window.measure.starts)).toBe(0);
+});
+test('fresh confirmation without originating panel loss remains native',async({page})=>{
+ await lifecycleFixture(page,source,1,'Leave',true);
+ await page.evaluate(()=>{
+  document.querySelector('[aria-label="Back to wallet"]').onclick=()=>{
+   const panel=document.querySelector('[data-testid=dialog-panel]');
+   panel.setAttribute('aria-hidden','false');
+   const portal=document.createElement('div');portal.dataset.testid='dialog-modal';
+   portal.innerHTML='<div role="dialog" tabindex="-1"><h2>Unsaved changes</h2><p>Are you sure you want to leave?</p><button data-dca-aid="B:FDB619F3D9">Go back</button><button data-dca-aid="B:A57259D2A0">Leave</button></div>';
+   document.body.append(portal);for(const b of portal.querySelectorAll('button'))b.onclick=()=>window.measure.choices.push(b.textContent);
+  };
+ });
+ await exercise(page,1);await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
+ expect(await page.evaluate(()=>window.measure.choices)).toEqual([]);
+});
+for(const width of [412,1280]){
+ test('native summary geometry and backdrop restoration '+width,async({page},testInfo)=>{
+  const results=[];
+  for(const [name,script] of [['disabled',null],['baseline',baseline22],['candidate',source]]){
+   await page.unrouteAll();
+   await lifecycleFixture(page,script||'',2,'Leave',true);
+   await page.setViewportSize({width,height:923});
+   await page.evaluate(()=>{
+    const summary=document.createElement('aside');summary.id='native-summary';summary.style.cssText='position:absolute;right:16px;top:34px;width:min(290px,75vw);background:white;border:1px solid #ddd;border-radius:8px;padding:14px;z-index:0';
+    summary.innerHTML='<div data-testid="mobile-sticky-footer"><button data-testid="place-order-button" style="width:100%;height:42px">Place order</button></div><div data-testid="purchase-order-summary" style="height:360px"><p>Subtotal</p><p>Savings</p><p>Estimated taxes</p><h2>Estimated total</h2><button type="button">Have a promo code?</button></div>';
+    document.body.append(summary);document.body.style.minHeight='1300px';document.body.style.overflow='hidden';
+    const panel=document.querySelector('[data-testid=dialog-panel]');panel.style.background='rgba(0,0,0,.35)';
+    const nativeClose=document.querySelector('[aria-label="close wallet panel"]'),close=nativeClose.onclick;
+    nativeClose.onclick=()=>{close();const p=document.querySelector('[data-testid=dialog-modal]');if(p){for(const b of p.querySelectorAll('button')){const fn=b.onclick;b.onclick=()=>{fn();if(b.textContent==='Leave'){document.body.style.overflow='';panel.style.background='';}};}}};
+   });
+   await exercise(page,2);
+   if(name==='disabled')await page.getByRole('button',{name:'Leave',exact:true}).click();
+   await expect.poll(()=>page.evaluate(()=>window.measure.closed)).toBe(1);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const state=await page.evaluate(()=>{
+    const el=document.querySelector('#native-summary'),b=el.getBoundingClientRect(),btn=el.querySelector('button'),r=btn.getBoundingClientRect();
+    return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,overflow:getComputedStyle(document.body).overflowY,scrollY,summary:[b.x,b.y,b.width,b.height],buttonHit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===btn,backdrop:getComputedStyle(document.querySelector('[data-testid=dialog-panel]')).display,modal:!!document.querySelector('[data-testid=dialog-modal]')};
+   });
+   const image=await page.locator('#native-summary').screenshot();
+   const edge=await page.screenshot({clip:{x:width-12,y:0,width:12,height:923}});
+   await testInfo.attach(name+'-summary-'+width,{body:image,contentType:'image/png'});
+   await testInfo.attach(name+'-right-edge-'+width,{body:edge,contentType:'image/png'});
+   results.push({name,state,image,edge});
+  }
+  expect(results[2].state).toEqual(results[0].state);
+  expect(results[2].image.equals(results[0].image)).toBe(true);
+  expect(results[2].edge.equals(results[0].edge)).toBe(true);
+  expect(results[2].state.buttonHit).toBe(true);
+  expect(results[2].state.modal).toBe(false);
+  console.log('native isolation matched',JSON.stringify(results.map(({name,state,image,edge})=>({name,...state,summaryMatchesDisabled:image.equals(results[0].image),edgeMatchesDisabled:edge.equals(results[0].edge)}))));
+ });
+}
+for(const policy of ['Stay','Leave']){
+ test('matched v0.1.22 non-degradation '+policy,async({page})=>{
+  const result=[];
+  for(const script of [baseline22,source]){
+   await page.unrouteAll();await lifecycleFixture(page,script,0,policy,true);await exercise(page,0);
+   if(policy==='Stay')await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');
+   else await expect.poll(()=>page.evaluate(()=>window.measure.closed)).toBe(1);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   result.push(await page.evaluate(()=>window.endMeasure()));
+  }
+  expect(result[1].frames).toBeLessThanOrEqual(result[0].frames);
+  expect(result[1].popupFocus).toBeLessThanOrEqual(result[0].popupFocus);
+  expect(result[1].remounts).toBeLessThanOrEqual(result[0].remounts);
+  expect(result[1].latency).toBeLessThanOrEqual(result[0].latency+16);
+  console.log('matched v0.1.22',JSON.stringify({policy,baseline:result[0],candidate:result[1]}));
+ });
+}

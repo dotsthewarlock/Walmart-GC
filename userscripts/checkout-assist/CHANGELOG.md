@@ -1,3 +1,7 @@
+# 0.1.23
+
+Consolidate dismissal lifecycle ownership and stable unit contract, retain capacity on prevented dismissal, constrain native confirmation attribution and overlay placement, coalesce layout and diagnostics, and add matched native layout evidence.
+
 # 0.1.22
 
 Consolidate scoped dismissal intent, preempt verified Stay, resolve eligible Leave before paint, buffer diagnostic writes, and measure clean/dirty visual and focus outcomes against the immutable v0.1.21 fixture.
