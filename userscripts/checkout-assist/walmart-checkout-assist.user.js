@@ -196,7 +196,7 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT','PLACE_COLLISION_CONTROL','PLACE_COLLISION_TEXT','PLACE_COLLISION_HELPER','UX_POINTER_DOWN','UX_POINTER_UP','UX_POINTER_CANCEL','UX_POINTER_CLICK','UX_FOCUS_OUT','UX_FOCUS_IN','UX_POINTER_TIMEOUT']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT','PLACE_COLLISION_CONTROL','PLACE_COLLISION_TEXT','PLACE_COLLISION_HELPER','UX_POINTER_DOWN','UX_POINTER_UP','UX_POINTER_CANCEL','UX_POINTER_CLICK','UX_FOCUS_OUT','UX_FOCUS_IN','UX_POINTER_TIMEOUT','UX_POINTER_SUPERSEDED','UX_POINTER_CLICK_REJECTED']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
@@ -443,9 +443,15 @@
     return b.width>0&&b.height>0&&(e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom);
   }
   function samePointer(proof,e){
-    return !!proof?.pointer&&e.isTrusted&&e.button===0&&e.isPrimary!==false&&
-      (e.type==='click'||e.pointerId===proof.pointer.id)&&Math.abs(e.clientX-proof.pointer.x)<=12&&Math.abs(e.clientY-proof.pointer.y)<=12&&
-      !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!!e.target?.closest&&!e.target.closest(pointerActionable+' ,[data-focus-guard]');
+    // click can be re-targeted to a common ancestor when a portal hides the
+    // down target. Its isPrimary/pointerId metadata is not release proof.
+    // The trusted pointerup already established the primary pointer identity.
+    const click=e.type==='click';
+    const target=e.target===document?document.documentElement:e.target;
+    return !!proof?.pointer&&e.isTrusted&&e.button===0&&
+      (click?proof.pointer.released&&e.detail>0:e.isPrimary!==false&&e.pointerId===proof.pointer.id)&&
+      Math.abs(e.clientX-proof.pointer.x)<=12&&Math.abs(e.clientY-proof.pointer.y)<=12&&
+      !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!!target?.closest&&!target.closest(pointerActionable+' ,[data-focus-guard]');
   }
   function pointerExpiry(proof){
     if(disposed||pendingIntent!==proof)return;
@@ -486,17 +492,17 @@
   function nativeNavigation(e){
     if(!e.isTrusted)return;
     if([host,pasteHost].includes(e.target)){pendingIntent=null;return;}
-    if(e.type==='click'&&pendingIntent?.pointer&&pendingIntent.pointer.released&&samePointer(pendingIntent,e)){
-      const proof=pendingIntent;
-      const sameTarget=e.target===proof.pointer.target||proof.pointer.target.contains(e.target);
-      const fresh=unsaved().filter(d=>!proof.prior.has(d));
-      const freshPopup=fresh.some(d=>d.contains(e.target));
-      // A portal can remove the pointer's original target before mouseup/click.
-      // Keep proof only for a single fresh dialog, a hidden original target and
-      // a noninteractive release/click at the original gesture coordinates.
-      const replacedTarget=fresh.length===1&&!visible(proof.pointer.target)&&!e.target.closest('[role="dialog"],[role="alertdialog"]');
-      if(sameTarget||freshPopup||replacedTarget){record('INTENT','DIALOG','UX_POINTER_CLICK',proof.id);return;}
-    }
+    if(e.type==='click'&&pendingIntent?.pointer&&pendingIntent.pointer.released){
+      const proof=pendingIntent,target=e.target===document?document.documentElement:e.target;
+      if(samePointer(proof,e)){
+        const sameTarget=target===proof.pointer.target||proof.pointer.target.contains(target);
+        const fresh=unsaved().filter(d=>!proof.prior.has(d));
+        const freshPopup=fresh.some(d=>d.contains(target));
+        const replacedTarget=fresh.length===1&&!visible(proof.pointer.target)&&!target.closest('[role="dialog"],[role="alertdialog"]');
+        if(sameTarget||freshPopup||replacedTarget){record('INTENT','DIALOG','UX_POINTER_CLICK',proof.id);return;}
+      }
+      record('OUTCOME','DIALOG','UX_POINTER_CLICK_REJECTED',proof.id);
+    }else if(pendingIntent?.pointer)record('OUTCOME','DIALOG','UX_POINTER_SUPERSEDED',pendingIntent.id);
     nativeIntent++;pendingIntent=null;
     if(e.type!=='click'&&e.type!=='keydown')return;
     const ds=unsaved();

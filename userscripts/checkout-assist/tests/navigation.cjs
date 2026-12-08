@@ -36,4 +36,17 @@ const fence=new Function(extract('  function uxFenced(','  function uxTrigger(')
  'let disposed=false,busy=false,pasting=false,tipping=false,unresolvedSave=false;return {fenced:uxFenced,set:(k)=>{if(k==="disposed")disposed=true;if(k==="busy")busy=true;if(k==="pasting")pasting=true;if(k==="tipping")tipping=true;if(k==="unresolvedSave")unresolvedSave=true;}};');
 eq(fence().fenced(),false);for(const key of ['disposed','busy','pasting','tipping','unresolvedSave']){const f=fence();f.set(key);eq(f.fenced(),true);}
 eq(source.includes('if(fenced)fencedDialogs.add(d)'),true);eq(source.includes('fencedDialogs.has(d)'),true);
+const pointer=new Function(extract('  const pointerActionable=','  function pointerExpiry(')+
+ 'const document={documentElement:{closest:()=>null}};return {samePointer,document};')();
+const point={pointer:{id:7,x:20,y:80,released:true}};
+const click={type:'click',isTrusted:true,button:0,isPrimary:false,pointerId:-1,detail:1,clientX:20,clientY:80,target:pointer.document};
+eq(pointer.samePointer(point,click),true);
+eq(pointer.samePointer(point,{...click,detail:0}),false);
+eq(pointer.samePointer(point,{...click,target:{closest:()=>({})}}),false);
+eq(pointer.samePointer(point,{...click,clientX:40}),false);
+eq(pointer.samePointer(point,{...click,isTrusted:false}),false);
+eq(pointer.samePointer({pointer:{...point.pointer,released:false}},click),false);
+eq(pointer.samePointer(point,{...click,type:'pointerup',isPrimary:true,pointerId:7}),true);
+eq(pointer.samePointer(point,{...click,type:'pointerup',isPrimary:false,pointerId:7}),false);
+eq(pointer.samePointer(point,{...click,type:'pointerup',isPrimary:true,pointerId:8}),false);
 console.log(n+' navigation, migration, policy, diagnostic and interruption checks passed');
