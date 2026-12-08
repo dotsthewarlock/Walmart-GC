@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Walmart Checkout Assist
 // @namespace    https://github.com/dotsthewarlock/Walmart-GC
-// @version      0.1.20
+// @version      0.1.21
 // @description  User-initiated gift card cleanup and entry in the checkout wallet.
 // @updateURL    https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
 // @downloadURL  https://raw.githubusercontent.com/dotsthewarlock/Walmart-GC/main/userscripts/checkout-assist/walmart-checkout-assist.user.js
@@ -105,13 +105,14 @@
     label input[type=checkbox]{appearance:none;width:52px;height:32px;border:2px solid var(--gc-outline);border-radius:20px;background:var(--gc-surface);position:relative;margin:0;cursor:pointer}
     label input[type=checkbox]:before{content:'';position:absolute;width:16px;height:16px;top:6px;left:6px;border-radius:50%;background:var(--gc-outline)}
     label input[type=checkbox]:checked{background:var(--gc-primary);border-color:var(--gc-primary)}label input[type=checkbox]:checked:before{width:24px;height:24px;top:2px;left:22px;background:var(--gc-on-primary)}
+    #uxDiscard{margin:0 0 6px;color:var(--gc-text);font-size:12px}
     .policy{border:0;padding:0;margin:0;display:flex;justify-content:flex-end;align-items:center;gap:0;min-height:48px}.policy legend{float:left;font-size:12px;margin-right:auto;padding:0}.policy label{flex:none}@media(max-width:360px){.policy{flex-wrap:wrap}.policy legend{width:100%;margin:0}.policy span{padding:0 6px}}.policy label{min-height:48px;position:relative;gap:0}.policy input{position:absolute;width:1px;height:1px;opacity:0}.policy span{display:grid;place-items:center;border:1px solid var(--gc-outline);padding:0 7px;height:40px;font-size:12px;cursor:pointer}.policy label+label span{border-left:0}.policy label:first-of-type span{border-radius:20px 0 0 20px}.policy label:last-of-type span{border-radius:0 20px 20px 0}.policy input:checked+span{background:var(--gc-tonal);color:var(--gc-on-tonal);font-weight:700}.policy input:focus-visible+span{outline:3px solid var(--gc-primary);outline-offset:2px}.policy input:disabled+span{opacity:.48}
     #close{width:48px;padding:0;border:0;background:transparent;color:inherit}#close:focus-visible{outline-color:var(--gc-on-primary)}#run:not(:disabled):hover,#run:not(:disabled):active{background:var(--gc-hover)}#run,#stop{width:100%;margin:6px 0}#run{background:var(--gc-primary);color:var(--gc-on-primary);border:0}#stop{background:var(--gc-tonal);color:var(--gc-on-tonal)}
     details{border-top:1px solid var(--gc-outline);margin-top:8px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary:after{content:'▾'}details[open]>summary:after{content:'▴'}
-    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.20</span>
+    </style><button id="launch" type="button" aria-label="GC Wallet controls" aria-controls="pane" aria-expanded="false" aria-describedby="hint"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"> <rect width="512" height="512" rx="112" fill="var(--gc-header)" /> <rect x="126" y="156" width="260" height="200" rx="28" fill="none" stroke="var(--gc-on-primary)" stroke-width="24" /> <path d="M128 220H384" stroke="var(--gc-on-primary)" stroke-width="24" stroke-linecap="round" /> <g fill="var(--gc-on-primary)"> <rect x="166" y="266" width="18" height="66" rx="9" /> <rect x="206" y="266" width="18" height="66" rx="9" /> <rect x="247" y="266" width="18" height="66" rx="9" /> <rect x="288" y="266" width="18" height="66" rx="9" /> <rect x="328" y="266" width="18" height="66" rx="9" /> </g> </svg></button><span id="hint" role="tooltip">Checkout Assist v0.1.21</span>
     <section id="pane" role="region" aria-label="GC Wallet" hidden><header><h2>GC Wallet</h2><button id="close" type="button" aria-label="Close GC Wallet">×</button></header>
     <div id="removal" hidden><label>Only $0 balance cards<input id="filter" type="checkbox" role="switch" checked></label><button id="run" type="button"></button><button id="stop" type="button" hidden>Stop after current action</button><div id="status" role="status" aria-live="polite"></div></div>
-    <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><label for="uxEnabled">UX enhancement<input id="uxEnabled" type="checkbox" role="switch"></label><div id="uxOptions" hidden><label for="uxKey">Popup keystroke<input id="uxKey" type="checkbox" role="switch"></label><label for="uxSilent">Popup silence<input id="uxSilent" type="checkbox" role="switch"></label><div id="uxPolicies" hidden><fieldset class="policy"><legend>Unfocus</legend><label><input type="radio" name="policy0" value="Native"><span>Native</span></label><label><input type="radio" name="policy0" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy0" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Back</legend><label><input type="radio" name="policy1" value="Native"><span>Native</span></label><label><input type="radio" name="policy1" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy1" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Close</legend><label><input type="radio" name="policy2" value="Native"><span>Native</span></label><label><input type="radio" name="policy2" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy2" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Escape</legend><label><input type="radio" name="policy3" value="Native"><span>Native</span></label><label><input type="radio" name="policy3" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy3" value="Stay"><span>Stay</span></label></fieldset></div></div><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
+    <details id="prefs"><summary>Settings</summary><label for="maxActive">Maximum active gift cards<select id="maxActive"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label for="autoTip">Default store delivery tip to $0<input id="autoTip" type="checkbox"></label><label for="uxEnabled">UX enhancement<input id="uxEnabled" type="checkbox" role="switch"></label><div id="uxOptions" hidden><label for="uxKey">Popup keystroke<input id="uxKey" type="checkbox" role="switch"></label><label for="uxSilent">Popup silence<input id="uxSilent" type="checkbox" role="switch" aria-describedby="uxDiscard"></label><p id="uxDiscard">Leave discards unsaved changes.</p><div id="uxPolicies" hidden><fieldset class="policy"><legend>Unfocus</legend><label><input type="radio" name="policy0" value="Native"><span>Native</span></label><label><input type="radio" name="policy0" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy0" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Back</legend><label><input type="radio" name="policy1" value="Native"><span>Native</span></label><label><input type="radio" name="policy1" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy1" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Close</legend><label><input type="radio" name="policy2" value="Native"><span>Native</span></label><label><input type="radio" name="policy2" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy2" value="Stay"><span>Stay</span></label></fieldset><fieldset class="policy"><legend>Escape</legend><label><input type="radio" name="policy3" value="Native"><span>Native</span></label><label><input type="radio" name="policy3" value="Leave"><span>Leave</span></label><label><input type="radio" name="policy3" value="Stay"><span>Stay</span></label></fieldset></div></div><details><summary>Diagnostics</summary><p id="runtime" role="status"></p><label for="profile">Profile<select id="profile"><option>Standard</option><option>Enhanced</option><option>Trace</option></select></label><label for="expose">Expose sanitized diagnostics to GPT<input id="expose" type="checkbox"></label><p>Local, up to 500 events for seven days.</p><button id="export">Export JSON</button> <button id="clearLog">Clear log</button></details></details></section>`;
   const $=id=>shadow.getElementById(id),launcher=$('launch'),pane=$('pane'),hint=$('hint');
   function mount(node,root){if(root&&node.parentElement!==root)root.append(node);}
   let phase='IDLE';
@@ -195,7 +196,7 @@
   };
   function abort(code){reportCheck(code);throw Error(code);}
   let operation=0, started=0;
-  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT']);
+  const allowed = new Set(['paste_start','paste_invalid','paste_filled','paste_failed','dialog_seen','dialog_stay','dialog_leave','remove_start','remove_done','remove_failed','helper_pointer','native_navigation','dialog_pause','dialog_recovered','dialog_uncertain','focus_native','focus_helper','WAIT_DIALOG','WAIT_DELETE_CONTRACT','AMBIGUOUS_DIALOG','AMBIGUOUS_CONFIRM','WAIT_CONFIRM','CONFIRM_READY','IDENTITY_MISMATCH','CONFIRM_CLICK','REMOVAL_OBSERVED','WALLET_UNAVAILABLE','ELIGIBILITY_CHANGED','PREEXISTING_DIALOG','PREEXISTING_CONFIRM','DISPOSED','CANCELLED','INTERRUPTED','CONFIRM_CONTEXT_CHANGED','RESTORE_INTERRUPTED','WALLET_REPLACED','WAIT_RESTORE','WAIT_REMOVAL','CONFIRM_TIMEOUT','RESTORE_TIMEOUT','RESTORE_DISPOSED','RESTORE_PAYMENT_CONTEXT','RESTORE_UNSAVED','RESTORE_NAVIGATION','WAIT_REPLACEMENT_EVIDENCE','WAIT_RESTORE_INVENTORY','PASTE_NO_CONTEXT','PASTE_BLOCKED','PASTE_NO_CONTAINER','PASTE_NO_LABEL','PASTE_NO_REQUIRED','PASTE_NO_SPACE','PASTE_PRIMARY','PASTE_FALLBACK','TIP_ALREADY_ZERO','TIP_ATTEMPTED','TIP_VERIFIED','TIP_FAILED','TIP_AMBIGUOUS','TIP_MANUAL','TIP_STORAGE_UNAVAILABLE','TIP_INPUT_UNVERIFIED','ADD_CONTROL_READY','ADD_OPENED','ADD_OPEN_FAILED','SAVE_READY','SAVE_CLICK','SAVE_VERIFIED','SAVE_UNCERTAIN','SAVE_NOT_READY','SAVE_CONTEXT_CHANGED','SAVE_FIELDS_CHANGED','SAVE_BASELINE_MISSING','CLIPBOARD_RETAINED','PASTE_NO_SAFE_SPACE','ADD_HEADING_MISSING','ADD_HEADING_READY','SAVE_FENCED','SAVE_DUPLICATE','ADD_HEADING_AMBIGUOUS','ADD_BALANCE_MISSING','ADD_BALANCE_AMBIGUOUS','ADD_FALLBACK_READY','ADD_CONTEXT_MISSING','ADD_CONTEXT_AMBIGUOUS','CAPACITY_LIMIT','CAPACITY_UNKNOWN','CAPACITY_READY','DIALOG_NATIVE_PRIORITY','DIALOG_HELPER_RECOVERY','DIALOG_NATIVE_PROMPT','UX_UNFOCUS','UX_BACK','UX_CLOSE','UX_ESCAPE','UX_NATIVE','UX_STAY','UX_LEAVE','UX_KEY','UX_FENCED','UX_UNATTRIBUTED','UX_RESOLVED','UX_UNCONFIRMED','PLACE_LABEL_MISSING','PLACE_LABEL_AMBIGUOUS','PLACE_LABEL_CONTRACT','PLACE_GEOMETRY','PLACE_COLLISION','PLACE_VIEWPORT','PLACE_CLIPPED','PLACE_RENDER','PLACE_HIT','PLACE_COLLISION_CONTROL','PLACE_COLLISION_TEXT','PLACE_COLLISION_HELPER','UX_POINTER_DOWN','UX_POINTER_UP','UX_POINTER_CANCEL','UX_POINTER_CLICK','UX_FOCUS_OUT','UX_FOCUS_IN','UX_POINTER_TIMEOUT']);
   let storageReadsFailed=0, storageWritesFailed=0;
   const get = (key,fallback) => { try { return GM_getValue(key,fallback); } catch { storageReadsFailed++;return fallback; } };
   const put = (key,value) => { try { GM_setValue(key,value); } catch {storageWritesFailed++;} };
@@ -350,7 +351,7 @@
     const field=frame?frame.field:payment(),w=frame?frame.wallet:wallet(field);
     const context=field?'PAYMENT':w?'WALLET':busy&&modalPending(phase)?'WALLET_MODAL':'OTHER';
     const history=safeEvents().slice(-8).map(x=>x.event+' '+x.elapsed+'ms').join(' | ');
-    const content='CHECKOUT ASSIST v0.1.20 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
+    const content='CHECKOUT ASSIST v0.1.21 DEBUG | '+context+' | '+(busy?'REMOVE':pasting?'PASTE':'IDLE')+' | '+phase+' | '+debug.done+'/'+debug.total+' | '+debug.check+' | dialogs '+debug.dialogs+' | confirm matches '+debug.matches+' | tip '+tipState+' | overlay '+overlay+' ('+fallbackReason+') | capacity '+capacityState+' | last '+previous+' | '+history+diagnosticReportText;
     if(report.textContent!==content)report.textContent=content;
     if(!report.isConnected)document.body.append(report);
   }
@@ -428,9 +429,74 @@
   function uxPolicy(config,index,valid,fenced){
     return config.enabled&&config.silent&&valid&&!fenced&&index>=0&&index<4?config.policies[index]:'Native';
   }
+  const pointerActionable='button,a,input,textarea,select,label,[role="button"],[role="link"],[contenteditable],[tabindex]';
+  function backdropIntent(e,root){
+    if(!root||root===document.body||e.defaultPrevented||e.button!==0||e.isPrimary===false||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return false;
+    const panel=root.closest('[data-testid="dialog-panel"]');
+    if(!panel||!visible(panel))return false;
+    const surfaces=[...panel.querySelectorAll('[role="dialog"]')].filter(visible);
+    if(surfaces.length!==1)return false;
+    const surface=surfaces[0],target=e.target;
+    if(!surface.contains(root)&&!root.contains(surface)||!target?.closest||surface.contains(target)||target.closest(pointerActionable)||target.closest('[data-focus-guard]'))return false;
+    if(!panel.contains(target))return false;
+    const b=surface.getBoundingClientRect();
+    return b.width>0&&b.height>0&&(e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom);
+  }
+  function samePointer(proof,e){
+    return !!proof?.pointer&&e.isTrusted&&e.button===0&&e.isPrimary!==false&&
+      (e.type==='click'||e.pointerId===proof.pointer.id)&&Math.abs(e.clientX-proof.pointer.x)<=12&&Math.abs(e.clientY-proof.pointer.y)<=12&&
+      !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!!e.target?.closest&&!e.target.closest(pointerActionable+' ,[data-focus-guard]');
+  }
+  function pointerExpiry(proof){
+    if(disposed||pendingIntent!==proof)return;
+    record('OUTCOME','DIALOG','UX_POINTER_TIMEOUT',proof.id);pendingIntent=null;dialogTick();
+  }
+  function pointerStart(e){
+    if(!e.isTrusted)return;
+    nativeIntent++;pendingIntent=null;
+    if(!ux.enabled||!ux.silent||uxFenced()||document.visibilityState!=='visible'||[host,pasteHost].includes(e.target)||!e.target?.closest?.('[data-testid="dialog-panel"]')||unsaved().length||!cartContext())return;
+    const root=launcherRoot();
+    if(!backdropIntent(e,root))return;
+    const id=++intentSerial;
+    navigationAt=performance.now();stopInterrupted();
+    pendingIntent={id,trigger:0,cart:cartContext(),path:location.pathname,epoch,intent:nativeIntent,at:performance.now(),prior:new Set(dialogs()),pointer:{id:e.pointerId,x:e.clientX,y:e.clientY,target:e.target,released:false,readyAt:Infinity}};
+    record('INTENT','DIALOG','UX_UNFOCUS',id);record('INTENT','DIALOG','UX_POINTER_DOWN',id);
+    const proof=pendingIntent;setTimeout(()=>pointerExpiry(proof),410);
+  }
+  function pointerEnd(e){
+    const proof=pendingIntent;
+    if(!proof?.pointer||!e.isTrusted)return;
+    if(e.type==='pointercancel'||!samePointer(proof,e)){
+      pendingIntent=null;record('OUTCOME','DIALOG','UX_POINTER_CANCEL',proof.id);dialogTick();return;
+    }
+    // Require a completed primary gesture. A subsequent native click gets priority.
+    proof.pointer.released=true;proof.pointer.readyAt=performance.now()+40;
+    record('INTENT','DIALOG','UX_POINTER_UP',proof.id);
+    setTimeout(()=>{if(!disposed&&pendingIntent===proof)dialogTick();},50);
+  }
+  function pointerMotion(e){
+    const proof=pendingIntent;
+    if(!proof?.pointer||!e.isTrusted||e.pointerId!==proof.pointer.id)return;
+    if(Math.abs(e.clientX-proof.pointer.x)>12||Math.abs(e.clientY-proof.pointer.y)>12){pendingIntent=null;record('OUTCOME','DIALOG','UX_POINTER_CANCEL',proof.id);dialogTick();}
+  }
+  function pointerFocus(e){
+    if(!e.isTrusted||!pendingIntent?.pointer)return;
+    record('INTENT','DIALOG',e.type==='focusout'?'UX_FOCUS_OUT':'UX_FOCUS_IN',pendingIntent.id);
+  }
   function nativeNavigation(e){
     if(!e.isTrusted)return;
     if([host,pasteHost].includes(e.target)){pendingIntent=null;return;}
+    if(e.type==='click'&&pendingIntent?.pointer&&pendingIntent.pointer.released&&samePointer(pendingIntent,e)){
+      const proof=pendingIntent;
+      const sameTarget=e.target===proof.pointer.target||proof.pointer.target.contains(e.target);
+      const fresh=unsaved().filter(d=>!proof.prior.has(d));
+      const freshPopup=fresh.some(d=>d.contains(e.target));
+      // A portal can remove the pointer's original target before mouseup/click.
+      // Keep proof only for a single fresh dialog, a hidden original target and
+      // a noninteractive release/click at the original gesture coordinates.
+      const replacedTarget=fresh.length===1&&!visible(proof.pointer.target)&&!e.target.closest('[role="dialog"],[role="alertdialog"]');
+      if(sameTarget||freshPopup||replacedTarget){record('INTENT','DIALOG','UX_POINTER_CLICK',proof.id);return;}
+    }
     nativeIntent++;pendingIntent=null;
     if(e.type!=='click'&&e.type!=='keydown')return;
     const ds=unsaved();
@@ -489,8 +555,10 @@
     if(!ds.length){observedDialogs=new WeakSet();actedDialogs=new WeakSet();fencedDialogs=new WeakSet();return;}
     if(ds.length!==1){pendingIntent=null;for(const d of ds)fencedDialogs.add(d);if(busy||pasting||tipping)stopInterrupted();return;}
     const d=ds[0];if(observedDialogs.has(d))return;
-    const proof=pendingIntent;pendingIntent=null;
-    const valid=uxIntentValid(proof,d,performance.now()),fenced=uxFenced();
+    const proof=pendingIntent,now=performance.now(),fenced=uxFenced();
+    const valid=uxIntentValid(proof,d,now);
+    if(valid&&!fenced&&proof.pointer&&(!proof.pointer.released||now<proof.pointer.readyAt))return;
+    pendingIntent=null;
     const policy=uxPolicy(ux,proof?.trigger??-1,valid,fenced);
     observedDialogs.add(d);if(fenced)fencedDialogs.add(d);stopInterrupted();log('dialog_seen');log('dialog_pause');
     if(policy!=='Native'&&resolvePopup(d,policy,proof.id))return;
@@ -712,7 +780,16 @@
       if(!target.candidate){fallbackReason=target.reason;return hide('PASTE_NO_SAFE_SPACE');}
       candidates.push(target.candidate);
       // The helper occupies only unused label-row space; text and all other controls stay protected.
-      relevantControls=controls.map(item=>{if(item.e===target.label)return {e:item.e,r:target.text};if(target.label.contains(item.e)&&!item.e.matches('button,a,input,textarea,select,[role="button"],[role="link"],[tabindex]'))return {e:item.e,r:renderedText(item.e)||item.r};return item;});
+      relevantControls=controls.map(item=>{
+        if(item.e===target.label)return {e:item.e,r:target.text};
+        const passive=!item.e.matches('button,a,input,textarea,select,[role],[tabindex],[contenteditable]');
+        if(passive&&target.label.contains(item.e))return {e:item.e,r:renderedText(item.e)||item.r};
+        // The native flex form places its required-field note in a full-width span.
+        // Its painted text, not the empty remainder of that row, is an obstacle.
+        const form=field.closest('form#single-form-add-payment');
+        if(passive&&form?.contains(item.e)&&item.e.matches('span,p,div')&&item.e.childElementCount===0&&/^\*\s*Required field$/.test(item.e.textContent.trim().replace(/\s+/g,' ')))return {e:item.e,r:renderedText(item.e)||item.r};
+        return item;
+      });
     }else{
       const heads=group.row?[group.heading]:giftHeadings(parent);
       if(heads.length!==1){fallbackReason=heads.length?'ADD_HEADING_AMBIGUOUS':'ADD_HEADING_MISSING';return hide('PASTE_NO_SAFE_SPACE');}
@@ -725,7 +802,18 @@
     }
     const obstacles=placementObstacles(candidates,relevantControls,[host,snack,...(!host.hidden&&!pane.hidden?[pane]:[])]);
     const placement=candidates.find(r=>safeRect(r,obstacles,innerWidth,innerHeight));
-    if(!placement){fallbackReason=field?(candidates.some(r=>safeRect(r,[],innerWidth,innerHeight))?'PLACE_COLLISION':'PLACE_VIEWPORT'):'PASTE_NO_SAFE_SPACE';return hide('PASTE_NO_SAFE_SPACE');}
+    if(!placement){
+      fallbackReason=field?(candidates.some(r=>safeRect(r,[],innerWidth,innerHeight))?'PLACE_COLLISION':'PLACE_VIEWPORT'):'PASTE_NO_SAFE_SPACE';
+      if(field&&fallbackReason==='PLACE_COLLISION'&&lastPlacementReason!==fallbackReason){
+        const overlap=relevantControls.filter(({e,r})=>visible(e)&&candidates.some(c=>rectOverlap(c,r)));
+        const native=overlap.filter(({e})=>e.matches('button,input,select,textarea,a,label,[role],[tabindex],[contenteditable]')).length;
+        if(native)record('PLACEMENT','CARD_LABEL','PLACE_COLLISION_CONTROL',native);
+        if(overlap.length>native)record('PLACEMENT','CARD_LABEL','PLACE_COLLISION_TEXT',overlap.length-native);
+        const helpers=[host,snack,...(!host.hidden&&!pane.hidden?[pane]:[])].filter(e=>visible(e)&&candidates.some(c=>rectOverlap(c,e.getBoundingClientRect())));
+        if(helpers.length)record('PLACEMENT','CARD_LABEL','PLACE_COLLISION_HELPER',helpers.length);
+      }
+      return hide('PASTE_NO_SAFE_SPACE');
+    }
     mount(pasteHost,parent);
     // In the payment form, remove the inline baseline's extra line-box height.
     // Restore the existing inline layout in all other contexts.
@@ -918,7 +1006,7 @@
   const preferenceControls=[...$('prefs').querySelectorAll('input,select,button')];
   function updateLauncher(previous){
     const state=busy?'Removing cards':pasting?'Adding card':unresolvedSave?'Save not confirmed':capacityState==='CAPACITY_LIMIT'?'Card limit reached':capacityState==='CAPACITY_READY'?'Ready':'Active';
-    const summary='Checkout Assist v0.1.20 · '+state;
+    const summary='Checkout Assist v0.1.21 · '+state;
     setChanged(hint,'textContent',summary);
     setChanged($('runtime'),'textContent',summary+' · '+overlay+' · '+(previous||'No recorded operation'));
     // Keep removal Stop reachable while the native context is safe.
@@ -1015,7 +1103,6 @@
   $('uxEnabled').onchange=e=>{ux.enabled=e.target.checked;saveUX();};
   $('uxKey').onchange=e=>{ux.key=e.target.checked;saveUX();};
   $('uxSilent').onchange=e=>{
-    if(e.target.checked&&!ux.silent&&!window.confirm('Popup silence may discard unsaved input. Enable?')){refreshUX();return;}
     ux.silent=e.target.checked;saveUX();
   };
   for(let i=0;i<4;i++)for(const input of shadow.querySelectorAll('input[name="policy'+i+'"]'))input.onchange=()=>{if(input.checked){ux.policies[i]=input.value;saveUX();}};
@@ -1037,7 +1124,7 @@
   const listeners=[
     [document,['pointerdown'],settingsOutside,true],[document,['keydown'],settingsEscape,true],
     [document,['click','input','change'],capacityNative,true],[document,['click','input'],tipManual,true],
-    [document,['pointerdown','keydown','click','input','change'],nativeNavigation,true],[document,['visibilitychange'],()=>{pendingIntent=null;},false],[window,['popstate'],historyNavigation,false],
+    [window,['pointerdown'],pointerStart,true],[window,['pointerup','pointercancel'],pointerEnd,true],[window,['pointermove'],pointerMotion,true],[document,['focusin','focusout'],pointerFocus,true],[window,['blur'],()=>{pendingIntent=null;},false],[document,['keydown','click','input','change'],nativeNavigation,true],[document,['visibilitychange'],()=>{pendingIntent=null;},false],[window,['popstate'],historyNavigation,false],
     [document,['focusin'],focusObserved,true],[document,['click','focusin','focusout','input','change'],diagnosticInteraction,true],
     [window,['error','unhandledrejection'],diagnosticError,false],[window,['resize'],layoutHelpers,false],[window,['scroll'],layoutHelpers,true]
   ];

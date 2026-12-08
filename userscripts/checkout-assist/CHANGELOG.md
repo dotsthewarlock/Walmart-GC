@@ -1,3 +1,7 @@
+# 0.1.21
+
+Correct native backdrop attribution and required-field row collision; replace silence-enable confirmation with supporting text; add bounded pointer and collision evidence.
+
 # 0.1.20
 
 Consolidate UX settings, explicit opt-in intent-specific popup policies and keyboard handling; maintain transaction and ambiguity fences. Correct nested label placement and diagnostic timestamps, control classification and decision tracing. Hosted acceptance required; native acceptance separate.

@@ -31,3 +31,7 @@ Within the recognized Add a payment method panel, + Add GC is right-aligned abov
 ## v0.1.20 — UX and diagnostics
 
 Fresh installs: UX enhancement and Popup keystroke on, Popup silence off. Explicit silence opt-in defaults to Unfocus Stay, Back/Close/Escape Leave; Native/Leave/Stay per trigger. Existing disabled recovery or legacy Prompt/Leave migrates conservatively to global off; old keys retained for rollback. Only fresh, uniquely attributable idle dialogs qualify for silent action; a 400 ms window and context fences apply. Active or uncertain transactions stay native. Enter/Space resolves Go back only with noninteractive dialog focus; focused native controls retain precedence. No retries. Nested full-width labels use rendered text bounds; unsafe placement hides with specific reason codes. Diagnostics retain bounded enumerated events and valid timestamps. Native operational acceptance separate.
+
+## v0.1.21 — bounded corrective refinement
+
+Native dialog-panel backdrop pointer capture correlates a completed primary gesture with a fresh confirmation, including early pointerdown and focus transitions. Pointer mismatch, expiry, competing dialogs, unrelated focus changes and transaction fences preserve native fallback. The silence switch remains explicit opt-in; its inline disclaimer replaces the blocking confirmation. Card-number positioning measures the exact required-field note's painted text, retains interactive collision and hit-test checks, and reports sanitized collision categories. Native operational acceptance remains separate.
