@@ -1,0 +1,64 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'../walmart-checkout-assist.user.js'),'utf8');
+const extract=(a,b)=>{const x=source.indexOf(a),y=source.indexOf(b,x);assert(x>=0&&y>x);return source.slice(x,y);};
+const {resolveLauncherRoot,launcherCandidates,panelLimits}=new Function(extract('  function resolveLauncherRoot(','  function sameLauncherContext(')+extract('  function panelLimits(','  function layoutLauncher(')+';return {resolveLauncherRoot,launcherCandidates,panelLimits};')();
+let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
+const body={},wallet={},payment={},modal={contains:e=>e===wallet||e===payment},unrelated={contains:()=>false},vis=e=>e.visible!==false;
+eq(resolveLauncherRoot(body,null,false,[],vis),body);
+eq(resolveLauncherRoot(body,wallet,true,[modal],vis),wallet);
+eq(resolveLauncherRoot(body,payment,true,[modal],vis),payment);
+eq(resolveLauncherRoot(body,wallet,true,[modal,unrelated],vis),null);
+eq(resolveLauncherRoot(body,null,true,[],vis),null);
+eq(resolveLauncherRoot(body,null,false,[modal],vis),null);
+eq(resolveLauncherRoot(body,{visible:false},true,[],vis),null);
+const viewport={left:0,top:0,right:1000,bottom:800},side={left:600,top:100,right:1000,bottom:780};
+eq(launcherCandidates(viewport,1000,800)[0],{left:944,right:992,top:744,bottom:792});
+eq(launcherCandidates(side,1000,800)[0],{left:944,right:992,top:724,bottom:772});
+eq(launcherCandidates({left:0,top:0,right:50,bottom:50},1000,800).length,0);
+eq(launcherCandidates({left:600,top:730,right:1000,bottom:780},1000,800).length,0);
+const mobile={left:0,top:0,right:412,bottom:923},m=launcherCandidates(mobile,412,923)[0];
+eq(m,{left:356,right:404,top:867,bottom:915});eq(panelLimits(mobile,m,412,923),{width:396,height:851});
+eq(panelLimits(side,launcherCandidates(side,1000,800)[0],1000,800),{width:384,height:608});
+const life=new Function(extract('  function sameLauncherContext(','  function launcherHit(')+extract('  function closeSettings(','  launcher.onclick=')+
+'const root={},other={},host={parentElement:root,hidden:false},pane={hidden:false},launcher={disabled:false,getAttribute:()=>"true",setAttribute(){},focus(){focus++}},visible=()=>true,setChanged=(o,k,v)=>o[k]=v;let active=root,focus=0;const launcherRoot=()=>active;return {root,other,host,pane,launcher,closeSettings,sameLauncherContext,setRoot:r=>active=r,focus:()=>focus};')();
+eq(life.sameLauncherContext(life.root),true);life.closeSettings(true);eq(life.focus(),1);eq(life.pane.hidden,true);
+life.pane.hidden=false;life.setRoot(life.other);life.closeSettings(true);eq(life.focus(),1);
+life.pane.hidden=false;life.setRoot(life.root);life.launcher.disabled=true;life.closeSettings(true);eq(life.focus(),1);
+life.pane.hidden=false;life.launcher.disabled=false;life.closeSettings(false);eq(life.focus(),1);
+eq(source.includes('mount(host,root)'),true);eq(source.includes('document.elementFromPoint'),true);
+eq(source.includes("shadow.activeElement!==$('close')"),true);eq(source.includes("e.composedPath().includes(host)"),true);
+eq(/launcherHost|settingsHost|id="fab"|manualExpanded/.test(source),false);
+eq((source.match(/id="launch"/g)||[]).length,1);eq((source.match(/id="pane"/g)||[]).length,1);
+eq(source.includes('id="pane" role="region" aria-label="GC Wallet" hidden'),true);
+eq(source.includes('<details id="prefs"><summary>Settings</summary>'),true);
+eq(source.includes("setChanged($('stop'),'hidden',!busy)"),true);
+eq(source.includes('protectedControls.some'),true);
+const rgb=h=>{const v=h.length===3?h.split('').map(x=>x+x).join(''):h;return [0,2,4].map(i=>parseInt(v.slice(i,i+2),16)/255);};
+const lum=h=>rgb(h).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+const palette=Object.fromEntries([...source.matchAll(/--gc-([a-z-]+):#([a-f0-9]{3,6});/g)].map(m=>[m[1],m[2]]));
+for(const [a,b] of [['primary','on-primary'],['surface','text'],['tonal','on-tonal'],['inverse','on-inverse']])eq(contrast(palette[a],palette[b])>=4.5,true);
+eq(contrast(palette.outline,palette.surface)>=3,true);
+
+{
+const frameSource=extract('  function renderContext(','  function launcherRoot(');
+const calls={payment:0,wallet:0,form:0,dialogs:0,unsaved:0,add:0,queries:0};
+const body={},field={},w={},form={},back={},close={},doc={body,querySelectorAll(q){calls.queries++;return q==='close'?[close]:[back];}};
+let active=false,challenge=false;
+const discover=new Function('document','location','URLSearchParams','CLOSE','visible','payment','wallet','paymentContainer','dialogs','unsaved','addContext','resolveLauncherRoot','humanVerification',frameSource+';return renderContext;')(doc,{search:'?wv=main'},URLSearchParams,'close',()=>true,b=>{calls.payment++;return active?field:null},(p,v,c)=>{calls.wallet++;return p?null:w},(p,k,b)=>{calls.form++;return form},()=>{calls.dialogs++;return []},ds=>{calls.unsaved++;return []},()=>{calls.add++;return {root:w}},resolveLauncherRoot,()=>challenge);
+let frame=discover();eq(frame.wallet,w);eq(frame.root,w);eq(calls,{payment:1,wallet:1,form:0,dialogs:1,unsaved:1,add:1,queries:2});
+active=true;frame=discover();eq(frame.field,field);eq(frame.root,form);eq(calls,{payment:2,wallet:2,form:1,dialogs:2,unsaved:2,add:1,queries:4});
+challenge=true;frame=discover();eq(frame.challenge,true);eq(frame.root,null);
+challenge=false;frame=discover();eq(frame.challenge,false);eq(frame.root,form);
+eq(source.includes('const frame=renderContext(),controls=placementControls();'),true);
+eq(source.includes('publishDebug(frame)'),true);
+eq(source.includes('const previous=lastSummary();updateLauncher(previous);'),true);
+eq(source.includes("bindListeners(false)"),true);
+eq(source.includes("bindListeners(true)"),true);
+eq(contrast(palette.hover,palette['on-primary'])>=4.5,true);
+eq(contrast(palette.header,palette['on-primary'])>=4.5,true);
+eq(palette.primary,'0071dc');eq(palette.hover,'0066c6');eq(palette.header,'0053e2');
+}
+
+console.log(n+' consolidated launcher, rendering, lifecycle and contrast fixtures passed');
