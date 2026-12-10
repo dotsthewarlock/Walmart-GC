@@ -156,7 +156,7 @@ test('settings controls, persistence and diagnostic timestamps',async({page})=>{
  await key.uncheck();await master.uncheck();await expect(page.locator('#uxOptions')).toBeHidden();await master.check();await expect(key).not.toBeChecked();await expect(silent).toBeChecked();
  expect(await page.evaluate(()=>window.store.uxEnhancementV1)).toEqual({...defaults,key:false,silent:true});
  const metrics=await page.locator('#checkout-assist-debug').textContent();
- expect(metrics).toContain('v0.1.23');expect(metrics).not.toContain('synthetic-secret');
+ expect(metrics).toContain('v0.1.24');expect(metrics).not.toContain('synthetic-secret');
  await expect.poll(()=>page.evaluate(()=>window.store.diagnosticTimeline?.length||0)).toBeGreaterThan(0);
  const evidence=await page.evaluate(()=>({rows:window.store.diagnosticTimeline,now:Date.now()}));
  expect(evidence.rows.every(x=>x.time<=evidence.now&&x.time>evidence.now-604800000)).toBe(true);
