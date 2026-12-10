@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {createDismissalLifecycle,uxPreference,uxPolicy}=require('../walmart-checkout-assist.user.js');
+const {createDismissalLifecycle,createSaveOutcome,dismissalFenced,uxPreference,uxPolicy}=require('../walmart-checkout-assist.user.js');
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
 const defaults={enabled:true,key:true,silent:false,policies:['Stay','Leave','Leave','Leave']};
 eq(uxPreference(null,null,null),defaults);
@@ -36,9 +36,13 @@ const diag=new Function(extract('  const bounded=','  function loadTimeline(')+
  'const diagnosticKinds=new Set(["INTENT"]),diagnosticTargets=new Set(["DIALOG"]),diagnosticCodes=new Set(["UX_BACK"]);return sanitizeRecord;')();
 const row={kind:'INTENT',target:'DIALOG',code:'UX_BACK',time:diagnosticNow,session:1,seq:2,op:0,n:3,ms:0,privateValue:'synthetic-secret'};
 eq(diag(row,diagnosticNow).time,diagnosticNow);eq(Object.hasOwn(diag(row,diagnosticNow),'privateValue'),false);eq(diag({...row,time:1000000000000},diagnosticNow),null);eq(diag({...row,time:diagnosticNow+1},diagnosticNow),null);eq(diag({...row,code:'synthetic-secret'},diagnosticNow),null);
-const fence=new Function(extract('  function uxFenced(','  const pointerActionable=')+
- 'let disposed=false,busy=false,pasting=false,tipping=false,unresolvedSave=false;return {fenced:uxFenced,set:(k)=>{if(k==="disposed")disposed=true;if(k==="busy")busy=true;if(k==="pasting")pasting=true;if(k==="tipping")tipping=true;if(k==="unresolvedSave")unresolvedSave=true;}};');
-eq(fence().fenced(),false);for(const key of ['disposed','busy','pasting','tipping','unresolvedSave']){const f=fence();f.set(key);eq(f.fenced(),true);}
+const save=createSaveOutcome();
+eq(save.state,'IDLE');eq(save.locked,false);eq(save.begin(),true);eq(save.locked,true);eq(save.begin(),false);
+eq(save.observeChallenge(true),'HUMAN_VERIFICATION_ACTIVE');eq(save.observeChallenge(true),null);
+save.uncertain();eq(save.state,'UNCERTAIN');eq(save.observeChallenge(false),'HUMAN_VERIFICATION_CLEARED');eq(save.locked,true);eq(save.verified(),false);eq(save.begin(),false);
+const success=createSaveOutcome();eq(success.begin(),true);eq(success.verified(),true);eq(success.state,'VERIFIED');eq(success.locked,false);eq(success.begin(),true);
+for(const policy of ['Native','Leave','Stay']){eq(dismissalFenced(true,false,policy),true);eq(dismissalFenced(false,false,policy),false);eq(dismissalFenced(false,true,policy),policy!=='Stay');}
+lifecycle.holdEscape(context);eq(lifecycle.heldEscape,context);lifecycle.releaseEscape();eq(lifecycle.heldEscape,null);
 eq(source.includes("dismissal.mark(d,fenced?'fenced':'observed')"),true);eq(source.includes("['fenced','acted'].includes(dismissal.status(d))"),true);
 const pointer=new Function(extract('  function samePointer(','  function panelRetained(')+
  'const pointerActionable="button,a,input";const document={documentElement:{closest:()=>null}};return {samePointer,document};')();

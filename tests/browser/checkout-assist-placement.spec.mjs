@@ -299,7 +299,7 @@ for(const policy of ['Stay','Leave']){
 test('active or uncertain transaction fences retain native dismissal',async({page})=>{
  for(const state of ['busy','pasting','tipping','unresolvedSave']){
   await page.unrouteAll();
-  const instrumented=source.replace("  record('START','NONE','BOOT');",state+"=true;\n  record('START','NONE','BOOT');");
+  const instrumented=source.replace("  record('START','NONE','BOOT');",(state==='unresolvedSave'?"saveOutcome.begin();saveOutcome.uncertain();":state+"=true;")+"\n  record('START','NONE','BOOT');");
   await lifecycleFixture(page,instrumented,0,'Leave',true);
   await exercise(page,0);
   await expect(page.getByRole('heading',{name:'Unsaved changes'})).toBeVisible();
@@ -413,3 +413,31 @@ for(const policy of ['Stay','Leave']){
   console.log('matched v0.1.22',JSON.stringify({policy,baseline:result[0],candidate:result[1]}));
  });
 }
+
+test('uncertain save preserves safe Stay and held Escape without unlocking submission',async({page})=>{
+ const instrumented=source.replace("  record('START','NONE','BOOT');","  saveOutcome.begin();saveOutcome.uncertain();\n  record('START','NONE','BOOT');");
+ await lifecycleFixture(page,instrumented,3,'Stay',true);
+ await page.keyboard.down('Escape');await page.keyboard.down('Escape');await page.keyboard.up('Escape');
+ await expect(page.locator('#panel')).toBeVisible();
+ await expect(page.locator('#checkout-assist-debug')).toContainText('UX_STAY_PREVENTED');
+ await expect(page.locator('#checkout-assist-debug')).toContainText('submissionLocked=true');
+ expect(await page.evaluate(()=>window.measure.starts)).toBe(0);
+});
+test('native human-verification presence suspends helpers; native completion retains uncertainty',async({page})=>{
+ const instrumented=source.replace("  record('START','NONE','BOOT');","  saveOutcome.begin();saveOutcome.uncertain();\n  record('START','NONE','BOOT');");
+ await lifecycleFixture(page,instrumented,3,'Leave',true);
+ await page.evaluate(()=>{
+  const challenge=document.createElement('div');challenge.id='synthetic-verification';challenge.setAttribute('role','dialog');
+  challenge.style.cssText='position:fixed;inset:0;z-index:20000;background:white';
+  challenge.innerHTML='<h2>Robot or human?</h2><div id="px-captcha"><iframe title="Human verification challenge" style="display:none"></iframe></div><button id="manual-fixture">Synthetic native control</button>';
+  document.body.append(challenge);
+ });
+ await expect(page.locator('#checkout-assist-debug')).toContainText('HUMAN_VERIFICATION_ACTIVE');
+ await expect(page.locator('div[style*="z-index: 10000;"]')).toBeHidden();
+ await expect(page.locator('#manual-fixture')).toBeVisible();
+ // Synthetic fixture lifecycle only; never simulate human-verification gestures.
+ await page.evaluate(()=>document.querySelector('#synthetic-verification').remove());
+ await expect(page.locator('#checkout-assist-debug')).toContainText('HUMAN_VERIFICATION_CLEARED');
+ await expect(page.locator('#checkout-assist-debug')).toContainText('submissionLocked=true');
+ expect(await page.evaluate(()=>window.measure.choices)).toEqual([]);
+});

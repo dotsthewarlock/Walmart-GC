@@ -1,3 +1,7 @@
+# 0.1.24 (bounded candidate)
+
+Separate save-outcome ownership and safe Stay dismissal; recognize visible human-verification surface and suspend automation, retain unknown-save fencing. No rejection unlocking until exact native contract is verified. Add scoped hosted recovery and challenge fixtures.
+
 # 0.1.23
 
 Consolidate dismissal lifecycle ownership and stable unit contract, retain capacity on prevented dismissal, constrain native confirmation attribution and overlay placement, coalesce layout and diagnostics, and add matched native layout evidence.
