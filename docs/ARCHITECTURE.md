@@ -53,83 +53,33 @@ user-forwarded only. Existing private history/recovery exports remain distinct.
 ## Master and subordinate architecture streams
 
 GitHub and the canonical authorities linked from [Active Context](ACTIVE_CONTEXT.md)
-are the sole durable project authority. Master Architecture (GPT) owns architecture,
-roadmap, cross-stream decisions and independent assessment. A subordinate stream
-implements and verifies only its authorized milestone; it can make local,
-evolutionary implementation decisions within the existing contracts. Independent
-technical review is a release prerequisite, not Master architectural or native
-user acceptance. Explicit user scope and release authorization govern execution.
+are the sole durable project authority. Master Architecture owns architecture,
+roadmap, cross-stream decisions and independent assessment. Wallet, Companion and
+Checkout Assist retain separate scope and acceptance. A subordinate implements
+only its explicit assignment, using local evolutionary decisions within the
+existing contracts. Independent exact-candidate review is a release prerequisite,
+not Master or native user acceptance. Release requires explicit authority.
 
-Before implementation, confirm the exact baseline, affected ownership/contracts,
-source access and lifecycle failure acceptance. Before candidate review, reconcile
-unique decisions into the relevant existing authorities, rather than creating
-parallel handoff documents. Reuse accepted baselines and review/release evidence;
-do not reopen accepted R1 or repeat unaffected R2 audits.
+Follow [agent rules](../AGENTS.md) and the current Labs Standard for proportional
+intent, hosted-only engineering validation, evidence reuse and autonomous execution.
+Confirm baseline, contracts, source access, retained work and single-writer
+ownership before changes. Record the scope, writer, candidate, evidence and
+remaining gates in one existing checkpoint (Active Context or milestone PR).
+Do not create another registry. Reuse the same authorized session through closure;
+separate handoffs are needed only for actual delegation or writer transfer.
+Independent reviewers remain read-only. Configuration and receipt unknowns remain
+unknown; copy, dispatch, acknowledgement and acceptance are distinct facts.
 
-Return to Master the implementation outcome, exact commits/PR/CI/deployment and
-hosted evidence, material decisions, unresolved risks/blockers, cross-stream
-implications and acceptance disposition. Distinguish sources actually read from
-reported provenance, synthetic technical closure from native user acceptance,
-and completed checks from unexecuted prerequisites. Escalate essential unavailable
-access, consequential unresolved defects and substantial scope expansion; ordinary
-authorized implementation/review/CI/release corrections continue autonomously.
-Master reconciles architectural or roadmap consequences into these same authorities
-before authorizing another milestone.
-
-ARCH/DEV assignments are scope-gated: Master can delegate architecture/milestone
-management to a named subordinate ARCH (A-UX here); DEV (D-UX) implements and
-releases only the assigned scope. Local technical decisions remain evolutionary.
-The compact assignment register in Active Context records route, scope, writer,
-status and next action; do not create another registry. Only one DEV session may
-write the checkout/branch. Prior investigation and independent review are read-only;
-writer transfer must identify the releasing and receiving session and checkpoint.
-
-Each assignment/continuation states session, action, model, thinking, permissions
-and allowance (scope/cost/tool limits); unknown configuration stays explicitly
-unknown. Intent shortcuts inherit those boundaries: continue/resume uses the last
-checkpoint, review is read-only, and release requires existing explicit release
-authorization. A pause/stop suspends further action until resumed; interruptions
-require inspecting actual branch/files/processes/PR state before continuing.
-No shortcut, model change or continuation authorizes another milestone.
-
-Routed handoffs identify sender, recipient, action, baseline, deliverable/evidence,
-blockers and acceptance/writer disposition. A copy control copies text only;
-dispatch requires a supported authorized channel and receipt is established only
-by actual acknowledgement. Do not report delivery from a copied prompt or infer
-acceptance from dispatch. Existing chat continuation is sufficient; no runtime
-command parser or custom HTML artifact is required. Return milestone evidence to A-UX
-for independent assessment and onward report to Master.
-
-Standalone disc/eval/stat is read-only. imp/go executes authorized work; send
-prepares the routed handoff without dispatch; hold retains the reservation; rule
-consolidates governance; done verifies closure. Assignment states are AUTHORIZED,
-PAUSED, RETURNED, CLOSED and DORMANT. Recipient gates record expected/actual HEAD,
-clean or explicitly retained work, source/contract access and sole writer.
-Integration uses an expected candidate HEAD and never force-updates protected refs.
-Writer handback is explicit. Both directions carry editable context with combined
-copying, optional copy confirmation, manual dispatch confirmation and actual
-recipient receipt as separate facts. Editing a payload resets local copy/dispatch/
-receipt flags. Each action is required, optional or deferred and states existing
-or new session, model, thinking, permissions and allowance. These are operating
-conventions, not a product command parser or a new registry.
-
-Session handoffs use explicit terms: **NEW SESSION** creates a fresh recipient;
-**RESUME EXISTING SESSION** continues the named session and checkpoint;
-**RETAIN CURRENT GPT SESSION** keeps the current architecture conversation.
-These terms do not grant another milestone or transfer writer authority implicitly.
-
-The recipient acknowledges sender, assignment/action, expected/actual baseline,
-workspace/sole writer, authorized scope and remaining disposition before work.
-Technical returns state the named recipient, exact candidate/released evidence,
-release/install and native collection instructions, limitations and explicit writer
-handback. A recorded local receipt, dispatched payload, recipient acknowledgement
-and Master/native acceptance remain separate facts; never infer a handshake step.
-
-Put that session directive prominently above summarized configuration/scope and
-a copyable routed payload. Include a user dispatch checkbox (`[ ] Dispatched`)
-and a technical-return entry with evidence, remaining acceptance and explicit
-writer handback. Copy, user-confirmed dispatch and actual receipt remain separate;
-payload edits reset transfer flags. No extra artifact or parallel registry is needed.
+An actual transfer names sender/recipient, authority, checkpoint, exact baseline
+and retained work, writer handback and remaining disposition. Continue/resume
+inherits the authorized scope; no shortcut or model change extends authority.
+Preserve expected-head non-force integration, required CI and actual branch
+enforcement. Stop only affected execution for unresolved material blockers;
+ordinary authorized corrections proceed autonomously. Return exact candidate,
+review, CI, authorized delivery evidence, deviations and unresolved gates.
+Technical closure, Master acceptance and native acceptance remain separate.
+No routine mandatory chat handshake or duplicated record. Preserve F1 terminal
+writer handback and F2/F3/C5 native prerequisite and separate authorization.
 
 These conventions consolidate the explicit P0.1 and P2.0 assignments. The separately named
 Revision 2 handoff source is unavailable and has not been read; no source-complete

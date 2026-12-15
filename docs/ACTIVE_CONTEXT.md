@@ -4,32 +4,39 @@ Read [agent rules](../AGENTS.md), [architecture](ARCHITECTURE.md),
 [M3 decisions](M3_DESIGN_DECISIONS.md), [roadmap](ROADMAP.md) and
 [QA](QA_TEST_CHECKLIST.md). GitHub is the sole durable project authority.
 
-## F1 — Standalone check recovery
+## Current baseline and reservation
 
-**NEW CHAT · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
-17:07 UTC from Master via H1.1 D-Deploy. Expected/actual clean synchronized main:
-`e1ba19ea0a26f822b868bf1676f1dcc4ff9be242`. PR #269 final disposition and writer
-return actually read; it supersedes the historical H1.1 reservation below.
-Sole writer: chat `feeaf925-0349-4c74-87f8-ae3faf1f7f3c`, host session
-`e6a84272-e860-40b6-b388-111a9a403752`; parent remains read-only. Inventory checked:
-no competing writer. Receipt/ownership message dispatched to parent; actual receipt
-remains separate.
+Production main `42228278668ea882257e65f903f927f8c64a101a`, Wallet + Companion Dev 1.0.13,
+[F1 PR #270 terminal closure](https://github.com/dotsthewarlock/Walmart-GC/pull/270#issuecomment-7290531408).
+F1 is technically CLOSED and its sole writer explicitly RETURNED to Master.
+The PR supersedes the former AUTHORIZED reservation; no active F1 writer remains.
+Master acceptance and native operational acceptance are separate and not inferred.
+The native rejection/interruption, unavailable-fill, ChromeOS/device and clipboard
+acceptance prerequisite remains mandatory before F2. No F2/F3/C5 authorization.
 
-| Assignment | Route / scope | Writer / state / next action |
-| --- | --- | --- |
-| F1 | Master → D-Companion → Master; justified standalone rejection, selected skip, pause/cancel, deliberate resume, unavailable fill and manual fallback recovery | Chat above; AUTHORIZED; focused implementation/verification, one independent exact-candidate read-only review, required CI, protected expected-head merge, Wallet/Dev publication, hosted verification, cleanup and explicit writer return |
+G0 Governance & Baseline Reconciliation is scoped to existing governance documents
+only; its unmerged candidate and actual review/hosted acceptance disposition belong
+in its milestone PR. No production publication is authorized. G1 remains proposed
+and requires a separate SPEC and GO. Preserve [PR #271](https://github.com/dotsthewarlock/Walmart-GC/pull/271)
+(Checkout Assist) and [PR #272](https://github.com/dotsthewarlock/Walmart-GC/pull/272)
+(scope-aware validation); neither is authorized for modification or merge by G0.
+Independent review and mandatory CI remain release gates; effective enforcement
+remains partially unverified (branch-protection API 403). See [agent rules](../AGENTS.md).
 
-Configuration: existing Codespace; model GPT-6, actual variant/thinking unknown
-(medium requested); workspace-write / Auto-Review; Git/network/local browser
-escalation authorized. No implementation delegation, new dependencies or writer.
-Acceptance: positive/zero, ordinary valid-rejected-valid controls, exact selected
-skip, pre/post-submit cancellation, explicit fallback, stale responses and failed
-saves, shared extension/bookmarklet parity. No test-only DOM removal for recovery.
-Preserve ownership, attribution, persistence, foreground/pacing/challenge fences;
-no automatic retries. F2/F3/C5, transfer redesign/integration, diagnostic hotfix,
-Stable, infrastructure and live private/merchant/Google testing excluded. Stop at
-F1 closure; native acceptance required before F2. Full routine delivery/release
-authorized without another permission request.
+## F1 — technically closed; writer returned
+
+Released main `42228278668ea882257e65f903f927f8c64a101a`, candidate
+`5475f0ddcdf977a9187246fc5efedcd7bf5eb8e5`.
+[Final PR CI](https://github.com/dotsthewarlock/Walmart-GC/actions/runs/46473401843),
+[main CI](https://github.com/dotsthewarlock/Walmart-GC/actions/runs/46474739649) and
+[Pages](https://github.com/dotsthewarlock/Walmart-GC/actions/runs/46474739724)
+passed; independent review and hosted descriptor/artifact/shell verification
+are recorded in PR #270. Reuse that evidence; no retrospective rerun.
+Ordinary form clearing permits a fresh explicit identical rejection while retained
+signals, attribution and uncertainty stay fenced. Manual fallback pauses capture
+and progression on the selected row, retaining save acknowledgement. Existing
+pacing, challenge guards, shared extension/bookmarklet parity and no automatic
+retry remain intact. No Stable promotion or live private/merchant/Google testing.
 
 ## H1.1 — technically closed; writer returned
 
@@ -46,7 +53,7 @@ Compact execution timestamps use `YYYY-MM-DD HH:mm UTC`.
 PR #267 released main `a21088745e3c99baf3f4d7bcae34be1485b3efe7`, Dev 1.0.10.
 Exact review, required PR/main CI, Pages and hosted hashes passed; explicit writer
 handback actually read. Native acceptance reported issues and remains separate.
-The following reservation is historical and superseded by H1 above.
+The following reservation is historical and superseded by F1 terminal closure.
 
 **NEW SESSION · D-Companion · imp/go · AUTHORIZED**, received 2026-11-30
 from Master Architecture. Expected/actual clean main baseline:
@@ -77,9 +84,8 @@ Wallet redesign. Native DOM/device acceptance remains separate. Stop at C4.
 PR #266 released main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9.
 Independent exact-candidate review, required PR/main CI and existing Pages/hosted
 hash checks passed; explicit writer handback was read. Reuse that accepted evidence.
-Native acceptance remains separate. C4 resumes this same session/checkpoint under
-unchanged full-cycle authorization; no competing writer or retained test process
-was found at resume. Historical execution evidence stays in PR #266.
+Native acceptance remains separate. C4 historically resumed this same session/checkpoint under
+its then-authorized scope; this is not a current reservation. Historical execution evidence stays in PR #266.
 
 ## C2 — technically closed and Master-accepted
 

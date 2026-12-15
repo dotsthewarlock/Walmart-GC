@@ -118,21 +118,19 @@ Worker contract checks:
 
 ## Production Build & Static Files
 
-The frontend application must be built before deployment. Run:
+The frontend application must be built by the existing approved hosted Pages workflow before authorized deployment. Its build command is:
 
 ```bash
 npm run build
 ```
 
-This compiles the React 19 application and assets into the `dist/` directory. Deploy the contents of the `dist/` directory to GitHub Pages (or your preferred static hosting platform).
-
-Deploy the Cloudflare Worker from `worker/src/index.js`.
+This compiles the React 19 application and assets into the `dist/` directory. The existing Pages workflow publishes Wallet and matching Dev Companion from the authorized main revision. Do not change hosting or redeploy an unaffected Worker; affected Worker changes require separate explicit authority and compatible proof-aware recovery.
 
 ## Pre-Deployment Checks
 
-Run code validation only when code is touched. For docs-only changes, run documentation/reference checks and whitespace/conflict checks.
+Apply [agent rules](../AGENTS.md) and [QA](QA_TEST_CHECKLIST.md): approved hosted-only engineering validation, independent exact-candidate review, existing mandatory CI, verified applicable enforcement, explicit publication authority and expected-head protected integration. Documentation-only changes require scope/reference and whitespace/conflict checks plus unchanged mandatory CI. Do not assume a documentation-only merge avoids the existing Pages trigger.
 
-When frontend or Worker code is touched, run:
+For affected frontend or Worker code, the following are reference commands for approved hosted validation:
 
 ```bash
 # Verify frontend builds successfully
@@ -156,6 +154,8 @@ Also confirm:
 - Offline behavior remains usable.
 
 ## OAuth/Session Smoke Test
+
+Historical operational acceptance reference; not owner-local engineering QA. Reuse accepted private-account evidence and perform only separately authorized affected operational checks. No live OAuth/Sheet testing is authorized by G0.
 
 1. Open `https://walmart-gc.dotsthewarlock.com`.
 2. Confirm the static debug fingerprint (legacy dynamic fingerprint diagnostics are deprecated and do not block deployment).

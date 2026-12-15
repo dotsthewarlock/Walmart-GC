@@ -282,10 +282,12 @@ Hold transaction-completion notification deterministically: Manual amount/save/
 confirm/skip, mode and selection controls stay disabled until preparation completes.
 The reviewed asynchronous-control correction remains a regression requirement.
 
-Define failure acceptance before implementation, run affected local scenarios,
-and leave unaffected suites to integrated CI. Reuse existing transport-security,
+Define failure acceptance before implementation; run affected scenarios in approved
+hosted validation and leave unaffected suites to mandatory integrated CI. Reuse existing transport-security,
 replay, partial-result, interrupted-transfer, atomic-abort, offline/reconnect and
 R1 integrity coverage; do not repeat accepted live checks or broad audits.
+
+Hosted runner commands (reference; no owner-local QA or assistant-local substitute):
 
 ```sh
 npm ci
@@ -299,9 +301,10 @@ git diff --check
 
 Playwright is development-only (three packages plus its optional platform helper;
 no runtime dependency changes). Linux requires Chromium's system test libraries;
-CI uses `playwright install --with-deps chromium`. In a restricted development
-container, equivalent libraries may be extracted temporarily and supplied through
-LD_LIBRARY_PATH; this does not change the product or deployment. No normal app
+CI currently uses `playwright install --with-deps chromium`. Preserve that path
+until a separately authorized compatibility check demonstrates an exact supported
+browser identity and bounded fallback; packaged extension coverage may need full
+Chromium. No local provisioning or container adoption under G0. No normal app
 flow depends on Playwright or any test fixture.
 
 `test:worker` uses development-only Miniflare/workerd, the production Worker module
@@ -357,6 +360,15 @@ invalidation are superseded. The schema compiler and contracts remain directly
 covered by the coordinated Google adapter fixtures, not by a legacy write bypass.
 
 ## Minimal independent review cycle
+
+Engineering validation is hosted-only per [agent rules](../AGENTS.md). Preserve
+mandatory integrated CI and independent exact-candidate review; reuse applicable
+evidence and retest affected boundaries. For documentation-only G0, inspect the
+exact diff, scope, cross-references and consistency with authority/holds, and run
+existing required PR CI unchanged. No new workflow or live tests. Native operational
+acceptance is separate, not owner-run engineering QA; F1 native acceptance is
+mandatory before F2. Record outstanding gates in the milestone PR; passing CI is
+not publication authority.
 
 The R1 completion fixture in `tests/recoveryFixture.mjs` models 621 existing cards
 and 285 persisted entries: 65 dateAdded, 65 dateUpdated, 72 missing-remote,
@@ -420,13 +432,9 @@ Unknown-baseline external edits and damaged managed metadata still require
 explicit recovery. These are synthetic capacity measurements, not production
 inventory inspection, cost projections or private recovery acceptance.
 
-After automated tests, review the same synthetic browser scenario in headed mode:
-
-```sh
-npm run test:browser -- --headed --workers=1
-```
-
-Use `--debug` to pause for inspection. Verify Cards → Checkout → Settings, the
+Inspect hosted synthetic screenshots and functional evidence for the affected
+scenario (headed execution only on an approved hosted runner if required by the
+fixture contract). Verify Cards → Checkout → Settings, the
 passive barcode/credential controls, keyboard focus/scroll and legibility at
 412 × 923 and desktop. Confirm warnings do not impose a monetary hold, and that
 full account/Sheet details remain confined to Settings. Do not open real merchant

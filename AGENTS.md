@@ -1,79 +1,57 @@
 # GC Wallet agent operating rules
 
-Read [Active Context](docs/ACTIVE_CONTEXT.md) first. The user's approved scope
-supersedes historical requirements. Keep work focused, evolutionary and reviewable.
+Read [Active Context](docs/ACTIVE_CONTEXT.md) first. GitHub is the sole durable
+project authority. Follow the current [Labs Standard](https://github.com/dotsthewarlock/labs-library/blob/main/workflow/STANDARD.md)
+and [GPT guidance](https://github.com/dotsthewarlock/labs-library/blob/main/workflow/GPT-INSTRUCTIONS.md)
+at initialization and material boundaries; reuse relevant guidance within a
+milestone. Receiving-project contracts and stricter release rules prevail.
+Labs Core, Library and shared canonical resources are read-only without separate
+express scope-specific authority. Do not infer upstream permission from app work.
 
-GitHub is the sole durable project authority. GPT retains architecture, roadmap
-and independent assessment responsibilities; Codex implements and verifies the
-authorized milestone. Consolidate unique decisions in the authorities below.
-Project sources and chat are migration input, not parallel ongoing authorities.
-The Master/subordinate architecture-stream handoff is defined in
-[Architecture](docs/ARCHITECTURE.md#master-and-subordinate-architecture-streams).
-Technical release closure and native user acceptance are separate dispositions.
-ARCH frames scope and independently assesses; DEV implements and verifies only
-that scope. Delegation requires an explicit assignment and may not expand scope.
-One named DEV session owns writes; investigations/reviewers are read-only unless
-writer authority is explicitly transferred. Keep the compact active assignment
-register in Active Context, not a parallel registry. Route handoffs to the named
-recipient with sender, action, baseline, scope, evidence and remaining disposition.
-Intent shortcuts (resume, continue, review, release) inherit the current assignment
-and its permissions; they never authorize the next milestone. Copying a handoff
-is not dispatch, and dispatch is not receipt or acceptance. Record confirmed
-receipt separately when available. Continuations reuse the existing checkpoint;
-pause/stop instructions govern further action and resume restores only authorized
-scope. State session/action/model/thinking/permissions/allowance configuration in
-the assignment; mark unavailable settings unknown instead of inventing values.
-Do not claim migration coverage for source documents that were not actually read.
-Standalone disc/eval/stat is read-only; imp/go executes only authorized scope;
-send prepares a routed handoff, not dispatch; hold retains the reservation; rule
-consolidates governance; done verifies closure. Assignment states are AUTHORIZED,
-PAUSED, RETURNED, CLOSED and DORMANT. Recipient gates confirm expected/actual HEAD,
-clean or explicitly retained work and sole writer. Integration is expected-head,
-non-force; closure includes explicit writer handback. Routed editable context may
-be copied together, with optional copy confirmation and manual dispatch
-confirmation; actual receipt remains separate. Payload edits reset local transfer
-flags. State required/optional/deferred actions and existing/new session explicitly.
-Verify essential external source access before expensive implementation; distinguish
-sources actually read from another reviewer's reported ZIP or provenance checks.
-
-## Authorities
+## Authorities and ownership
 
 - [Architecture](docs/ARCHITECTURE.md): data, persistence, API, account binding,
-  synchronization, schema and recovery contracts.
+  synchronization, schema and recovery contracts; Master/subordinate boundaries.
 - [M3 decisions](docs/M3_DESIGN_DECISIONS.md): navigation, privacy and visual intent.
-- [Roadmap](docs/ROADMAP.md): approved work and explicitly deferred features.
-- [QA](docs/QA_TEST_CHECKLIST.md): integrated acceptance and release prerequisites.
+- [Roadmap](docs/ROADMAP.md): approved and deferred work.
+- [QA](docs/QA_TEST_CHECKLIST.md): engineering acceptance and release prerequisites.
+- [Deployment](docs/DEPLOYMENT_GUIDE.md): delivery and recovery.
+
+Master Architecture owns direction, roadmap, cross-stream decisions and independent
+assessment. Wallet, Companion and Checkout Assist retain their own scope and
+acceptance; an assignment does not grant another stream's authority. One named
+writer per affected checkout/branch; confirm actual baseline, retained work,
+source access and competing reservations before writes. Independent reviewers
+remain read-only. Keep one existing checkpoint (Active Context or the milestone
+PR for an unmerged candidate); record exact scope, authority, candidate, evidence,
+remaining gates and next action. Explicitly identify writer handback on closure
+or transfer. A separate chat or dispatch handshake is needed only for actual
+delegation, transfer or independent review. Copy, dispatch and receipt are distinct;
+do not invent receipt, configuration or acceptance.
 
 ## Execution policy
 
-Complete authorized milestones autonomously through implementation, self-check,
-corrections, required independent review/CI, authorized merge, deployment
-verification and cleanup. Deliver focused, reviewable vertical slices using
-existing components; avoid speculative abstractions and wholesale rewrites.
-One branch and PR per milestone is an efficiency preference, not a prohibition on
-a necessary authorized corrective release. Reuse the existing session, branch,
-review evidence and completed work; checkpoint interrupted work before continuing.
+EVAL/DISC, TRAJ, SPEC/PLAN and STAT are read-only. GO/IMP execute only explicitly
+authorized scope; release needs explicit publication authority. Continue/resume
+inherits the current reservation and limits; HOLD suspends execution, DONE
+verifies closure, SEND prepares a handoff rather than dispatching it, RULE requires
+specific governance authority. Selection or copying of an action is not consent.
+Use the lowest adequate risk-proportional path. Quick Deploy is conditional on
+canonical eligibility, receiving-project gates and explicit publication authority;
+never use it to bypass financial, privacy, credential, transaction, uncertain-write,
+native or binding release safeguards. Existing full validation remains in force
+until a separately authorized and validated change.
 
-Prefer the least expensive sufficient approach. Before expensive or potentially
-low-yield work, assess necessity, benefit, existing evidence and cheaper
-alternatives; omit unnecessary work. Inspect affected code and contracts before
-changes. Do not repeat completed audits or unaffected manual tests.
-Use focused edits rather than brittle scripted replacements. Remember unavailable
-tools and use the available alternative without retries or repeated discovery.
-Read only relevant sections after initial source access; avoid full-document output
-and redundant validation. Keep private backups and unrelated work intact.
-Define lifecycle failure acceptance before implementation and reuse existing fixtures.
-Confirm reviewer availability before waiting; use an authorized alternative when
-unavailable. Bound asynchronous test and external-process waits. Prefer blocking CI watches;
-avoid repeated unchanged status or log inspections. Finalize affected documentation
-before submitting the release candidate; record subsequent release evidence in
-the PR.
-
-Seek authorization only for materially beneficial but costly discretionary work
-or substantial scope expansion, briefly explaining cost, benefit and alternatives.
-Reassess diminishing returns after failed attempts. Required safety checks,
-mandated review, CI and routine corrections remain preauthorized within the task.
-Flag material user-data, authentication, uncertain-write or migration risks.
+Complete authorized milestones autonomously through implementation, focused hosted
+validation, corrections, independent exact-candidate review, mandatory CI and,
+only when authorized, protected PR integration, deployment verification and
+closure. Reuse the same session and evidence where applicable. No routine
+reapproval, repeated handoffs, blind retries, duplicate audits or unnecessary
+provisioning. Before expensive work check prerequisites, scope and candidate
+identity cheaply. Bound discretionary work; stop only affected execution for
+missing authority, mandatory evidence or material risk. Keep unrelated work intact.
+For external waits record one checkpoint link, terminal condition and resume action;
+no assumed background execution.
 
 ## Safety and release boundaries
 
@@ -96,16 +74,31 @@ Flag material user-data, authentication, uncertain-write or migration risks.
 
 ## Verification and communication
 
-Run meaningful affected local tests, build, JavaScript syntax and `git diff --check`.
-Reuse existing coverage, avoid concurrent timing-sensitive tests and redundant
-validation, and leave unaffected suites to required CI. `npm test` and
-`npm run test:browser` own the integrated synthetic cycle. Report actual results
-separately from unexecuted prerequisites.
-Development-only testing dependencies may be added when authorized and justified;
-review lockfile impact. No new runtime dependencies without explicit approval.
+Engineering validation is hosted-only: AI-owned approved hosted CI using trusted
+synthetic fixtures, reviewed exact action/dependency identities, least privilege,
+nonpersistent checkout credentials, bounded jobs and controlled network access.
+No owner-local QA, assistant-local substitute, production data or new
+infrastructure. Hosted runner loopback fixtures are permitted. Retain current
+workflow and mandatory integrated CI until an authorized change demonstrates
+equivalent required coverage. Reuse applicable exact evidence; retest affected
+boundaries. Prefer compatible bounded browser provisioning with supported fallback
+only after proof; preserve full-browser extension requirements and container HOLD.
+Development-only dependencies require authorization and lockfile review; no new
+runtime dependencies without explicit approval.
 
-Use compact progress/results and log verbose output locally. Prefer `rg`, or
-`grep` if unavailable. Do not flood terminals with recursive diffs. No mandatory
-Issue #200 updates or repetitive temporary handoffs. Durable decisions belong in
-the appropriate authority above; historical rules are archived in
-[pre-V0.3 governance](docs/archive/pre-v0.3-sync-governance.md).
+[Ruleset 17518898](https://github.com/dotsthewarlock/Walmart-GC/rules/17518898)
+is active for main. Preserve actual protections, independent review, required CI,
+expected-head non-force PR merge and no bypass. The separate branch-protection
+read was denied (403); effective required-check enforcement remains unverified.
+Do not equate local procedural requirements with verified GitHub enforcement or
+apply the Labs Core/Library procedural-only exception here. No publication until
+applicable enforcement and mandatory gates are established. Verify exact delivered
+revision/artifacts and rollback; no unaffected Worker redeployment or Stable
+promotion. Native operational acceptance remains separate and is not a substitute
+for hosted engineering checks.
+
+Report concise outcome, exact evidence, deviations, remaining gates and next
+action; use current Labs adaptive continuation convention only when meaningful.
+Keep financial and private evidence out of chat, Git and logs. Historical
+assignments are evidence, not current execution authority. Durable decisions
+belong in the authorities above, not a second registry.

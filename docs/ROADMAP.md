@@ -1,32 +1,46 @@
 # GC Wallet roadmap
 
-## Authorized sequence
+## Current sequence and holds
 
-P0.2 → P1.2 → P3.1 → C1 (closed) → C2 → C3 → C4 → C5 → cohesive Wallet UX.
-P0.2 (#261), P1.2 (#262), P3.1 (#263) and C1 (#264) are technically closed
-and Master-accepted. C1 released at `78bb9e4a7d962bcaf3badc9ca98f51900cde381b`
-with explicit writer handback. Native acceptance remains separate.
-Revised C2 is technically closed and Master-accepted through C3's baseline
-assignment (PR #265, main `41171da2938191b599ee6ee48e62b6cf78b3da18`, Dev 1.0.8).
-C3 is technically closed and functionally Master-accepted through C4's assignment
-(PR #266, main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9).
-Historical release evidence remains in its original PRs.
+P0.2 (#261), P1.2 (#262), P3.1 (#263), C1 (#264), C2 (#265) and C3 (#266)
+remain technically closed and Master-accepted. C4 (#267), H1 (#268),
+H1.1 (#269) and F1 (#270) are technically closed; reuse their release evidence.
+F1 writer handback is recorded in [PR #270 terminal closure](https://github.com/dotsthewarlock/Walmart-GC/pull/270#issuecomment-7290531408).
+Native acceptance remains separate. F2/F3/C5 are not authorized.
 
-## F1 — Standalone check recovery (AUTHORIZED)
+G0 reconciles baseline and local governance without runtime/workflow/dependency
+changes or production publication. G1 is proposed: a separately specified and
+authorized hosted-validation modernization, reusing [PR #272](https://github.com/dotsthewarlock/Walmart-GC/pull/272)
+at `c5307b512f746c3f15ad328589e43959e489e57e` and
+[run 47895291739](https://github.com/dotsthewarlock/Walmart-GC/actions/runs/47895291739)
+where applicable. Verify effective enforcement, independent exact-candidate review,
+full bootstrap CI, reviewed exact action pins, nonpersistent checkout credentials,
+bounded jobs, early preflight, compatible browser identity and supported fallback.
+Do not assume headless-only compatibility for packaged extension tests. Preserve
+existing Node/dependency/browser identities, full mandatory integrated coverage
+and container HOLD; no automatic upgrades. Scope-aware CI is not Quick Deploy
+authority. Validate classification, fail-closed fallback and publication scope,
+preserve required-check identity, triggers and mandatory pre-publication checks.
+Only explicitly authorized low-risk isolated changes may qualify; financial,
+sync, credential, uncertain-write and transaction changes require controlled
+assessment and safeguards. No parallel validation framework or PR #272 merge
+under G0. Checkout Assist remains independent (PR #271).
 
-Master's 2026-11-30 17:04 UTC assignment authorizes standalone recovery only from
-`e1ba19ea0a26f822b868bf1676f1dcc4ff9be242` (H1.1 PR #269, Dev 1.0.12).
-Preserve accepted checking and correct demonstrated rejection, selected skip,
-pause/cancel, deliberate resume, unavailable fill and explicit manual fallback
-defects through existing owners. Ordinary controls and inert synthetic fixtures
-must cover positive/zero, valid–rejected–valid, cancellation before/after submission,
-stale responses and failed saves with distribution parity. No automatic retry,
-test-only response removal, transfer redesign/integration expansion, diagnostic
-hotfix, dependencies/infrastructure, Stable or live private/merchant/Google testing.
-One writer/branch/PR, focused checks, one independent exact-candidate read-only
-review, required CI, protected expected-head merge, existing Wallet/Dev publication,
-hosted verification and writer return are authorized. Stop at F1 closure; native
-acceptance is mandatory before F2. F2/F3/C5 remain excluded.
+After the native F1 prerequisite is satisfied and scope separately approved:
+F2/F3 Companion reliability, then C5 integrated native acceptance and cohesive
+Wallet UX. P3+ acquisition and additional merchants remain future product work.
+Historical milestone sections below record prior authorization, not present authority.
+
+## F1 — Standalone check recovery (technically closed)
+
+Released main `42228278668ea882257e65f903f927f8c64a101a`, Wallet and Dev 1.0.13. Final candidate
+`5475f0ddcdf977a9187246fc5efedcd7bf5eb8e5` passed independent review and required
+PR/main CI; Pages and hosted verification passed. The writer explicitly returned
+authority. Preserve F1 ordinary rejection/recovery, selected skip, pause/cancel,
+deliberate resume, unavailable fill and explicit Manual fallback safeguards.
+No automatic retry, transfer expansion, dependencies, infrastructure, Stable or
+live private/merchant/Google tests. Native acceptance is mandatory before F2;
+technical closure is not Master or native acceptance. F2/F3/C5 remain excluded.
 
 ## H1.1 — One-shot diagnostic completeness (technically closed)
 
