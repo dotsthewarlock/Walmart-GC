@@ -52,34 +52,18 @@ user-forwarded only. Existing private history/recovery exports remain distinct.
 
 ## Master and subordinate architecture streams
 
-GitHub and the canonical authorities linked from [Active Context](ACTIVE_CONTEXT.md)
-are the sole durable project authority. Master Architecture owns architecture,
-roadmap, cross-stream decisions and independent assessment. Wallet, Companion and
-Checkout Assist retain separate scope and acceptance. A subordinate implements
-only its explicit assignment, using local evolutionary decisions within the
-existing contracts. Independent exact-candidate review is a release prerequisite,
-not Master or native user acceptance. Release requires explicit authority.
+Master Architecture owns architecture, roadmap, cross-stream decisions and
+independent assessment. Wallet owns inventory, synchronization and Wallet UX;
+Companion owns the shared extension/bookmarklet verification runtime;
+Checkout Assist is an independently scoped userscript. Preserve existing
+interfaces and authority; no cross-stream implementation or release by implication.
 
-Follow [agent rules](../AGENTS.md) and the current Labs Standard for proportional
-intent, hosted-only engineering validation, evidence reuse and autonomous execution.
-Confirm baseline, contracts, source access, retained work and single-writer
-ownership before changes. Record the scope, writer, candidate, evidence and
-remaining gates in one existing checkpoint (Active Context or milestone PR).
-Do not create another registry. Reuse the same authorized session through closure;
-separate handoffs are needed only for actual delegation or writer transfer.
-Independent reviewers remain read-only. Configuration and receipt unknowns remain
-unknown; copy, dispatch, acknowledgement and acceptance are distinct facts.
-
-An actual transfer names sender/recipient, authority, checkpoint, exact baseline
-and retained work, writer handback and remaining disposition. Continue/resume
-inherits the authorized scope; no shortcut or model change extends authority.
-Preserve expected-head non-force integration, required CI and actual branch
-enforcement. Stop only affected execution for unresolved material blockers;
-ordinary authorized corrections proceed autonomously. Return exact candidate,
-review, CI, authorized delivery evidence, deviations and unresolved gates.
-Technical closure, Master acceptance and native acceptance remain separate.
-No routine mandatory chat handshake or duplicated record. Preserve F1 terminal
-writer handback and F2/F3/C5 native prerequisite and separate authorization.
+Use [agent rules](../AGENTS.md) for project-specific single-writer ownership,
+independent review and release gates, and [Active Context](ACTIVE_CONTEXT.md)
+for current state. An actual transfer identifies sender/recipient, scope,
+baseline, retained work, checkpoint and explicit writer return; no routine
+handoff is required. Technical closure, Master acceptance and native acceptance
+are separate dispositions.
 
 These conventions consolidate the explicit P0.1 and P2.0 assignments. The separately named
 Revision 2 handoff source is unavailable and has not been read; no source-complete

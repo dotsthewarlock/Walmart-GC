@@ -52,9 +52,12 @@ verification entry/reselection; current status is in [Active Context](docs/ACTIV
 
 ## Development and release
 
+Engineering validation is AI-owned and hosted-only under [agent rules](AGENTS.md)
+and [QA](docs/QA_TEST_CHECKLIST.md). These commands describe the existing build/test
+suite on approved hosted runners, not owner-local QA instructions:
+
 ```sh
 npm ci
-npm run dev
 npm test
 npm run test:browser
 npm run build
@@ -62,7 +65,7 @@ npm run test:shell
 git diff --check
 ```
 
-Build the shared Companion artifacts before browser acceptance with
+In the hosted runner, build the shared Companion artifacts before browser acceptance with
 `python3 companion/build.py`. The integrated CI also runs the existing real
 Worker/SQLite tests. Synthetic tests use invented data and intercepted services;
 they do not establish native production merchant acceptance.

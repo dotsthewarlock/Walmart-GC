@@ -287,7 +287,12 @@ hosted validation and leave unaffected suites to mandatory integrated CI. Reuse 
 replay, partial-result, interrupted-transfer, atomic-abort, offline/reconnect and
 R1 integrity coverage; do not repeat accepted live checks or broad audits.
 
-Hosted runner commands (reference; no owner-local QA or assistant-local substitute):
+The existing validate workflow remains mandatory. It uses version-tagged actions,
+default checkout credentials and full Chromium installation. G1 will evaluate
+reviewed exact action pins, nonpersistent credentials, bounded preflight and browser
+provisioning without weakening coverage. These are proposed changes, not current
+CI capabilities. Hosted runner commands (reference; no owner-local QA or
+assistant-local substitute):
 
 ```sh
 npm ci
@@ -304,7 +309,7 @@ no runtime dependency changes). Linux requires Chromium's system test libraries;
 CI currently uses `playwright install --with-deps chromium`. Preserve that path
 until a separately authorized compatibility check demonstrates an exact supported
 browser identity and bounded fallback; packaged extension coverage may need full
-Chromium. No local provisioning or container adoption under G0. No normal app
+Chromium. No owner-local provisioning or container adoption. No normal app
 flow depends on Playwright or any test fixture.
 
 `test:worker` uses development-only Miniflare/workerd, the production Worker module
@@ -460,7 +465,8 @@ or Sheet pages from a synthetic run. No separate repeated phase acceptance gates
   authorize resending a timed-out write.
 - Cross-browser/mobile/device and real scanner usability, browser storage eviction,
   genuine merchant verification and accepted bookmarklet transfer compatibility.
-  Existing unrelated manual acceptance stays valid; run one focused release cycle.
+  Reuse existing unaffected operational acceptance; only separately authorized affected
+  operational checks remain. No owner-run engineering QA.
 
 No merge, provisioning or deployment follows automatically from passing tests.
 Rollback must keep protocol fencing, IndexedDB/outbox and recovery evidence

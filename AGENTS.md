@@ -1,57 +1,28 @@
 # GC Wallet agent operating rules
 
 Read [Active Context](docs/ACTIVE_CONTEXT.md) first. GitHub is the sole durable
-project authority. Follow the current [Labs Standard](https://github.com/dotsthewarlock/labs-library/blob/main/workflow/STANDARD.md)
+project authority. Adopt the living [Labs Standard](https://github.com/dotsthewarlock/labs-library/blob/main/workflow/STANDARD.md)
 and [GPT guidance](https://github.com/dotsthewarlock/labs-library/blob/main/workflow/GPT-INSTRUCTIONS.md)
-at initialization and material boundaries; reuse relevant guidance within a
-milestone. Receiving-project contracts and stricter release rules prevail.
-Labs Core, Library and shared canonical resources are read-only without separate
-express scope-specific authority. Do not infer upstream permission from app work.
+for intent, authorization, execution, hosted validation, evidence reuse, M3,
+Quick Deploy, checkpoints and communication. Receiving-project contracts and
+stricter release gates below prevail; no upstream modification authority.
 
-## Authorities and ownership
+## Project authorities and ownership
 
-- [Architecture](docs/ARCHITECTURE.md): data, persistence, API, account binding,
-  synchronization, schema and recovery contracts; Master/subordinate boundaries.
-- [M3 decisions](docs/M3_DESIGN_DECISIONS.md): navigation, privacy and visual intent.
-- [Roadmap](docs/ROADMAP.md): approved and deferred work.
-- [QA](docs/QA_TEST_CHECKLIST.md): engineering acceptance and release prerequisites.
-- [Deployment](docs/DEPLOYMENT_GUIDE.md): delivery and recovery.
+- [Architecture](docs/ARCHITECTURE.md): domain contracts and stream responsibilities.
+- [M3 decisions](docs/M3_DESIGN_DECISIONS.md): product UI and privacy intent.
+- [Roadmap](docs/ROADMAP.md): product direction and deferred scope.
+- [QA](docs/QA_TEST_CHECKLIST.md): engineering and operational acceptance.
+- [Deployment](docs/DEPLOYMENT_GUIDE.md): release and recovery.
 
-Master Architecture owns direction, roadmap, cross-stream decisions and independent
-assessment. Wallet, Companion and Checkout Assist retain their own scope and
-acceptance; an assignment does not grant another stream's authority. One named
-writer per affected checkout/branch; confirm actual baseline, retained work,
-source access and competing reservations before writes. Independent reviewers
-remain read-only. Keep one existing checkpoint (Active Context or the milestone
-PR for an unmerged candidate); record exact scope, authority, candidate, evidence,
-remaining gates and next action. Explicitly identify writer handback on closure
-or transfer. A separate chat or dispatch handshake is needed only for actual
-delegation, transfer or independent review. Copy, dispatch and receipt are distinct;
-do not invent receipt, configuration or acceptance.
-
-## Execution policy
-
-EVAL/DISC, TRAJ, SPEC/PLAN and STAT are read-only. GO/IMP execute only explicitly
-authorized scope; release needs explicit publication authority. Continue/resume
-inherits the current reservation and limits; HOLD suspends execution, DONE
-verifies closure, SEND prepares a handoff rather than dispatching it, RULE requires
-specific governance authority. Selection or copying of an action is not consent.
-Use the lowest adequate risk-proportional path. Quick Deploy is conditional on
-canonical eligibility, receiving-project gates and explicit publication authority;
-never use it to bypass financial, privacy, credential, transaction, uncertain-write,
-native or binding release safeguards. Existing full validation remains in force
-until a separately authorized and validated change.
-
-Complete authorized milestones autonomously through implementation, focused hosted
-validation, corrections, independent exact-candidate review, mandatory CI and,
-only when authorized, protected PR integration, deployment verification and
-closure. Reuse the same session and evidence where applicable. No routine
-reapproval, repeated handoffs, blind retries, duplicate audits or unnecessary
-provisioning. Before expensive work check prerequisites, scope and candidate
-identity cheaply. Bound discretionary work; stop only affected execution for
-missing authority, mandatory evidence or material risk. Keep unrelated work intact.
-For external waits record one checkpoint link, terminal condition and resume action;
-no assumed background execution.
+Master Architecture owns direction and cross-stream decisions. Wallet, Companion
+and Checkout Assist have independent scope and acceptance. One named writer per
+affected branch/checkout; confirm actual baseline, retained work and competing
+reservations before writes. Keep the current reservation in Active Context or the
+unmerged milestone PR, not both. Explicit writer return/transfer; independent
+reviewers are read-only. No mandatory chat handoffs for ordinary continuation.
+Historical assignments are not authority. Actual receipt and acceptance must not
+be inferred.
 
 ## Safety and release boundaries
 
@@ -72,33 +43,29 @@ no assumed background execution.
   Obtain independent review before production release; a user's explicit release
   authorization governs merge and deployment without a repeated routine approval.
 
-## Verification and communication
+## Project validation and release exceptions
 
-Engineering validation is hosted-only: AI-owned approved hosted CI using trusted
-synthetic fixtures, reviewed exact action/dependency identities, least privilege,
-nonpersistent checkout credentials, bounded jobs and controlled network access.
-No owner-local QA, assistant-local substitute, production data or new
-infrastructure. Hosted runner loopback fixtures are permitted. Retain current
-workflow and mandatory integrated CI until an authorized change demonstrates
-equivalent required coverage. Reuse applicable exact evidence; retest affected
-boundaries. Prefer compatible bounded browser provisioning with supported fallback
-only after proof; preserve full-browser extension requirements and container HOLD.
-Development-only dependencies require authorization and lockfile review; no new
-runtime dependencies without explicit approval.
+Engineering acceptance is hosted-only with trusted synthetic fixtures; hosted
+runner loopback is permitted. No owner-local QA or assistant-local substitute.
+Retain existing mandatory integrated PR CI unchanged until separately authorized
+G1 validation demonstrates equivalent coverage. Current CI uses version-tagged
+actions and default checkout credentials; reviewed exact action pins,
+nonpersistent credentials, bounded preflight/provisioning and browser identity
+are G1 improvements, not claims about the current workflow. Preserve full-browser
+extension requirements, dependency identities and container HOLD. Development-only
+dependencies require authorization and lockfile review; no new runtime dependencies
+without explicit approval.
 
 [Ruleset 17518898](https://github.com/dotsthewarlock/Walmart-GC/rules/17518898)
-is active for main. Preserve actual protections, independent review, required CI,
-expected-head non-force PR merge and no bypass. The separate branch-protection
-read was denied (403); effective required-check enforcement remains unverified.
-Do not equate local procedural requirements with verified GitHub enforcement or
-apply the Labs Core/Library procedural-only exception here. No publication until
-applicable enforcement and mandatory gates are established. Verify exact delivered
-revision/artifacts and rollback; no unaffected Worker redeployment or Stable
-promotion. Native operational acceptance remains separate and is not a substitute
-for hosted engineering checks.
+protects main. Preserve actual enforcement, independent exact-candidate review,
+mandatory CI, expected-head non-force PR integration and no bypass. Do not apply
+the Labs Core/Library procedural-only exception. Verify effective enforcement
+before publication; unresolved evidence belongs in the milestone checkpoint.
+Quick Deploy is conditional on the canonical contract and local gates; financial,
+credential, synchronization, transaction and uncertain-write changes require
+controlled assessment. Scope-aware CI is not publication permission.
 
-Report concise outcome, exact evidence, deviations, remaining gates and next
-action; use current Labs adaptive continuation convention only when meaningful.
-Keep financial and private evidence out of chat, Git and logs. Historical
-assignments are evidence, not current execution authority. Durable decisions
-belong in the authorities above, not a second registry.
+Verify exact delivered revision/artifacts and compatible rollback. No unaffected
+Worker redeployment or Stable promotion. Native operational acceptance is separate;
+F1 native acceptance remains mandatory before F2. Preserve independent Checkout
+Assist authority and all outstanding holds. See QA and Active Context.
