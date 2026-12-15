@@ -1,71 +1,73 @@
 # GC Wallet roadmap
 
-## Authorized sequence
+## Current sequence and holds
 
-P0.2 → P1.2 → P3.1 → C1 (closed) → C2 → C3 → C4 → C5 → cohesive Wallet UX.
-P0.2 (#261), P1.2 (#262), P3.1 (#263) and C1 (#264) are technically closed
-and Master-accepted. C1 released at `78bb9e4a7d962bcaf3badc9ca98f51900cde381b`
-with explicit writer handback. Native acceptance remains separate.
-Revised C2 is technically closed and Master-accepted through C3's baseline
-assignment (PR #265, main `41171da2938191b599ee6ee48e62b6cf78b3da18`, Dev 1.0.8).
-C3 is technically closed and functionally Master-accepted through C4's assignment
-(PR #266, main `5d95be710d704d43a18f639d6ff79e215d92e88d`, Dev 1.0.9).
-Historical release evidence remains in its original PRs.
+P0.2 (#261), P1.2 (#262), P3.1 (#263), C1 (#264), C2 (#265) and C3 (#266)
+remain technically closed and Master-accepted. C4 (#267), H1 (#268),
+H1.1 (#269) and F1 (#270) are technically closed; reuse their release evidence.
+F1 writer handback is recorded in [PR #270 terminal closure](https://github.com/dotsthewarlock/Walmart-GC/pull/270#issuecomment-7290531408).
+Native acceptance remains separate. F2/F3/C5 are not authorized.
 
-## F1 — Standalone check recovery (AUTHORIZED)
+G0 reconciles baseline and local governance without runtime/workflow/dependency
+changes or production publication. G1 is proposed: a separately specified and
+authorized hosted-validation modernization, reusing [PR #272](https://github.com/dotsthewarlock/Walmart-GC/pull/272)
+at `c5307b512f746c3f15ad328589e43959e489e57e` and
+[run 47895291739](https://github.com/dotsthewarlock/Walmart-GC/actions/runs/47895291739)
+where applicable. Verify effective enforcement, independent exact-candidate review,
+full bootstrap CI, reviewed exact action pins, nonpersistent checkout credentials,
+bounded jobs, early preflight, compatible browser identity and supported fallback.
+Do not assume headless-only compatibility for packaged extension tests. Preserve
+existing Node/dependency/browser identities, full mandatory integrated coverage
+and container HOLD; no automatic upgrades. Scope-aware CI is not Quick Deploy
+authority. Validate classification, fail-closed fallback and publication scope,
+preserve required-check identity, triggers and mandatory pre-publication checks.
+Only explicitly authorized low-risk isolated changes may qualify; financial,
+sync, credential, uncertain-write and transaction changes require controlled
+assessment and safeguards. No parallel validation framework or PR #272 merge
+under G0. Checkout Assist remains independent (PR #271).
 
-Master's 2026-11-30 17:04 UTC assignment authorizes standalone recovery only from
-`e1ba19ea0a26f822b868bf1676f1dcc4ff9be242` (H1.1 PR #269, Dev 1.0.12).
-Preserve accepted checking and correct demonstrated rejection, selected skip,
-pause/cancel, deliberate resume, unavailable fill and explicit manual fallback
-defects through existing owners. Ordinary controls and inert synthetic fixtures
-must cover positive/zero, valid–rejected–valid, cancellation before/after submission,
-stale responses and failed saves with distribution parity. No automatic retry,
-test-only response removal, transfer redesign/integration expansion, diagnostic
-hotfix, dependencies/infrastructure, Stable or live private/merchant/Google testing.
-One writer/branch/PR, focused checks, one independent exact-candidate read-only
-review, required CI, protected expected-head merge, existing Wallet/Dev publication,
-hosted verification and writer return are authorized. Stop at F1 closure; native
-acceptance is mandatory before F2. F2/F3/C5 remain excluded.
+After the native F1 prerequisite is satisfied and scope separately approved:
+F2/F3 Companion reliability, then C5 integrated native acceptance and cohesive
+Wallet UX. P3+ acquisition and additional merchants remain future product work.
+Historical milestone sections below preserve product decisions and constraints;
+execution evidence and prior authorizations remain in their original PRs and Git history.
+
+## F1 — Standalone check recovery (technically closed)
+
+Released main `42228278668ea882257e65f903f927f8c64a101a`, Wallet and Dev 1.0.13. Final candidate
+`5475f0ddcdf977a9187246fc5efedcd7bf5eb8e5` passed independent review and required
+PR/main CI; Pages and hosted verification passed. The writer explicitly returned
+authority. Preserve F1 ordinary rejection/recovery, selected skip, pause/cancel,
+deliberate resume, unavailable fill and explicit Manual fallback safeguards.
+No automatic retry, transfer expansion, dependencies, infrastructure, Stable or
+live private/merchant/Google tests. Native acceptance is mandatory before F2;
+technical closure is not Master or native acceptance. F2/F3/C5 remain excluded.
 
 ## H1.1 — One-shot diagnostic completeness (technically closed)
 
-Master's 2026-11-30 16:17 UTC assignment authorizes a focused independent hotfix
-from H1's released main `e63bf1c0623b4534e68c48eb45b39fad5e8abb0c` (PR #268).
-That historical assignment held F1 until the separate authorization above. Extend existing H1 owners with meaningful
+PR #269 extended existing H1 owners with meaningful
 action/guard/transition/completion/failure/recovery evidence and exact established
 fixed reasons. Keep 256 memory-only events and a strict 64 KiB UTF-8 report ceiling,
 bounded failure/repetition summaries, chronological first-failure retention and
 overflow indication. Preserve allowlists, offline local controls, failure isolation
 and C1–C4 safeguards. Minimal discoverability only; no functional corrections,
 dependencies, permissions, transport expansion, Worker/schema/infrastructure,
-Stable promotion or live private/merchant/Google testing. One branch/PR, focused
-synthetic tests, independent exact-candidate read-only review, required CI,
-protected expected-head merge, existing Wallet/Dev publication, hosted verification,
-clean main and explicit writer handback are authorized. Stop at H1.1 closure;
-Master assessment and native acceptance remain separate.
+Stable promotion or live private/merchant/Google testing. Historical release and review evidence: PR #269. Master and native acceptance remain separate.
 
 ## H1 — Lean sanitized support diagnostics (technically closed)
 
-Fresh D-Deploy sole-writer assignment starts at C4's released main
-`a21088745e3c99baf3f4d7bcae34be1485b3efe7` (PR #267, Dev 1.0.10).
-C4 is technically closed with writer returned; reported C5 native failures motivate
-H1 evidence collection, not functional acceptance or further integration work.
-Ship one small Wallet/Dev release with offline local sanitized copy/download,
+PR #268 supplied evidence collection after reported C5 native failures, not
+functional acceptance or further integration work. It shipped offline local sanitized copy/download,
 40 memory-only fixed-code events per runtime, strict primitive/nested allowlists,
 explicit partial/unavailable components and existing synthetic summaries only.
 Independent local Companion exports are the lean fallback; no new transport is
-required. Focused canary/failure/no-network tests, independent exact-candidate
-review, required CI, protected expected-head merge, existing Wallet/Dev publication,
-hosted verification and explicit clean-main writer handback are authorized.
-F1–F3, integration expansion, merchant detection/functional/workflow corrections,
+required. F1–F3, integration expansion, merchant detection/functional/workflow corrections,
 new dependencies, Worker/schema/infrastructure, live private tests and Stable
 remain excluded. Native acceptance remains separate. Stop at H1 closure.
 
 ## C4 — Wallet–Companion Integration (technically closed)
 
-From that exact clean baseline, reproduce disabled Send before changing behavior.
-Correct demonstrated availability, exact request/result ownership, mixed queue and
+PR #267 corrected demonstrated availability, exact request/result ownership, mixed queue and
 history import, lifecycle reservation disposal, stale completion and explicit
 restart/expiry/TSV recovery gaps through the existing verification controller,
 BalanceTransfer, transport client/broker and ManualSession. Preserve Batch v1,
@@ -73,10 +75,7 @@ account/document/reference fences, bounded worker memory, credential disposal,
 partial/replayed observations, preview and explicit atomic Apply. Ordinary
 pause/cancel/end-batch/close retain recoverable work; clear/reset/security disposal
 release only their own reservation. No automatic transfer or merchant retry.
-One branch/PR, focused synthetic validation, independent exact-candidate read-only
-review, required integrated CI, normal protected expected-head merge, existing
-Wallet/Dev Pages publication, hosted revision/hash verification and cleanup/writer
-handback are authorized. No C5 execution, Stable promotion, dependencies,
+No C5 execution, Stable promotion, dependencies,
 Worker/schema/protocol/infrastructure changes, live merchant/Google calls or Wallet
 redesign. Native acceptance remains separate. Stop at verified C4 closure.
 
@@ -89,10 +88,7 @@ Dev launch with owned initialization, cancellation/timeout/late-load fencing,
 explicit recovery and truthful unavailable Stable. Open the extension overlay
 passively, expanded by default, remembering mode and position; toolbar explicitly
 reopens the same safe page session. Reuse canonical icon identity and accessible
-M3 controls without automatic fill/receive/check/resume. One branch/PR, focused
-synthetic tests, independent exact-candidate review, required CI, protected
-expected-head merge, synchronized Dev publication/hosted verification and cleanup
-are authorized. Exact native DOM/device acceptance remains separate. No C4/C5,
+M3 controls without automatic fill/receive/check/resume. Historical release: PR #266. Exact native DOM/device acceptance remains separate. No C4/C5,
 Wallet redesign, dependencies, Worker/schema/protocol/infrastructure changes,
 Stable promotion or live merchant calls. Stop at C3.
 
@@ -104,9 +100,7 @@ exact selected-row retention/skip and explicit foreground restart. Preserve
 positive/zero observation matching, persistence acknowledgement, batch limits,
 pacing and transport. No rejection is a monetary observation or proof of an
 invalid/exhausted card. No automatic retry, skip, deletion or balance change.
-Implement lean modular changes through existing ownership. Independent read-only
-exact-candidate review, required integrated CI, normal expected-head protected
-merge, synchronized Dev publication/verification and cleanup are authorized.
+Historical release: PR #265.
 No live merchant testing, dependencies, Wallet/Worker/schema/infrastructure changes,
 Stable promotion or subsequent milestone. Stop at verified C2 closure.
 
@@ -134,9 +128,7 @@ Recorded zero stays active without verification/zero proof. Context/generation
 fences own drafts and completion; abort retains retry input. Durable success
 returns to Cards preserving filters, sorting, selection and unrelated verification.
 
-Implementation, corrections, exact-candidate independent review, required CI,
-commit/push/one PR, normal protected merge, production Wallet release, hosted
-synthetic checks, safe cleanup and explicit handback are authorized. Preserve
+Historical release: PR #263. Preserve
 production configuration and the unaffected Worker. No bulk paste, scanning/OCR,
 additional merchant, deletion/CSV redesign, Checkout Undo, broad refactor, global
 store, runtime dependency, schema/protocol/infrastructure change, Worker redeploy,
@@ -154,9 +146,7 @@ cancellation. Inaccessible origins return safely to Cards. Update Balance and
 Mark Used/Active remain distinct. Bind retry observation times to workflow/card/
 version and revalidate saved context/credentials/action before delayed copy fallback.
 
-Implementation, routine corrections, independent exact-candidate technical review,
-required CI, commit/push/one PR, normal protected merge, Wallet release, hosted
-synthetic verification and safe cleanup/writer handback are authorized. Preserve
+Historical release: PR #262. Preserve
 production configuration and the unaffected Worker. No single-card Companion,
 Checkout Undo, acquisition, broad redesign, global store, runtime dependencies,
 schema/protocol/infrastructure change, live private/merchant tests, Stable promotion
@@ -171,10 +161,7 @@ feedback and busy state. Preserve same-context drafts and Manual/Companion/offli
 continuity, committed inventory operations and every P2.0 monetary safeguard.
 Reuse existing fixtures and components; extract cohesive commands only where useful.
 
-Master explicitly authorized implementation/corrections, local validation,
-independent review, required integrated CI, commit/push/PR, normal protected merge,
-Wallet production publication, hosted synthetic checks and safe cleanup/writer
-handback. Preserve production configuration and the unaffected proof-aware Worker.
+Historical release: PR #261. Preserve production configuration and the unaffected proof-aware Worker.
 No visual redesign, broad App rewrite, standalone A4, P1.2 implementation, global
 store, runtime dependency, infrastructure/schema/protocol change, live private or
 merchant testing, or Companion Stable promotion. Technical closure, Master
@@ -208,7 +195,7 @@ an authorized corrective release for asynchronous reselection, Manual independen
 fresh flagged entry and complete historical-source consolidation. A necessary
 corrective release is compatible with the one-PR efficiency preference.
 
-Independent review and required CI precede the user-authorized protected merge, Wallet release and Dev Companion publication. Verify public shell digests, descriptor revision, both artifact hashes and inert transport compatibility. Preserve infrastructure/configuration and leave an unaffected Worker deployed. No Stable promotion, standalone A4, schema change, runtime dependency, background merchant execution, automatic retry or challenge bypass.
+Preserve public shell digest, descriptor revision, artifact hash and inert transport compatibility acceptance. Preserve infrastructure/configuration and leave an unaffected Worker deployed. No Stable promotion, standalone A4, schema change, runtime dependency, background merchant execution, automatic retry or challenge bypass.
 
 ## P2.0 — technically released spent reconciliation and refund recovery
 
@@ -229,15 +216,11 @@ to 20 and cap at 50. Recover positives through existing commands, explicitly
 Mark Active, never create refund transactions or caps. Watch is a workload
 heuristic, not refund eligibility. See Architecture/M3/QA for integrated contracts.
 
-Implementation, compatibility validation, independent review, required CI,
-commit/push/PR, normal protected merge, Wallet publication, necessary affected
-Worker deployment, hosted synthetic verification and cleanup are authorized.
-Deploy compatible Worker first; preserve its proof handling on rollback. Preserve
+For affected releases deploy compatible Worker first; preserve its proof handling on rollback. Preserve
 production bindings, unpaused activation, privacy and Companion Stable. No new
 infrastructure/runtime dependency, scheduler, automatic checking/retries, separate
 archive, merchant policy/accounting system, single-card enhancements, Checkout Undo,
-standalone A4, unrelated refactoring or next feature milestone. Return to A-UX;
-native acceptance remains separate from technical release closure.
+standalone A4, unrelated refactoring or next feature milestone. Native acceptance remains separate from technical release closure.
 
 ## P0.1 — released lifecycle correction
 
@@ -250,9 +233,7 @@ contextual return identity. Consolidate explicitly supplied ARCH/DEV governance
 into existing authorities; the separately named Revision 2 source remains unread
 unless accessible. Preserve transactional fences, same-context drafts, R2,
 offline operation, production configuration, unaffected Worker and Companion Stable.
-Independent review, required CI, protected merge, production release, hosted
-verification and safe cleanup are authorized. Native acceptance and A-UX/Master
-assessment remain separate. No subsequent feature milestone is authorized.
+Native and Master acceptance remain separate. No subsequent feature milestone is authorized.
 
 ## P1.1 — Unified Wallet Navigation (released)
 
@@ -262,14 +243,9 @@ status/Settings, selection/filters/scroll, drafts/progress, contextual return,
 explicit flagged entry, account fencing, offline use and passive checkout.
 Reuse R2 verification/transfer and accepted R1 recovery safeguards.
 
-Independent technical review and required integrated CI precede the explicitly
-authorized normal protected merge and Wallet production release. Verify the
-hosted shell and offline launch; preserve deployed configuration and leave the
-unaffected Worker and Companion source/Stable channel unchanged. The existing
-Pages workflow still stages the matching Dev descriptor. Exact release evidence
-belongs in the milestone PR. Master Architecture receives the
-[canonical stream handoff](ARCHITECTURE.md#master-and-subordinate-architecture-streams);
-native user acceptance is a separate disposition.
+Preserve hosted shell/offline acceptance, deployed configuration, unaffected Worker
+and Companion source/Stable channel. The existing Pages workflow still stages the
+matching Dev descriptor. Native acceptance is separate.
 
 No single-card verification enhancement, Checkout Undo, standalone A4, new state
 store/runtime dependency, schema/protocol/infrastructure change or unrelated
@@ -323,7 +299,7 @@ planning labels, not dependencies or a requirement to finish architecture first.
 | --- | --- |
 | Released V0.1–V0.4 foundation | Card/CSV schema, Manual/Batch verification, protected V0.3 sync, resilient checks and precise UTC verification with date-only compatibility. Installation/offline shell shipped in PR #250; R1 is accepted and R2 is released with the current correction. |
 | P0 | Ordinary-use acceptance and demonstrated consequential defects; preserve R1 recovery, pending work and uncertain-write fences. |
-| P1 — unified Wallet UX | P1.1 shared shell is released; P1.2 contextual single-card Manual verification is authorized above. Checkout Undo and single-card Companion remain deferred; see [M3 decisions](M3_DESIGN_DECISIONS.md#deferred-product-interactions). |
+| P1 — unified Wallet UX | P1.1 shared shell is released; P1.2 contextual single-card Manual verification is released. Checkout Undo and single-card Companion remain deferred; see [M3 decisions](M3_DESIGN_DECISIONS.md#deferred-product-interactions). |
 | P2 / V0.5 — online use | Spending, partial redemption and refund reconciliation through existing pendingReconciliation plus merchant verification; no accounting subsystem. |
 | P3 / V0.6 — acquisition and management | Manual add, bulk paste/import, duplicate handling and card lifecycle; explicit camera scanning only when useful, with manual fallback. |
 | Later / V0.7+ — merchants | The next real merchant vertical slice when demand exists, retaining currency, identity and barcode differences; no speculative plugin framework. |
